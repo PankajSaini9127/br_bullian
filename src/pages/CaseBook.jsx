@@ -38,6 +38,7 @@ import caseService from '../services/caseService';
 import partyService from '../services/partyService';
 import { gradients } from '../theme';
 import { printCashBook } from '../utils/thermalPrinter';
+import { sendPaymentWhatsApp } from '../utils/whatsappHelper';
 
 const CaseBook = () => {
   const [cashBook, setCashBook] = useState(null);
@@ -180,7 +181,7 @@ const CaseBook = () => {
 
     setSaving(true);
     try {
-      const res = await caseService.createPayment({
+      await caseService.createPayment({
         paymentType: addPaymentType,
         paymentDate,
         amount: numAmount,
@@ -188,10 +189,6 @@ const CaseBook = () => {
         partyId: selectedParty._id || selectedParty.id,
         allocations: allocationArray
       });
-      const createdPayment = res?.data?.payment || res?.payment || res;
-      if (createdPayment) {
-        handleSharePaymentWhatsApp(createdPayment, selectedParty);
-      }
       toast.success(`${addPaymentType === 'incoming' ? 'Incoming' : 'Outgoing'} payment added successfully`);
       handleCloseAddModal();
       fetchCashBook();
@@ -203,57 +200,27 @@ const CaseBook = () => {
     }
   };
 
-  const handleSharePaymentWhatsApp = (payment, party) => {
+  const handleSharePaymentWhatsApp = async (payment, party) => {
     if (!payment) return;
     const isIncoming = payment.paymentType === 'incoming' || payment.type === 'incoming';
     const resolvedParty = party || payment.party || payment.partyId || selectedParty || {};
     const pName = resolvedParty.partyName || payment.partyName || payment.particular || '-';
     let contactNo = resolvedParty.contactNo || '';
+    const pId = resolvedParty._id || payment.partyId;
+
     if (!contactNo && parties.length > 0) {
-      const pId = resolvedParty._id || payment.partyId;
       const found = parties.find(p => String(p._id) === String(pId) || p.partyName === pName);
       if (found && found.contactNo) contactNo = found.contactNo;
     }
 
-    const pNo = payment.paymentNo || payment.voucherNo || (isIncoming ? 'REC-' : 'VOU-') + String(payment._id || '').slice(-4);
-    const dateStr = payment.paymentDate || payment.date ? new Date(payment.paymentDate || payment.date).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB');
-    const amtStr = Number(payment.amount || payment.debit || payment.credit || 0).toLocaleString('en-IN');
-
-    let modeStr = 'Cash';
-    if (payment.paymentMode === 'bank_transfer') modeStr = 'Bank Transfer';
-    else if (payment.paymentMode === 'cheque') modeStr = 'Cheque';
-    else if (payment.paymentMode === 'upi') modeStr = 'UPI';
-
-    const typeTitle = isIncoming 
-      ? '🟢 *PAYMENT RECEIPT (रसीद - जमा)*' 
-      : '🔴 *PAYMENT VOUCHER (भुगतान - दिया)*';
-    const actionLabel = isIncoming ? 'Amount Received (जमा)' : 'Amount Paid (भुगतान)';
-
-    let msg = `*BR JEWELLERS*\n`;
-    msg += `--------------------------------\n`;
-    msg += `${typeTitle}\n`;
-    msg += `*Party:* ${pName}\n`;
-    msg += `*${isIncoming ? 'Receipt No' : 'Voucher No'}:* ${pNo}\n`;
-    msg += `*Date:* ${dateStr}\n`;
-    msg += `--------------------------------\n`;
-    msg += `💵 *${actionLabel}:* ₹${amtStr}\n`;
-    msg += `💳 *Payment Mode:* ${modeStr}\n`;
-    if (payment.remark) {
-      msg += `📝 *Remark:* ${payment.remark}\n`;
-    }
-    msg += `--------------------------------\n`;
-    msg += isIncoming 
-      ? `Thank you for your payment! 🙏\n*BR JEWELLERS*` 
-      : `Payment processed successfully! 🙏\n*BR JEWELLERS*`;
-
-    let cleanPhone = String(contactNo).replace(/\D/g, '');
-    if (cleanPhone.length === 10) cleanPhone = '91' + cleanPhone;
-
-    const whatsappUrl = cleanPhone 
-      ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
-      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-
-    window.open(whatsappUrl, '_blank');
+    await sendPaymentWhatsApp({
+      payment,
+      party: {
+        _id: typeof pId === 'object' ? pId?._id : pId,
+        partyName: pName,
+        contactNo
+      }
+    });
   };
 
   // Prepare combined transactions for tally-style print

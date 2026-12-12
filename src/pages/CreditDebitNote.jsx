@@ -201,60 +201,128 @@ const CreditDebitNote = () => {
   };
 
   const handlePrint = (note) => {
-    const printWindow = window.open('', '_blank');
-    printWindow.document.write(`
+    const isCredit = noteType === 'credit';
+    const saudaText = note.revertedSaudas && note.revertedSaudas.length > 0
+      ? note.revertedSaudas.map(s => `${s.saudaNo || 'Sauda'} (${s.fine}g)`).join(', ')
+      : '';
+
+    let htmlContent = `
       <html>
         <head>
-          <title>${noteType === 'credit' ? 'Credit' : 'Debit'} Note</title>
+          <title>${isCredit ? 'Credit' : 'Debit'} Note - ${note.noteNo || '-'}</title>
           <style>
-            body { font-family: Arial, sans-serif; padding: 20px; }
-            .header { text-align: center; margin-bottom: 20px; }
-            .header h2 { margin: 0; }
-            .info { margin: 10px 0; }
-            .info strong { display: inline-block; width: 150px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-            th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
-            th { background: #f0f0f0; }
-            .footer { margin-top: 30px; text-align: right; }
+            body { font-family: Arial, sans-serif; font-size: 12px; padding: 20px; color: #111; }
+            .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #333; padding-bottom: 10px; }
+            .header h1 { margin: 0 0 5px 0; font-size: 20px; letter-spacing: 1px; }
+            .header h2 { margin: 0; font-size: 14px; color: ${isCredit ? '#047857' : '#b91c1c'}; }
+            .info-table { width: 100%; margin-bottom: 20px; }
+            .info-table td { padding: 4px 0; vertical-align: top; }
+            .info-table td.label { width: 120px; font-weight: bold; color: #555; }
+            table.data-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+            table.data-table th, table.data-table td { border: 1px solid #ccc; padding: 8px 10px; text-align: left; }
+            table.data-table th { background: #f3f4f6; font-weight: bold; }
+            .text-right { text-align: right; }
+            .text-center { text-align: center; }
+            .footer { margin-top: 30px; display: flex; justify-content: space-between; align-items: flex-end; }
+            @media print {
+              body { padding: 0; }
+            }
           </style>
         </head>
         <body>
           <div class="header">
-            <h2>${noteType === 'credit' ? 'CREDIT NOTE' : 'DEBIT NOTE'}</h2>
+            <h1>BR JEWELLERS</h1>
+            <h2>${isCredit ? 'CREDIT NOTE' : 'DEBIT NOTE'}</h2>
           </div>
-          <div class="info">
-            <strong>Note No:</strong> ${note.noteNo || note._id?.slice(-6) || note.id}
-          </div>
-          <div class="info">
-            <strong>Date:</strong> ${note.date || note.noteDate}
-          </div>
-          <div class="info">
-            <strong>Party Name:</strong> ${note.partyId?.partyName || note.partyName || note.party?.partyName || '-'}
-          </div>
-          <div class="info">
-            <strong>Reason:</strong> ${note.reason}
-          </div>
-          <table>
+
+          <table class="info-table">
             <tr>
-              <th>Description</th>
-              <th>Amount (&#8377;)</th>
-              <th>Fine (g)</th>
+              <td class="label">Note No:</td>
+              <td><strong>${note.noteNo || '-'}</strong></td>
+              <td class="label">Date:</td>
+              <td><strong>${note.date ? new Date(note.date).toLocaleDateString('en-GB') : (note.noteDate || '-')}</strong></td>
             </tr>
             <tr>
-              <td>${note.reason}</td>
-              <td>${parseFloat(note.amount).toLocaleString('en-IN')}</td>
-              <td>${note.fine ? parseFloat(note.fine).toLocaleString('en-IN') : '-'}</td>
+              <td class="label">Party Name:</td>
+              <td colspan="3"><strong>${note.partyId?.partyName || note.partyName || note.party?.partyName || '-'}</strong></td>
             </tr>
+            ${note.reason ? `
+            <tr>
+              <td class="label">Reason / Remark:</td>
+              <td colspan="3">${note.reason}</td>
+            </tr>` : ''}
+            ${note.revertedInvoiceNo ? `
+            <tr>
+              <td class="label">Reverted Invoice:</td>
+              <td colspan="3">${note.revertedInvoiceNo} ${saudaText ? `(${saudaText})` : ''}</td>
+            </tr>` : ''}
           </table>
+
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width: 40px;" class="text-center">Sr</th>
+                <th>Description</th>
+                <th class="text-right">Amount (₹)</th>
+                <th class="text-right">Fine Weight (g)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="text-center">1</td>
+                <td>
+                  ${note.reason || (isCredit ? 'Credit Note Adjustment' : 'Debit Note Adjustment')}
+                  ${note.revertedInvoiceNo ? `<br/><small style="color: #666;">Reverted from Inv: ${note.revertedInvoiceNo}</small>` : ''}
+                </td>
+                <td class="text-right">
+                  ${note.amount ? `₹${parseFloat(note.amount).toLocaleString('en-IN')}` : '-'}
+                  ${note.amount ? `<br/><small style="color: #666;">(${isCredit ? 'Credit' : 'Debit'} Payment)</small>` : ''}
+                </td>
+                <td class="text-right">
+                  ${note.fine ? `${parseFloat(note.fine).toFixed(2)} g` : '-'}
+                </td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr style="font-weight: bold; background: #f9fafb;">
+                <td colspan="2" class="text-right">Total:</td>
+                <td class="text-right">${note.amount ? `₹${parseFloat(note.amount).toLocaleString('en-IN')}` : '-'}</td>
+                <td class="text-right">${note.fine ? `${parseFloat(note.fine).toFixed(2)} g` : '-'}</td>
+              </tr>
+            </tfoot>
+          </table>
+
           <div class="footer">
-            <strong>Total Amount: &#8377;${parseFloat(note.amount).toLocaleString('en-IN')}</strong><br/>
-            <strong>Total Fine: ${note.fine ? parseFloat(note.fine).toLocaleString('en-IN') + 'g' : '-'}</strong>
+            <div style="font-size: 10px; color: #777;">
+              Printed on ${new Date().toLocaleString('en-GB')}
+            </div>
+            <div style="text-align: right;">
+              <br/><br/>
+              _______________________<br/>
+              Authorized Signature
+            </div>
           </div>
         </body>
       </html>
-    `);
-    printWindow.document.close();
-    printWindow.print();
+    `;
+
+    const printFrame = document.createElement('iframe');
+    printFrame.style.position = 'absolute';
+    printFrame.style.top = '-9999px';
+    printFrame.style.left = '-9999px';
+    document.body.appendChild(printFrame);
+    
+    const printDoc = printFrame.contentDocument || printFrame.contentWindow.document;
+    printDoc.open();
+    printDoc.write(htmlContent);
+    printDoc.close();
+    
+    printFrame.contentWindow.focus();
+    printFrame.contentWindow.print();
+    
+    setTimeout(() => {
+      document.body.removeChild(printFrame);
+    }, 1000);
   };
 
   return (
@@ -322,6 +390,7 @@ const CreditDebitNote = () => {
                   <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Reason</TableCell>
                   <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Amount (&#8377;)</TableCell>
                   <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Fine (g)</TableCell>
+                  <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Reverted Sauda / Invoice</TableCell>
                   <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Actions</TableCell>
                 </TableRow>
               </TableHead>
@@ -329,15 +398,43 @@ const CreditDebitNote = () => {
                 {notes
                   .map((note) => (
                     <TableRow key={note._id || note.id} hover>
-                      <TableCell>{note.noteNo || note._id?.slice(-6) || note.id}</TableCell>
+                      <TableCell><strong>{note.noteNo || note._id?.slice(-6) || note.id}</strong></TableCell>
                       <TableCell>{note.date ? new Date(note.date).toLocaleDateString('en-GB') : note.noteDate}</TableCell>
                       <TableCell>{note.partyId?.partyName || note.partyName || note.party?.partyName || '-'}</TableCell>
-                      <TableCell>{note.reason}</TableCell>
+                      <TableCell>{note.reason || '-'}</TableCell>
                       <TableCell sx={{ fontWeight: 600 }}>
-                        &#8377;{parseFloat(note.amount).toLocaleString('en-IN')}
+                        {note.amount ? (
+                          <Box>
+                            <div>&#8377;{parseFloat(note.amount).toLocaleString('en-IN')}</div>
+                            <Chip
+                              label={noteType === 'debit' ? 'Debit' : 'Credit'}
+                              size="small"
+                              color={noteType === 'debit' ? 'error' : 'success'}
+                              sx={{ fontSize: '10px', height: '18px', mt: 0.5 }}
+                            />
+                          </Box>
+                        ) : '-'}
                       </TableCell>
                       <TableCell sx={{ fontWeight: 600 }}>
-                        {note.fine ? parseFloat(note.fine).toLocaleString('en-IN') : '-'}
+                        {note.fine ? `${parseFloat(note.fine).toFixed(2)} g` : '-'}
+                      </TableCell>
+                      <TableCell>
+                        {note.revertedInvoiceNo || (note.revertedSaudas && note.revertedSaudas.length > 0) ? (
+                          <Box sx={{ fontSize: '12px' }}>
+                            {note.revertedInvoiceNo && (
+                              <div style={{ fontWeight: 600, color: '#374151' }}>
+                                Inv: {note.revertedInvoiceNo}
+                              </div>
+                            )}
+                            {note.revertedSaudas && note.revertedSaudas.length > 0 && (
+                              <div style={{ color: '#6b7280' }}>
+                                {note.revertedSaudas.map(s => `${s.saudaNo || 'Sauda'} (${s.fine}g)`).join(', ')}
+                              </div>
+                            )}
+                          </Box>
+                        ) : (
+                          <Typography variant="caption" color="text.secondary">-</Typography>
+                        )}
                       </TableCell>
                       <TableCell>
                         <Stack direction="row" spacing={1}>
@@ -368,7 +465,7 @@ const CreditDebitNote = () => {
                   ))}
                 {notes.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
+                    <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
                       <Typography color="text.secondary">
                         No {noteType === 'credit' ? 'credit' : 'debit'} notes found
                       </Typography>
@@ -422,11 +519,12 @@ const CreditDebitNote = () => {
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
               <TextField
                 fullWidth
-                label="Amount"
+                label="Amount (₹)"
                 type="number"
                 name="amount"
                 value={formData.amount}
                 onChange={handleInputChange}
+                helperText={formData.amount ? `Party account me ${noteType === 'debit' ? 'Debit (Incoming)' : 'Credit (Outgoing)'} payment record hoga` : 'Rupee amount / payment'}
                 onInput={(e) => {
                   e.target.value = e.target.value.replace(/[^0-9.]/g, '');
                 }}
@@ -438,6 +536,7 @@ const CreditDebitNote = () => {
                 name="fine"
                 value={formData.fine}
                 onChange={handleInputChange}
+                helperText={formData.fine ? 'Party ke latest invoice ke saude se revert ho jayega' : 'Pure metal fine (g)'}
                 onInput={(e) => {
                   e.target.value = e.target.value.replace(/[^0-9.]/g, '');
                 }}
@@ -445,7 +544,7 @@ const CreditDebitNote = () => {
             </Stack>
             <TextField
               fullWidth
-              label="Reason"
+              label="Reason / Remark"
               name="reason"
               value={formData.reason}
               onChange={handleInputChange}

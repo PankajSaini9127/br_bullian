@@ -41,6 +41,8 @@ import {
   SwapHoriz as SwapHorizIcon,
   SyncAlt as SyncAltIcon,
   AccountBalanceWallet as WalletIcon,
+  Summarize as SummarizeIcon,
+  WorkspacePremium as GoldIcon,
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -62,6 +64,14 @@ const menuItems = [
   { text: 'Metal Palta', icon: <SwapHorizIcon />, path: '/metal-palta' },
 ];
 
+const goldMenuItems = [
+  { text: 'Gold Sauda', icon: <TrendingUpIcon />, path: '/gold/sauda' },
+  { text: 'Gold Purchase (आवक)', icon: <ReceiptIcon />, path: '/gold/purchase' },
+  { text: 'Gold Sale (जावक)', icon: <ShoppingCartIcon />, path: '/gold/sale' },
+  { text: 'Gold Palta (पल्टाई)', icon: <SwapHorizIcon />, path: '/gold/palta' },
+  { text: 'Gold Stock (स्टॉक)', icon: <InventoryIcon />, path: '/gold/stock' },
+];
+
 const kachiDeliveryMenuItems = [
   { text: 'Purchase Invoice', icon: <ReceiptIcon />, path: '/invoice' },
   { text: 'Sales Invoice', icon: <ShoppingCartIcon />, path: '/sales-invoice' },
@@ -78,6 +88,7 @@ const deliveryMenuItems = [
 ];
 
 const reportsMenuItems = [
+  { text: 'Party Wise Report', icon: <SummarizeIcon />, path: '/party-wise-report' },
   { text: 'Party Ledger', icon: <BookIcon />, path: '/party-ledger' },
   { text: 'Kachi/Exchange Reports', icon: <ReportsIcon />, path: '/reports' },
 ];
@@ -87,6 +98,7 @@ const NavBar = ({ children }) => {
   const [reportsOpen, setReportsOpen] = useState(false);
   const [kachiDeliveryOpen, setKachiDeliveryOpen] = useState(false);
   const [pakkiDeliveryOpen, setPakkiDeliveryOpen] = useState(false);
+  const [goldOpen, setGoldOpen] = useState(false);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const navigate = useNavigate();
@@ -267,6 +279,73 @@ const NavBar = ({ children }) => {
             ))}
           </List>
         </Collapse>
+
+        {/* Gold Management Dropdown */}
+        <ListItem disablePadding>
+          <ListItemButton
+            onClick={() => setGoldOpen(!goldOpen)}
+            sx={{
+              background: location.pathname.startsWith('/gold')
+                ? (mode === 'dark' ? 'rgba(217, 119, 6, 0.18)' : 'rgba(217, 119, 6, 0.1)')
+                : 'transparent',
+              '&:hover': {
+                background: mode === 'dark' ? 'rgba(217, 119, 6, 0.22)' : 'rgba(217, 119, 6, 0.14)',
+              },
+              mx: 1,
+              borderRadius: 2,
+              mb: 1,
+            }}
+          >
+            <ListItemIcon sx={{ color: '#d97706' }}>
+              <GoldIcon />
+            </ListItemIcon>
+            <ListItemText
+              primary="Gold (गोल्ड हिसाब)"
+              sx={{
+                color: location.pathname.startsWith('/gold') ? '#d97706' : mc.text.listItem,
+                fontWeight: 600
+              }}
+            />
+            {goldOpen ? <ExpandLessIcon sx={{ color: '#d97706' }} /> : <ExpandMoreIcon sx={{ color: '#d97706' }} />}
+          </ListItemButton>
+        </ListItem>
+        <Collapse in={goldOpen} timeout="auto" unmountOnExit>
+          <List component="div" disablePadding>
+            {goldMenuItems.map((item) => (
+              <ListItem key={item.text} disablePadding>
+                <ListItemButton
+                  onClick={() => handleNavigation(item.path)}
+                  selected={location.pathname === item.path}
+                  sx={{
+                    '&.Mui-selected': {
+                      background: mode === 'dark' ? 'rgba(217, 119, 6, 0.3)' : 'linear-gradient(135deg, #d97706 0%, #b45309 100%)',
+                      backdropFilter: mode === 'dark' ? 'blur(8px)' : 'none',
+                      '& .MuiListItemIcon-root, & .MuiListItemText-root': {
+                        color: mode === 'dark' ? '#fbbf24' : '#fff',
+                      },
+                    },
+                    '&:hover': {
+                      background: mode === 'dark' ? 'rgba(217, 119, 6, 0.15)' : 'rgba(217, 119, 6, 0.08)',
+                      '& .MuiListItemIcon-root, & .MuiListItemText-root': {
+                        color: mode === 'dark' ? '#fbbf24' : '#d97706',
+                      },
+                    },
+                    pl: 4,
+                    mx: 1,
+                    borderRadius: 2,
+                    mb: 1,
+                  }}
+                >
+                  <ListItemIcon sx={{ color: location.pathname === item.path ? (mode === 'dark' ? '#fbbf24' : '#fff') : '#d97706' }}>
+                    {item.icon}
+                  </ListItemIcon>
+                  <ListItemText primary={item.text} sx={{ color: mc.text.listItem, fontWeight: 500 }} />
+                </ListItemButton>
+              </ListItem>
+            ))}
+          </List>
+        </Collapse>
+
         {menuItems.slice(2).map((item) => (
           <ListItem key={item.text} disablePadding>
             <ListItemButton

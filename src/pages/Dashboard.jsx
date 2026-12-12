@@ -11,6 +11,8 @@ import {
   TextField,
   IconButton,
   Tooltip,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@mui/material';
 import {
   ShoppingCart as PurchaseIcon,
@@ -20,6 +22,9 @@ import {
   SyncAlt as ChorsaIcon,
   SwapHoriz as SwapHorizIcon,
   Print as PrintIcon,
+  WorkspacePremium as GoldIcon,
+  TrendingUp as TrendingUpIcon,
+  Inventory as InventoryIcon,
 } from '@mui/icons-material';
 import salesInvoiceService from '../services/salesInvoiceService';
 import paggaService from '../services/paggaService';
@@ -30,6 +35,7 @@ import { useThemeMode } from '../context/ThemeContext';
 const Dashboard = () => {
   const { mode } = useThemeMode();
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [viewTab, setViewTab] = useState('all'); // 'all', 'silver', 'gold'
   const [loading, setLoading] = useState(false);
   const [dashboardData, setDashboardData] = useState({
     kachi: { purchaseWeight: 0, purchaseFine: 0, sellWeight: 0, sellFine: 0 },
@@ -37,7 +43,13 @@ const Dashboard = () => {
     chorsa: { buyWeight: 0, sellWeight: 0, stockToday: 0, stockYesterday: 0 },
     bank: { buyWeight: 0, sellWeight: 0, stockToday: 0, stockYesterday: 0 },
     cashInHand: { today: 0, yesterday: 0 },
-    kachiStock: { todayPuggas: 0, todayFine: 0, yesterdayPuggas: 0, yesterdayFine: 0 }
+    kachiStock: { todayPuggas: 0, todayFine: 0, yesterdayPuggas: 0, yesterdayFine: 0 },
+    gold: {
+      todayDelivery: { buyFine: 0, buyGross: 0, sellFine: 0, sellGross: 0 },
+      todaySauda: { buyWeight: 0, sellWeight: 0 },
+      stockToday: { fineStock: 0, kachaGrossStock: 0, kachaFineStock: 0, totalHoldingFine: 0 },
+      stockYesterday: { fineStock: 0, kachaGrossStock: 0, kachaFineStock: 0, totalHoldingFine: 0 }
+    }
   });
 
   useEffect(() => {
@@ -53,7 +65,13 @@ const Dashboard = () => {
           chorsa: data.chorsa || { buyWeight: 0, sellWeight: 0, stockToday: 0, stockYesterday: 0 },
           bank: data.bank || { buyWeight: 0, sellWeight: 0, stockToday: 0, stockYesterday: 0 },
           cashInHand: data.cashInHand || { today: 0, yesterday: 0 },
-          kachiStock: data.kachiStock || { todayPuggas: 0, todayFine: 0, yesterdayPuggas: 0, yesterdayFine: 0 }
+          kachiStock: data.kachiStock || { todayPuggas: 0, todayFine: 0, yesterdayPuggas: 0, yesterdayFine: 0 },
+          gold: data.gold || {
+            todayDelivery: { buyFine: 0, buyGross: 0, sellFine: 0, sellGross: 0 },
+            todaySauda: { buyWeight: 0, sellWeight: 0 },
+            stockToday: { fineStock: 0, kachaGrossStock: 0, kachaFineStock: 0, totalHoldingFine: 0 },
+            stockYesterday: { fineStock: 0, kachaGrossStock: 0, kachaFineStock: 0, totalHoldingFine: 0 }
+          }
         });
       } catch (error) {
         console.error('Error fetching dashboard data:', error);
@@ -158,33 +176,70 @@ const Dashboard = () => {
 
   return (
     <Container maxWidth="xl" sx={{ px: { xs: 1, sm: 2, md: 3 }, py: { xs: 1, md: 1 } }}>
+      {/* Top Header */}
       <Box sx={{ mb: { xs: 2, md: 3 } }}>
-        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, gap: 1, mb: 1 }}>
-          <Typography
-            variant="h4"
-            sx={{
-              fontWeight: 700,
-              fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' },
-              background: gradients.primary,
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
-          >
-            Dashboard
-          </Typography>
-          <TextField
-            type="date"
-            label="Select Date"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            slotProps={{ inputLabel: { shrink: true } }}
-            size="small"
-            sx={{ minWidth: { xs: '100%', sm: 200 }, width: { xs: '100%', sm: 'auto' } }}
-          />
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, gap: 1.5, mb: 1 }}>
+          <Box>
+            <Typography
+              variant="h4"
+              sx={{
+                fontWeight: 700,
+                fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' },
+                background: gradients.primary,
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+              }}
+            >
+              Dashboard
+            </Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: { xs: '0.85rem', sm: '0.875rem' } }}>
+              Overview of your business metrics
+            </Typography>
+          </Box>
+
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+            <ToggleButtonGroup
+              value={viewTab}
+              exclusive
+              onChange={(e, val) => val && setViewTab(val)}
+              size="small"
+              sx={{
+                bgcolor: mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f1f5f9',
+                borderRadius: 2,
+                p: 0.3,
+                '& .MuiToggleButton-root': {
+                  px: 2,
+                  py: 0.5,
+                  fontWeight: 600,
+                  fontSize: '0.82rem',
+                  textTransform: 'none',
+                  border: 'none',
+                  color: 'text.secondary',
+                  borderRadius: 1.5,
+                  '&.Mui-selected': {
+                    bgcolor: mode === 'dark' ? 'rgba(99, 102, 241, 0.25)' : '#fff',
+                    color: mode === 'dark' ? '#818cf8' : '#4f46e5',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+                  }
+                }
+              }}
+            >
+              <ToggleButton value="all">All</ToggleButton>
+              <ToggleButton value="silver">Silver</ToggleButton>
+              <ToggleButton value="gold">Gold</ToggleButton>
+            </ToggleButtonGroup>
+
+            <TextField
+              type="date"
+              label="Select Date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              slotProps={{ inputLabel: { shrink: true } }}
+              size="small"
+              sx={{ minWidth: 160 }}
+            />
+          </Box>
         </Box>
-        <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: { xs: '0.85rem', sm: '0.875rem' } }}>
-          Overview of your business metrics
-        </Typography>
       </Box>
 
       {loading ? (
@@ -192,106 +247,182 @@ const Dashboard = () => {
           <Typography variant="body1" sx={{ color: 'text.secondary' }}>Loading dashboard analytics...</Typography>
         </Box>
       ) : (
-        <Grid container spacing={{ xs: 1.5, sm: 3 }}>
-          {/* Row 1: Today's Transactions */}
-          <Grid item xs={12} sm={6} md={3}>
-            <MetricCard
-              title="Kachi Transactions (Today)"
-              value={`Buy: ${dashboardData.kachi.purchaseFine.toFixed(1)}g / Sell: ${dashboardData.kachi.sellFine.toFixed(1)}g`}
-              icon={<PurchaseIcon />}
-              color="#4f46e5"
-            />
-          </Grid>
+        <Grid container spacing={{ xs: 1.5, sm: 2.5 }}>
+          {/* ===================== SILVER SECTION ===================== */}
+          {(viewTab === 'all' || viewTab === 'silver') && (
+            <>
+              {/* Row 1: Today's Transactions */}
+              <Grid item xs={12} sm={6} md={3}>
+                <MetricCard
+                  title="Kachi Transactions (Today)"
+                  value={`Buy: ${(dashboardData.kachi?.purchaseFine || 0).toFixed(1)}g / Sell: ${(dashboardData.kachi?.sellFine || 0).toFixed(1)}g`}
+                  icon={<PurchaseIcon />}
+                  color="#4f46e5"
+                />
+              </Grid>
 
-          <Grid item xs={12} sm={6} md={3}>
-            <MetricCard
-              title="Metal Exchange (Today)"
-              value={`Kachi Recv: ${dashboardData.exchange.kachiFine.toFixed(1)}g`}
-              subtitle={`Badla Wt: ${dashboardData.exchange.badlaWeight.toFixed(1)}g | Silver Given: ${dashboardData.exchange.givenSilver.toFixed(1)}g`}
-              icon={<SwapHorizIcon />}
-              color="#10b981"
-            />
-          </Grid>
+              <Grid item xs={12} sm={6} md={3}>
+                <MetricCard
+                  title="Metal Exchange (Today)"
+                  value={`Kachi Recv: ${(dashboardData.exchange?.kachiFine || 0).toFixed(1)}g`}
+                  subtitle={`Badla Wt: ${(dashboardData.exchange?.badlaWeight || 0).toFixed(1)}g | Silver Given: ${(dashboardData.exchange?.givenSilver || 0).toFixed(1)}g`}
+                  icon={<SwapHorizIcon />}
+                  color="#10b981"
+                />
+              </Grid>
 
-          <Grid item xs={12} sm={6} md={3}>
-            <MetricCard
-              title="Chorsa 999 (Today)"
-              value={`Buy: ${dashboardData.chorsa.buyWeight.toFixed(1)}g / Sell: ${dashboardData.chorsa.sellWeight.toFixed(1)}g`}
-              icon={<ChorsaIcon />}
-              color="#f59e0b"
-            />
-          </Grid>
+              <Grid item xs={12} sm={6} md={3}>
+                <MetricCard
+                  title="Chorsa 999 (Today)"
+                  value={`Buy: ${(dashboardData.chorsa?.buyWeight || 0).toFixed(1)}g / Sell: ${(dashboardData.chorsa?.sellWeight || 0).toFixed(1)}g`}
+                  icon={<ChorsaIcon />}
+                  color="#f59e0b"
+                />
+              </Grid>
 
-          <Grid item xs={12} sm={6} md={3}>
-            <MetricCard
-              title="Bank 9999 (Today)"
-              value={`Buy: ${dashboardData.bank.buyWeight.toFixed(1)}g / Sell: ${dashboardData.bank.sellWeight.toFixed(1)}g`}
-              icon={<BankIcon />}
-              color="#ec4899"
-            />
-          </Grid>
+              <Grid item xs={12} sm={6} md={3}>
+                <MetricCard
+                  title="Bank 9999 (Today)"
+                  value={`Buy: ${(dashboardData.bank?.buyWeight || 0).toFixed(1)}g / Sell: ${(dashboardData.bank?.sellWeight || 0).toFixed(1)}g`}
+                  icon={<BankIcon />}
+                  color="#ec4899"
+                />
+              </Grid>
 
-          {/* Row 2: Stocks & Cash in Hand (with yesterday's comparison) */}
-          <Grid item xs={12} sm={6} md={3}>
-            <MetricCard
-              title="Kachi Stock"
-              value={`${dashboardData.kachiStock.todayFine.toFixed(1)}g`}
-              subtitle={`Paggas: ${dashboardData.kachiStock.todayPuggas} (Yesterday: ${dashboardData.kachiStock.yesterdayFine.toFixed(1)}g)`}
-              icon={<PurchaseIcon />}
-              color="#6366f1"
-              action={
-                <Tooltip title="Print Kachi Stock & Paggas">
-                  <span>
-                    <IconButton
-                      size="small"
-                      onClick={handlePrintKachiStock}
-                      disabled={printingKachi}
-                      sx={{
-                        color: '#6366f1',
-                        bgcolor: mode === 'dark' ? 'rgba(99,102,241,0.2)' : 'rgba(99,102,241,0.1)',
-                        '&:hover': {
-                          bgcolor: mode === 'dark' ? 'rgba(99,102,241,0.35)' : 'rgba(99,102,241,0.2)',
-                        },
-                        p: 0.6,
-                      }}
-                    >
-                      <PrintIcon sx={{ fontSize: 18 }} />
-                    </IconButton>
-                  </span>
-                </Tooltip>
-              }
-            />
-          </Grid>
+              {/* Row 2: Stocks & Cash in Hand */}
+              <Grid item xs={12} sm={6} md={3}>
+                <MetricCard
+                  title="Kachi Stock"
+                  value={`${(dashboardData.kachiStock?.todayFine || 0).toFixed(1)}g`}
+                  subtitle={`Paggas: ${dashboardData.kachiStock?.todayPuggas || 0} (Yesterday: ${(dashboardData.kachiStock?.yesterdayFine || 0).toFixed(1)}g)`}
+                  icon={<PurchaseIcon />}
+                  color="#6366f1"
+                  action={
+                    <Tooltip title="Print Kachi Stock & Paggas">
+                      <span>
+                        <IconButton
+                          size="small"
+                          onClick={handlePrintKachiStock}
+                          disabled={printingKachi}
+                          sx={{
+                            color: '#6366f1',
+                            bgcolor: mode === 'dark' ? 'rgba(99,102,241,0.2)' : 'rgba(99,102,241,0.1)',
+                            '&:hover': {
+                              bgcolor: mode === 'dark' ? 'rgba(99,102,241,0.35)' : 'rgba(99,102,241,0.2)',
+                            },
+                            p: 0.6,
+                          }}
+                        >
+                          <PrintIcon sx={{ fontSize: 18 }} />
+                        </IconButton>
+                      </span>
+                    </Tooltip>
+                  }
+                />
+              </Grid>
 
-          <Grid item xs={12} sm={6} md={3}>
-            <MetricCard
-              title="Cash in Hand"
-              value={`₹${Math.trunc(dashboardData.cashInHand.today).toLocaleString('en-IN')}`}
-              subtitle={`Yesterday: ₹${Math.trunc(dashboardData.cashInHand.yesterday).toLocaleString('en-IN')}`}
-              icon={<CaseInHandIcon />}
-              color={dashboardData.cashInHand.today >= 0 ? '#0891b2' : '#ef4444'}
-            />
-          </Grid>
+              <Grid item xs={12} sm={6} md={3}>
+                <MetricCard
+                  title="Cash in Hand"
+                  value={`₹${Math.trunc(dashboardData.cashInHand?.today || 0).toLocaleString('en-IN')}`}
+                  subtitle={`Yesterday: ₹${Math.trunc(dashboardData.cashInHand?.yesterday || 0).toLocaleString('en-IN')}`}
+                  icon={<CaseInHandIcon />}
+                  color={(dashboardData.cashInHand?.today || 0) >= 0 ? '#0891b2' : '#ef4444'}
+                />
+              </Grid>
 
-          <Grid item xs={12} sm={6} md={3}>
-            <MetricCard
-              title="Chorsa 999 Stock"
-              value={`${dashboardData.chorsa.stockToday.toLocaleString('en-IN')}g`}
-              subtitle={`Yesterday: ${dashboardData.chorsa.stockYesterday.toLocaleString('en-IN')}g`}
-              icon={<ChorsaIcon />}
-              color="#f59e0b"
-            />
-          </Grid>
+              <Grid item xs={12} sm={6} md={3}>
+                <MetricCard
+                  title="Chorsa 999 Stock"
+                  value={`${(dashboardData.chorsa?.stockToday || 0).toLocaleString('en-IN')}g`}
+                  subtitle={`Yesterday: ${(dashboardData.chorsa?.stockYesterday || 0).toLocaleString('en-IN')}g`}
+                  icon={<ChorsaIcon />}
+                  color="#f59e0b"
+                />
+              </Grid>
 
-          <Grid item xs={12} sm={6} md={3}>
-            <MetricCard
-              title="Bank 9999 Stock"
-              value={`${dashboardData.bank.stockToday.toLocaleString('en-IN')}g`}
-              subtitle={`Yesterday: ${dashboardData.bank.stockYesterday.toLocaleString('en-IN')}g`}
-              icon={<BankIcon />}
-              color="#ec4899"
-            />
-          </Grid>
+              <Grid item xs={12} sm={6} md={3}>
+                <MetricCard
+                  title="Bank 9999 Stock"
+                  value={`${(dashboardData.bank?.stockToday || 0).toLocaleString('en-IN')}g`}
+                  subtitle={`Yesterday: ${(dashboardData.bank?.stockYesterday || 0).toLocaleString('en-IN')}g`}
+                  icon={<BankIcon />}
+                  color="#ec4899"
+                />
+              </Grid>
+            </>
+          )}
+
+          {/* ===================== GOLD SECTION ===================== */}
+          {(viewTab === 'all' || viewTab === 'gold') && (
+            <>
+              {/* Gold Row: Today's Transactions & Stocks */}
+              <Grid item xs={12} sm={6} md={3}>
+                <MetricCard
+                  title="Gold Delivery (Today)"
+                  value={`Buy: ${(dashboardData.gold?.todayDelivery?.buyFine || 0).toFixed(2)}g / Sell: ${(dashboardData.gold?.todayDelivery?.sellFine || 0).toFixed(2)}g`}
+                  subtitle={`Gross: Buy ${(dashboardData.gold?.todayDelivery?.buyGross || 0).toFixed(2)}g | Sell ${(dashboardData.gold?.todayDelivery?.sellGross || 0).toFixed(2)}g`}
+                  icon={<PurchaseIcon />}
+                  color="#d97706"
+                />
+              </Grid>
+
+              <Grid item xs={12} sm={6} md={3}>
+                <MetricCard
+                  title="Gold Sauda (Today)"
+                  value={`Buy: ${(dashboardData.gold?.todaySauda?.buyWeight || 0).toFixed(2)}g / Sell: ${(dashboardData.gold?.todaySauda?.sellWeight || 0).toFixed(2)}g`}
+                  subtitle="Deals Booked Today"
+                  icon={<TrendingUpIcon />}
+                  color="#b45309"
+                />
+              </Grid>
+
+              <Grid item xs={12} sm={6} md={3}>
+                <MetricCard
+                  title="Fine Gold Stock"
+                  value={`${(dashboardData.gold?.stockToday?.fineStock || 0).toFixed(2)}g`}
+                  subtitle={`Yesterday: ${(dashboardData.gold?.stockYesterday?.fineStock || 0).toFixed(2)}g`}
+                  icon={<GoldIcon />}
+                  color="#eab308"
+                />
+              </Grid>
+
+              <Grid item xs={12} sm={6} md={3}>
+                <MetricCard
+                  title="Total Gold Stock"
+                  value={`${(dashboardData.gold?.stockToday?.totalHoldingFine || 0).toFixed(2)}g`}
+                  subtitle={`Fine: ${(dashboardData.gold?.stockToday?.fineStock || 0).toFixed(2)}g | Kacha: ${(dashboardData.gold?.stockToday?.kachaGrossStock || 0).toFixed(2)}g Gross`}
+                  icon={<InventoryIcon />}
+                  color="#f59e0b"
+                />
+              </Grid>
+
+              {/* Extra cards when in Gold-only view */}
+              {viewTab === 'gold' && (
+                <>
+                  <Grid item xs={12} sm={6} md={3}>
+                    <MetricCard
+                      title="Kacha Gold Stock"
+                      value={`${(dashboardData.gold?.stockToday?.kachaGrossStock || 0).toFixed(2)}g Gross`}
+                      subtitle={`Fine Eq: ${(dashboardData.gold?.stockToday?.kachaFineStock || 0).toFixed(2)}g (Yesterday: ${(dashboardData.gold?.stockYesterday?.kachaGrossStock || 0).toFixed(2)}g)`}
+                      icon={<InventoryIcon />}
+                      color="#ea580c"
+                    />
+                  </Grid>
+
+                  <Grid item xs={12} sm={6} md={3}>
+                    <MetricCard
+                      title="Cash in Hand"
+                      value={`₹${Math.trunc(dashboardData.cashInHand?.today || 0).toLocaleString('en-IN')}`}
+                      subtitle={`Yesterday: ₹${Math.trunc(dashboardData.cashInHand?.yesterday || 0).toLocaleString('en-IN')}`}
+                      icon={<CaseInHandIcon />}
+                      color={(dashboardData.cashInHand?.today || 0) >= 0 ? '#0891b2' : '#ef4444'}
+                    />
+                  </Grid>
+                </>
+              )}
+            </>
+          )}
         </Grid>
       )}
     </Container>

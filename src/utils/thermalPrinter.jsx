@@ -57,7 +57,7 @@ async function disconnectPrinter(device) {
   }
 }
 
-export async function printPartyLedger(party, entries, summary, pendingSaudas, startDate, endDate) {
+export async function printPartyLedger(party, entries, summary, pendingSaudas, startDate, endDate, pendingSaudasSummary, goldPendingSaudas) {
   let htmlContent = '';
 
   const formatDate = (d) => d ? new Date(d).toLocaleDateString('en-GB') : '-';
@@ -73,11 +73,17 @@ export async function printPartyLedger(party, entries, summary, pendingSaudas, s
       }
       return entry.saudaCuts?.reduce((s, c) => s + Math.trunc(c.cutFine * c.rate / 1000), 0) || 0;
     }
+    if (entry.type === 'Gold Purchase') {
+      return Math.trunc(entry.totalAmount || entry.amount || (entry.saudaCuts?.reduce((s, c) => s + Math.trunc((c.cutFine * c.rate) / (c.ratePer || 10)), 0) || 0));
+    }
     if (entry.type === 'crosscut') {
-      return entry.creditDebitType === 'debit' ? Math.trunc(entry.totalProfitLoss || 0) : 0;
+      return entry.creditDebitType === 'debit' ? Math.abs(Math.trunc(entry.totalProfitLoss || 0)) : 0;
     }
     if (entry.type === 'sales-return') {
       return entry.saudaCuts?.reduce((s, c) => s + Math.trunc(c.cutFine * c.rate / 1000), 0) || 0;
+    }
+    if (entry.type === 'Gold Sales Return') {
+      return Math.trunc(entry.totalAmount || entry.amount || (entry.saudaCuts?.reduce((s, c) => s + Math.trunc((c.cutFine * c.rate) / (c.ratePer || 10)), 0) || 0));
     }
     if (entry.type === 'debit-note') {
       return Math.trunc(entry.amount || 0);
@@ -92,10 +98,13 @@ export async function printPartyLedger(party, entries, summary, pendingSaudas, s
     if (entry.type === 'sales') {
       return entry.saudaCuts?.reduce((s, c) => s + Math.trunc(c.cutFine * c.rate / 1000), 0) || 0;
     }
-    if (entry.type === 'crosscut') {
-      return entry.creditDebitType === 'credit' ? Math.trunc(entry.totalProfitLoss || 0) : 0;
+    if (entry.type === 'Gold Sales') {
+      return Math.trunc(entry.totalAmount || entry.amount || (entry.saudaCuts?.reduce((s, c) => s + Math.trunc((c.cutFine * c.rate) / (c.ratePer || 10)), 0) || 0));
     }
-    if (entry.type === 'sales-return') {
+    if (entry.type === 'crosscut') {
+      return entry.creditDebitType === 'credit' ? Math.abs(Math.trunc(entry.totalProfitLoss || 0)) : 0;
+    }
+    if (entry.type === 'sales-return' || entry.type === 'Gold Sales Return') {
       return 0;
     }
     if (entry.type === 'Purchase Return') {
@@ -103,6 +112,9 @@ export async function printPartyLedger(party, entries, summary, pendingSaudas, s
         return Math.trunc(entry.amount);
       }
       return entry.saudaCuts?.reduce((s, c) => s + Math.trunc(c.cutFine * c.rate / 1000), 0) || 0;
+    }
+    if (entry.type === 'Gold Purchase Return') {
+      return Math.trunc(entry.totalAmount || entry.amount || (entry.saudaCuts?.reduce((s, c) => s + Math.trunc((c.cutFine * c.rate) / (c.ratePer || 10)), 0) || 0));
     }
     if (entry.type === 'credit-note') {
       return Math.trunc(entry.amount || 0);
@@ -128,27 +140,27 @@ export async function printPartyLedger(party, entries, summary, pendingSaudas, s
       <style>
         @page {
           size: A4;
-          margin: 14mm 5mm 12mm 5mm;
-          @top-center { content: "${party.partyName || '-'}"; font-size: 9px; border-bottom: 1px solid #333; padding-bottom: 2px; }
-          @bottom-center { content: "Page " counter(page); font-size: 8px; }
+          margin: 12mm 5mm 12mm 5mm;
+          @top-center { content: "${party.partyName || '-'}"; font-size: 11px; border-bottom: 1px solid #333; padding-bottom: 2px; }
+          @bottom-center { content: "Page " counter(page); font-size: 9.5px; }
         }
-        body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 9px; padding: 0; line-height: 1.2; }
-        .ledger-header { text-align: center; margin-bottom: 6px; border-bottom: 1px solid #000; padding-bottom: 4px; }
-        .ledger-header h2 { margin: 0; font-size: 13px; font-weight: normal; }
-        .ledger-header .sub { margin: 2px 0 0; font-size: 9px; color: #333; }
-        .ledger-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
-        .ledger-table th, .ledger-table td { border: 1px dotted #ccc; padding: 2px 4px; text-align: left; vertical-align: top; }
-        .ledger-table th { font-weight: normal; background: none; font-size: 9px; }
-        .ledger-table td { font-size: 9px; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 11px; padding: 0; line-height: 1.25; }
+        .ledger-header { text-align: center; margin-bottom: 8px; border-bottom: 1px solid #000; padding-bottom: 5px; }
+        .ledger-header h2 { margin: 0; font-size: 16px; font-weight: bold; }
+        .ledger-header .sub { margin: 3px 0 0; font-size: 11px; color: #333; }
+        .ledger-table { width: 100%; border-collapse: collapse; margin-top: 5px; }
+        .ledger-table th, .ledger-table td { border: 1px dotted #ccc; padding: 3px 5px; text-align: left; vertical-align: top; }
+        .ledger-table th { font-weight: bold; background: none; font-size: 11px; }
+        .ledger-table td { font-size: 10.5px; }
         .ledger-table .num { text-align: right; }
         .ledger-table .center { text-align: center; }
         .ledger-table .bold { font-weight: bold; }
         .ledger-table tbody tr:nth-child(even) { background: #f9f9f9; }
-        .totals-row td { border-top: 2px solid #333; font-weight: bold; }
-        .opening-row td { border-top: 2px solid #333; background: #f5f5f5; font-weight: bold; }
-        .closing { margin-top: 6px; border-top: 1px solid #333; padding-top: 4px; }
+        .totals-row td { border-top: 2px solid #333; font-weight: bold; font-size: 11px; }
+        .opening-row td { border-top: 2px solid #333; background: #f5f5f5; font-weight: bold; font-size: 11px; }
+        .closing { margin-top: 8px; border-top: 1px solid #333; padding-top: 5px; }
         .closing table { width: 100%; border-collapse: collapse; }
-        .closing td { border: none; padding: 1px 0; font-size: 9px; }
+        .closing td { border: none; padding: 2px 0; font-size: 11px; }
         .closing .num { text-align: right; }
       </style>
     </head>
@@ -208,10 +220,18 @@ export async function printPartyLedger(party, entries, summary, pendingSaudas, s
       return 'Purchase';
     } else if (entry.type === 'Purchase Return') {
       return 'Purchase Return';
+    } else if (entry.type === 'Gold Purchase') {
+      return 'Gold Purchase';
+    } else if (entry.type === 'Gold Purchase Return') {
+      return 'Gold Pur Return';
     } else if (entry.type === 'sales') {
       return 'Sales Invoice';
     } else if (entry.type === 'sales-return') {
       return 'Sales Return';
+    } else if (entry.type === 'Gold Sales') {
+      return 'Gold Sales';
+    } else if (entry.type === 'Gold Sales Return') {
+      return 'Gold Sale Ret';
     } else if (entry.type === 'crosscut') {
       return 'Cross Cut';
     } else if (entry.type === 'credit-note') {
@@ -283,13 +303,16 @@ export async function printPartyLedger(party, entries, summary, pendingSaudas, s
       // Add crosscut details row if it's a crosscut entry
       if (entry.type === 'crosscut' && entry.details?.length > 0) {
         entry.details.forEach((detail) => {
+          const isSourceBuy = detail.sourceSaudaType === 'purchase';
+          const buyPrice = isSourceBuy ? detail.sourceRate : detail.targetRate;
+          const sellPrice = isSourceBuy ? detail.targetRate : detail.sourceRate;
           typeHtml += `
             <tr>
-              <td colspan="7" style="padding: 2px 8px; background: #f9f9f9; font-size: 8px;">
+              <td colspan="7" style="padding: 2px 8px; background: #f9f9f9; font-size: 9.5px;">
                 <strong>Source:</strong> ${detail.sourceSaudaNo || '-'} (${detail.sourceSaudaType || '-'}) | 
                 <strong>Qty:</strong> ${detail.crosscutQuantity || '-'}g | 
-                <strong>Source Rate:</strong> ₹${detail.sourceRate?.toLocaleString('en-IN') || '-'} | 
-                <strong>Target Rate:</strong> ₹${detail.targetRate?.toLocaleString('en-IN') || '-'} | 
+                <strong>Buy Price:</strong> ₹${buyPrice ? buyPrice.toLocaleString('en-IN') : '-'} | 
+                <strong>Sell Price:</strong> ₹${sellPrice ? sellPrice.toLocaleString('en-IN') : '-'} | 
                 <strong>P/L:</strong> ₹${detail.profitLoss?.toLocaleString('en-IN') || '-'}
               </td>
             </tr>
@@ -308,7 +331,7 @@ export async function printPartyLedger(party, entries, summary, pendingSaudas, s
           const saudaDate = cut.saudaDate ? new Date(cut.saudaDate).toLocaleDateString('en-GB') : '-';
           typeHtml += `
             <tr>
-              <td colspan="7" style="padding: 2px 8px; background: #fafafa; font-size: 8px;">
+              <td colspan="7" style="padding: 2px 8px; background: #fafafa; font-size: 9.5px;">
                <strong> Sauda No:</strong> ${cut.saudaNo || '-'} | 
               <strong>Date:</strong> ${saudaDate} | 
               <strong>Booking:</strong> ${cut.quantity?.toFixed(2) || '-'}g | 
@@ -316,8 +339,12 @@ export async function printPartyLedger(party, entries, summary, pendingSaudas, s
               <strong>Cut Fine:</strong> ${cut.cutFine?.toFixed(2) || '-'}g | 
               <strong>Amount:</strong> ₹${amount}
               ${hasCrossCut ? ` | <strong>Cross Qty:</strong> ${cut.isCrossCut ? (cut.crosscutQuantity || '-') : '-'}g` : ''}
-              ${hasCrossCut ? ` | <strong>Source Rate:</strong> ${cut.isCrossCut ? ('₹' + (cut.sourceRate?.toLocaleString('en-IN') || '-')) : '-'}` : ''}
-              ${hasCrossCut ? ` | <strong>Target Rate:</strong> ${cut.isCrossCut ? ('₹' + (cut.targetRate?.toLocaleString('en-IN') || '-')) : '-'}` : ''}
+              ${hasCrossCut ? (() => {
+                const isPurchase = entry.type === 'Purchase' || entry.type === 'Purchase Return';
+                const buyPrice = isPurchase ? cut.rate : cut.sourceRate;
+                const sellPrice = isPurchase ? cut.sourceRate : cut.rate;
+                return ` | <strong>Buy Price:</strong> ${cut.isCrossCut && buyPrice ? ('₹' + buyPrice.toLocaleString('en-IN')) : '-'} | <strong>Sell Price:</strong> ${cut.isCrossCut && sellPrice ? ('₹' + sellPrice.toLocaleString('en-IN')) : '-'}`;
+              })() : ''}
               ${hasCrossCut ? ` | <strong>Cross Amount:</strong> ₹${crossCutAmount}` : ''}
             </td>
           </tr>
@@ -376,12 +403,24 @@ export async function printPartyLedger(party, entries, summary, pendingSaudas, s
     } else if (entry.type === 'Purchase Return') {
       particulars = 'Purchase Return' + (entry.invoiceNo ? ' - ' + entry.invoiceNo : '');
       fineStr = entry.totalFine ? Math.trunc(entry.totalFine) + ' g' : '-';
+    } else if (entry.type === 'Gold Purchase') {
+      particulars = 'Gold Purchase' + (entry.invoiceNo ? ' - ' + entry.invoiceNo : '') + (entry.goldType ? ` [${entry.goldType}]` : '');
+      fineStr = entry.totalFine ? Number(entry.totalFine).toFixed(2) + ' g' : '-';
+    } else if (entry.type === 'Gold Purchase Return') {
+      particulars = 'Gold Pur Return' + (entry.invoiceNo ? ' - ' + entry.invoiceNo : '');
+      fineStr = entry.totalFine ? Number(entry.totalFine).toFixed(2) + ' g' : '-';
     } else if (entry.type === 'sales') {
       particulars = 'Sales' + (entry.invoiceNo ? ' - ' + entry.invoiceNo : '');
       fineStr = entry.totalFine ? Math.trunc(entry.totalFine) + ' g' : '-';
     } else if (entry.type === 'sales-return') {
       particulars = 'Sales Return' + (entry.invoiceNo ? ' - ' + entry.invoiceNo : '');
       fineStr = entry.totalFine ? Math.trunc(entry.totalFine) + ' g' : '-';
+    } else if (entry.type === 'Gold Sales') {
+      particulars = 'Gold Sales' + (entry.invoiceNo ? ' - ' + entry.invoiceNo : '') + (entry.goldType ? ` [${entry.goldType}]` : '');
+      fineStr = entry.totalFine ? Number(entry.totalFine).toFixed(2) + ' g' : '-';
+    } else if (entry.type === 'Gold Sales Return') {
+      particulars = 'Gold Sale Ret' + (entry.invoiceNo ? ' - ' + entry.invoiceNo : '');
+      fineStr = entry.totalFine ? Number(entry.totalFine).toFixed(2) + ' g' : '-';
     } else if (entry.type === 'crosscut') {
       particulars = 'Cross Cut: ' + (entry.targetSaudaNo || '-') + ' (' + (entry.targetSaudaType || '-') + ')';
       fineStr = entry.details?.reduce((sum, d) => sum + (d.crosscutQuantity || 0), 0) + ' g';
@@ -408,13 +447,16 @@ export async function printPartyLedger(party, entries, summary, pendingSaudas, s
     // Add crosscut details row if it's a crosscut entry
     if (entry.type === 'crosscut' && entry.details?.length > 0) {
       entry.details.forEach((detail) => {
+        const isSourceBuy = detail.sourceSaudaType === 'purchase';
+        const buyPrice = isSourceBuy ? detail.sourceRate : detail.targetRate;
+        const sellPrice = isSourceBuy ? detail.targetRate : detail.sourceRate;
         htmlContent += `
           <tr>
             <td colspan="7" style="padding: 2px 8px; background: #f9f9f9; font-size: 8px;">
               <strong>Source:</strong> ${detail.sourceSaudaNo || '-'} (${detail.sourceSaudaType || '-'}) | 
               <strong>Qty:</strong> ${detail.crosscutQuantity || '-'}g | 
-              <strong>Source Rate:</strong> ₹${detail.sourceRate?.toLocaleString('en-IN') || '-'} | 
-              <strong>Target Rate:</strong> ₹${detail.targetRate?.toLocaleString('en-IN') || '-'} | 
+              <strong>Buy Price:</strong> ₹${buyPrice ? buyPrice.toLocaleString('en-IN') : '-'} | 
+              <strong>Sell Price:</strong> ₹${sellPrice ? sellPrice.toLocaleString('en-IN') : '-'} | 
               <strong>P/L:</strong> ₹${detail.profitLoss?.toLocaleString('en-IN') || '-'}
             </td>
           </tr>
@@ -423,26 +465,33 @@ export async function printPartyLedger(party, entries, summary, pendingSaudas, s
     }
 
     // Add sauda cuts details under each invoice entry
-    if ((entry.type === 'Purchase' || entry.type === 'Purchase Return' || entry.type === 'sales' || entry.type === 'sales-return') && entry.saudaCuts?.length > 0) {
+    const isGoldEntry = entry.metal === 'gold' || entry.type?.startsWith('Gold');
+    if ((entry.type === 'Purchase' || entry.type === 'Purchase Return' || entry.type === 'sales' || entry.type === 'sales-return' || isGoldEntry) && entry.saudaCuts?.length > 0) {
       const hasCrossCut = entry.saudaCuts.some(c => c.isCrossCut);
       entry.saudaCuts.forEach((cut) => {
-        const amount = cut.cutFine && cut.rate ? (cut.cutFine * cut.rate / 1000).toFixed(0) : '-';
+        const divisor = cut.ratePer || (isGoldEntry ? 10 : 1000);
+        const amount = cut.cutFine && cut.rate ? (cut.cutFine * cut.rate / divisor).toFixed(0) : '-';
         const crossCutAmount = cut.isCrossCut && cut.crosscutQuantity && cut.rate 
-          ? (cut.crosscutQuantity * cut.rate / 1000).toFixed(0) 
+          ? (cut.crosscutQuantity * cut.rate / divisor).toFixed(0) 
           : '-';
         const saudaDate = cut.saudaDate ? new Date(cut.saudaDate).toLocaleDateString('en-GB') : '-';
+        const rateDisplay = isGoldEntry ? `₹${cut.rate?.toLocaleString('en-IN') || '-'}/10g` : `₹${cut.rate?.toLocaleString('en-IN') || '-'}`;
         htmlContent += `
           <tr>
-            <td colspan="7" style="padding: 2px 8px; background: #fafafa; font-size: 8px;">
+            <td colspan="7" style="padding: 2px 8px; background: #fafafa; font-size: 9.5px;">
              <strong> Sauda No:</strong> ${cut.saudaNo || '-'} | 
             <strong>Date:</strong> ${saudaDate} | 
             <strong>Booking:</strong> ${cut.quantity?.toFixed(2) || '-'}g | 
-            <strong>Rate:</strong> ₹${cut.rate?.toFixed(2) || '-'} | 
+            <strong>Rate:</strong> ${rateDisplay} | 
             <strong>Cut Fine:</strong> ${cut.cutFine?.toFixed(2) || '-'}g | 
             <strong>Amount:</strong> ₹${amount}
             ${hasCrossCut ? ` | <strong>Cross Qty:</strong> ${cut.isCrossCut ? (cut.crosscutQuantity || '-') : '-'}g` : ''}
-            ${hasCrossCut ? ` | <strong>Source Rate:</strong> ${cut.isCrossCut ? ('₹' + (cut.sourceRate?.toLocaleString('en-IN') || '-')) : '-'}` : ''}
-            ${hasCrossCut ? ` | <strong>Target Rate:</strong> ${cut.isCrossCut ? ('₹' + (cut.targetRate?.toLocaleString('en-IN') || '-')) : '-'}` : ''}
+            ${hasCrossCut ? (() => {
+              const isPurchase = entry.type === 'Purchase' || entry.type === 'Purchase Return';
+              const buyPrice = isPurchase ? cut.rate : cut.sourceRate;
+              const sellPrice = isPurchase ? cut.sourceRate : cut.rate;
+              return ` | <strong>Buy Price:</strong> ${cut.isCrossCut && buyPrice ? ('₹' + buyPrice.toLocaleString('en-IN')) : '-'} | <strong>Sell Price:</strong> ${cut.isCrossCut && sellPrice ? ('₹' + sellPrice.toLocaleString('en-IN')) : '-'}`;
+            })() : ''}
             ${hasCrossCut ? ` | <strong>Cross Amount:</strong> ₹${crossCutAmount}` : ''}
           </td>
         </tr>
@@ -458,52 +507,150 @@ export async function printPartyLedger(party, entries, summary, pendingSaudas, s
             <td colspan="4" class="center">Closing Balance</td>
             <td class="num">${openingDebit + totalDebit}</td>
             <td class="num">${openingCredit + totalCredit}</td>
-            <td class="num">${closingBal !== 0 ? (closingBal > 0 ? closingBal + ' (dena hai)' : closingBal + ' (lena hai)') : closingBal}</td>
+            <td class="num">${closingBal !== 0 ? (closingBal > 0 ? 'Adv jma ' + closingBal : 'Bal lena ' + Math.abs(closingBal)) : closingBal}</td>
           </tr>
         </tbody>
       </table>
   `;
 
-  // Pending Saudas
-  if (pendingSaudas && pendingSaudas.length > 0) {
+  // Pending Saudas (Category Wise - Silver & Gold)
+  const allPendingSaudas = [
+    ...(pendingSaudas || []),
+    ...(goldPendingSaudas || []).map(s => ({
+      ...s,
+      isGold: true,
+      ratePer: s.ratePer || 10,
+      goldCategory: s.goldCategory || 'fine'
+    }))
+  ];
+
+  if (allPendingSaudas.length > 0) {
+    const catMap = {
+      'kachi': { label: 'Kachi Fine (कच्ची चांदी)', saudas: [], isGold: false },
+      'chorsa-999': { label: 'Chorsa 999 (चौरसा चांदी)', saudas: [], isGold: false },
+      'bank-9999': { label: 'Bank 9999 (बैंक चांदी)', saudas: [], isGold: false },
+      'fine': { label: 'Gold Fine 99.50 (सोना फाइन)', saudas: [], isGold: true },
+      'kacha': { label: 'Gold Kacha (सोना कच्चा)', saudas: [], isGold: true }
+    };
+
+    allPendingSaudas.forEach((s) => {
+      const cKey = s.goldCategory || s.saudaCategory || (s.ratePer === 10 ? 'fine' : 'kachi');
+      if (!catMap[cKey]) {
+        const isG = s.isGold || s.ratePer === 10 || !!s.goldCategory;
+        catMap[cKey] = { label: cKey, saudas: [], isGold: isG };
+      }
+      catMap[cKey].saudas.push(s);
+    });
+
+    const activeCategories = Object.keys(catMap).filter(k => catMap[k].saudas.length > 0);
+
     htmlContent += `
       <div style="margin-top: 8px;">
-        <div style="font-weight: bold; font-size: 9px; margin-bottom: 2px;">Pending Saudas</div>
-        <table class="ledger-table">
-          <thead>
-            <tr>
-              <th>Sauda No</th>
-              <th>Type</th>
-              <th class="num">Qty</th>
-              <th class="num">Delivered</th>
-              <th class="num">Pending</th>
-              <th class="num">Rate</th>
-            </tr>
-          </thead>
-          <tbody>
+        <div style="font-weight: bold; font-size: 12px; margin-bottom: 4px; border-bottom: 1px solid #000; padding-bottom: 2px;">
+          Pending Saudas (बाकी सौदे - Silver & Gold)
+        </div>
     `;
-    pendingSaudas.forEach((s) => {
-      const pendingQty = ((parseFloat(s.quantity) || 0) - (parseFloat(s.delivered) || 0)).toFixed(1);
+
+    activeCategories.forEach((catKey) => {
+      const cat = catMap[catKey];
+      let pQty = 0, pVal = 0, sQty = 0, sVal = 0;
+      cat.saudas.forEach((s) => {
+        const qty = parseFloat(s.quantity) || 0;
+        const delivered = parseFloat(s.delivered) || 0;
+        const crossQty = parseFloat(s.crossQuantity) || 0;
+        const pending = Math.max(0, qty - delivered - crossQty);
+        const rate = parseFloat(s.rate) || 0;
+        if (s.saudaType === 'purchase') {
+          pQty += pending;
+          pVal += (pending * rate);
+        } else if (s.saudaType === 'sales') {
+          sQty += pending;
+          sVal += (pending * rate);
+        }
+      });
+
+      const pAvg = pQty > 0 ? Math.round(pVal / pQty) : 0;
+      const sAvg = sQty > 0 ? Math.round(sVal / sQty) : 0;
+      const nQty = pQty - sQty;
+      const absNetQty = Math.abs(nQty);
+      const netAvg = nQty > 0 ? pAvg : (nQty < 0 ? sAvg : 0);
+
       htmlContent += `
-            <tr>
-              <td>${s.saudaNo || '-'}</td>
-              <td>${s.saudaType || '-'}</td>
-              <td class="num">${s.quantity || '-'}</td>
-              <td class="num">${s.delivered || '-'}</td>
-              <td class="num">${pendingQty || '-'}</td>
-              <td class="num">${s.rate || '-'}</td>
-            </tr>
+        <div style="margin-top: 6px; margin-bottom: 6px;">
+          <div style="font-weight: bold; font-size: 11px; background: #e2e8f0; padding: 3px 6px; border: 1px solid #cbd5e1;">
+            Category: ${cat.label} (${cat.saudas.length} सौदे)
+          </div>
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Sauda No</th>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Type</th>
+                <th class="num">Qty</th>
+                <th class="num">Delivered</th>
+                <th class="num">Pending (g)</th>
+                <th class="num">Bhav (${cat.isGold ? '₹/10g' : '₹'})</th>
+                <th class="num">Amount (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      cat.saudas.forEach((s) => {
+        const crossQty = parseFloat(s.crossQuantity) || 0;
+        const settledQty = (parseFloat(s.delivered) || 0) + crossQty;
+        const pendingQty = Math.max(0, (parseFloat(s.quantity) || 0) - settledQty);
+        const rate = parseFloat(s.rate) || 0;
+        const divisor = cat.isGold ? (s.ratePer || 10) : 1000;
+        const amount = Math.trunc((pendingQty * rate) / divisor);
+        const isPurchase = s.saudaType === 'purchase';
+        const typeLabel = isPurchase ? 'Purchase (लेनी)' : (s.saudaType === 'sales' ? 'Sales (देनी)' : (s.saudaType || '-'));
+        const catLabel = s.goldCategory ? (s.goldCategory === 'fine' ? 'Gold Fine' : 'Gold Kacha') : (s.saudaCategory === 'chorsa-999' ? 'Chorsa 999' : (s.saudaCategory === 'bank-9999' ? 'Bank 9999' : 'Kachi'));
+        const sDate = s.saudaDate ? formatDate(s.saudaDate) : '-';
+
+        htmlContent += `
+              <tr>
+                <td>${s.saudaNo || '-'}</td>
+                <td>${sDate}</td>
+                <td>${catLabel}</td>
+                <td style="font-weight: bold; color: ${isPurchase ? '#1d4ed8' : '#b91c1c'};">${typeLabel}</td>
+                <td class="num">${s.quantity || '-'}</td>
+                <td class="num">${settledQty || '0'}</td>
+                <td class="num bold">${pendingQty.toFixed(1)}</td>
+                <td class="num">${rate ? (cat.isGold ? `₹${rate.toLocaleString('en-IN')}/10g` : `₹${rate.toLocaleString('en-IN')}`) : '-'}</td>
+                <td class="num bold">${amount ? amount.toLocaleString('en-IN') : '0'}</td>
+              </tr>
+        `;
+      });
+
+      htmlContent += `
+            </tbody>
+          </table>
+          <div style="margin-top: 4px; padding: 5px 8px; background: #f8fafc; border: 1px solid #333; font-size: 10.5px;">
+            <div style="display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 2px;">
+              <span>[${cat.label}] लेनी: ${pQty.toFixed(1)}g @ Avg: ₹${pAvg.toLocaleString('en-IN')}${cat.isGold ? '/10g' : ''}</span>
+              <span>देनी: ${sQty.toFixed(1)}g @ Avg: ₹${sAvg.toLocaleString('en-IN')}${cat.isGold ? '/10g' : ''}</span>
+            </div>
+            <div style="border-top: 1px dashed #999; padding-top: 2px; font-weight: bold; font-size: 10.5px; color: ${nQty > 0 ? '#1d4ed8' : (nQty < 0 ? '#b91c1c' : '#333')};">
+              ${nQty > 0 
+                ? `Net [${cat.label}]: ${absNetQty.toFixed(1)}g लेनी (Purchase) | Avg भाव: ₹${netAvg.toLocaleString('en-IN')}${cat.isGold ? '/10g' : ''}` 
+                : (nQty < 0 
+                  ? `Net [${cat.label}]: ${absNetQty.toFixed(1)}g देनी (Sales) | Avg भाव: ₹${netAvg.toLocaleString('en-IN')}${cat.isGold ? '/10g' : ''}` 
+                  : `Net [${cat.label}]: 0.0g (बराबर)`)}
+            </div>
+          </div>
+        </div>
       `;
     });
+
     htmlContent += `
-          </tbody>
-        </table>
       </div>
     `;
   }
 
   htmlContent += `
-      <div style="margin-top: 10px; font-size: 8px; color: #666; text-align: right;">
+      <div style="margin-top: 10px; font-size: 9.5px; color: #666; text-align: right;">
         Printed: ${new Date().toLocaleString('en-GB')}
       </div>
     </body>
@@ -798,14 +945,17 @@ export async function printInvoiceThermal(invoice) {
             <th>Rate</th>
             <th>Cut Fine</th>
             ${hasCrossCut ? '<th>Cross Qty</th>' : ''}
-            ${hasCrossCut ? '<th>Source Rate</th>' : ''}
-            ${hasCrossCut ? '<th>Target Rate</th>' : ''}
+            ${hasCrossCut ? '<th>Buy Price</th>' : ''}
+            ${hasCrossCut ? '<th>Sell Price</th>' : ''}
             ${hasCrossCut ? '<th>Amount</th>' : ''}
           </tr>
         </thead>
         <tbody>
     `;
     invoice.saudaCuts.forEach((cut) => {
+      const isPurchase = invoice.type === 'Purchase' || invoice.type === 'Purchase Return';
+      const buyPrice = isPurchase ? cut.rate : cut.sourceRate;
+      const sellPrice = isPurchase ? cut.sourceRate : cut.rate;
       const crossCutAmount = cut.isCrossCut && cut.crosscutQuantity && cut.rate 
         ? (cut.crosscutQuantity * cut.rate / 1000).toFixed(2) 
         : '-';
@@ -817,8 +967,8 @@ export async function printInvoiceThermal(invoice) {
           <td>${cut.rate?.toFixed(2) || '-'}</td>
           <td>${cut.cutFine?.toFixed(2) || '-'}</td>
           ${hasCrossCut ? `<td>${cut.isCrossCut ? (cut.crosscutQuantity || '-') : '-'}</td>` : ''}
-          ${hasCrossCut ? `<td>${cut.isCrossCut ? (cut.sourceRate?.toLocaleString('en-IN') || '-') : '-'}</td>` : ''}
-          ${hasCrossCut ? `<td>${cut.isCrossCut ? (cut.targetRate?.toLocaleString('en-IN') || '-') : '-'}</td>` : ''}
+          ${hasCrossCut ? `<td>${cut.isCrossCut && buyPrice ? ('₹' + buyPrice.toLocaleString('en-IN')) : '-'}</td>` : ''}
+          ${hasCrossCut ? `<td>${cut.isCrossCut && sellPrice ? ('₹' + sellPrice.toLocaleString('en-IN')) : '-'}</td>` : ''}
           ${hasCrossCut ? `<td>${crossCutAmount}</td>` : ''}
         </tr>
       `;

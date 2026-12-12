@@ -51,6 +51,7 @@ import {
   ExpandLess as ExpandLessIcon,
   Inventory2 as Inventory2Icon,
   AccountBalance as AccountBalanceIcon,
+  WhatsApp as WhatsAppIcon,
 } from '@mui/icons-material';
 import jsPDF from 'jspdf';
 import { toast } from 'react-toastify';
@@ -58,6 +59,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import partyService from '../services/partyService';
 import pakkiService from '../services/pakkiService';
 import saudaService from '../services/saudaService';
+import { formatChorsaBankInvoiceWhatsAppMessage, getWhatsAppUrl, sendChorsaInvoiceWhatsApp } from '../utils/whatsappHelper';
 import { gradients } from '../theme';
 import PakkiFormModal from '../components/Chorsa999/PakkiFormModal';
 import PakkiDeleteModal from '../components/Chorsa999/PakkiDeleteModal';
@@ -105,6 +107,8 @@ const Chorsa999 = () => {
     pcs: '',
     type: 'buy',
     chorsaType: 'chorsa-999',
+    isFullCloseSauda: false,
+    closeSaudaId: '',
   });
 
   const numberToWords = (num) => {
@@ -297,6 +301,9 @@ const Chorsa999 = () => {
       pcs: '',
       type: tabValue,
       chorsaType: defaultChorsaType,
+      settlementMode: 'sauda',
+      isFullCloseSauda: false,
+      closeSaudaId: '',
     });
   };
 
@@ -310,6 +317,9 @@ const Chorsa999 = () => {
       pcs: chorsa.pcs || '',
       type: chorsa.type || tabValue,
       chorsaType: chorsa.chorsaType || (location.pathname.includes('/bank') ? 'bank-9999' : 'chorsa-999'),
+      settlementMode: chorsa.skipSaudaCut ? 'direct_fine' : 'sauda',
+      isFullCloseSauda: false,
+      closeSaudaId: '',
     });
     setModalOpen(true);
   };
@@ -328,6 +338,9 @@ const Chorsa999 = () => {
       pcs: '',
       type: 'buy',
       chorsaType: defaultChorsaType,
+      settlementMode: 'sauda',
+      isFullCloseSauda: false,
+      closeSaudaId: '',
     });
   };  const handleBhavcutSubmit = async () => {
     if (!bhavcutDate) {
@@ -372,6 +385,71 @@ const Chorsa999 = () => {
     }
   };
 
+  const handleSaveWithoutBhavcut = async () => {
+    const chorsaData = {
+      partyName: formData.partyName,
+      partyId: formData.partyId,
+      date: formData.date,
+      weight: formData.weight,
+      pcs: formData.pcs,
+      type: formData.type,
+      chorsaType: formData.chorsaType,
+    };
+
+    try {
+      if (editingChorsa) {
+        await pakkiService.updatePakki(editingChorsa._id || editingChorsa.id, chorsaData);
+        toast.success(`${pageTitle} updated successfully (Metal ${formData.type === 'buy' ? 'Jama' : 'Leni'})`);
+      } else {
+        await pakkiService.createPakki(chorsaData);
+        toast.success(`${pageTitle} added successfully (Metal ${formData.type === 'buy' ? 'Jama' : 'Leni'})`);
+      }
+      setBhavcutModalOpen(false);
+      handleCloseModal();
+      fetchPakkiList();
+      fetchStock();
+    } catch (error) {
+      console.error('Error saving pakki without bhavcut:', error);
+      toast.error(error.response?.data?.message || 'Failed to save pakki');
+    }
+  };
+
+  const handleSaveFullCloseSauda = async () => {
+    const activeCategory = location.pathname.includes('/bank') ? 'bank-9999' : 'chorsa-999';
+    const activeSaudaType = formData.type === 'buy' ? 'purchase' : 'sales';
+    const matchingGroup = formPendingPakkiGroups.find(g => g.saudaType === activeSaudaType && g.saudaCategory === activeCategory);
+    const targetCloseSaudaId = formData.closeSaudaId || matchingGroup?.saudas?.[0]?._id || null;
+
+    const chorsaData = {
+      partyName: formData.partyName,
+      partyId: formData.partyId,
+      date: formData.date,
+      weight: formData.weight,
+      pcs: formData.pcs,
+      type: formData.type,
+      chorsaType: formData.chorsaType,
+      isFullCloseSauda: true,
+      closeSaudaId: targetCloseSaudaId,
+    };
+
+    try {
+      if (editingChorsa) {
+        await pakkiService.updatePakki(editingChorsa._id || editingChorsa.id, chorsaData);
+        toast.success(`${pageTitle} updated and Sauda marked full delivered!`);
+      } else {
+        await pakkiService.createPakki(chorsaData);
+        toast.success(`${pageTitle} added and Sauda marked full delivered!`);
+      }
+      setBhavcutModalOpen(false);
+      handleCloseModal();
+      fetchPakkiList();
+      fetchStock();
+    } catch (error) {
+      console.error('Error saving pakki with full sauda close:', error);
+      toast.error(error.response?.data?.message || 'Failed to save pakki');
+    }
+  };
+
   const handleSaveChorsa = async () => {
     if (!formData.partyId || !formData.date) {
       toast.error('Please fill all required fields');
@@ -390,6 +468,36 @@ const Chorsa999 = () => {
       }
     }
 
+    if (formData.settlementMode === 'direct_fine') {
+      const chorsaData = {
+        partyName: formData.partyName,
+        partyId: formData.partyId,
+        date: formData.date,
+        weight: formData.weight,
+        pcs: formData.pcs,
+        type: formData.type,
+        chorsaType: formData.chorsaType,
+        skipSaudaCut: true,
+      };
+
+      try {
+        if (editingChorsa) {
+          await pakkiService.updatePakki(editingChorsa._id || editingChorsa.id, chorsaData);
+          toast.success(`${pageTitle} updated as Metal ${formData.type === 'buy' ? 'Jama' : 'Leni'} (Sauda untouched)`);
+        } else {
+          await pakkiService.createPakki(chorsaData);
+          toast.success(`${pageTitle} added as Metal ${formData.type === 'buy' ? 'Jama' : 'Leni'} (Sauda untouched)`);
+        }
+        handleCloseModal();
+        fetchPakkiList();
+        fetchStock();
+      } catch (error) {
+        console.error('Error saving pakki as direct metal:', error);
+        toast.error(error.response?.data?.message || 'Failed to save pakki');
+      }
+      return;
+    }
+
     const activeCategory = location.pathname.includes('/bank') ? 'bank-9999' : 'chorsa-999';
     const activeSaudaType = formData.type === 'buy' ? 'purchase' : 'sales';
     const matchingGroup = formPendingPakkiGroups.find(g => g.saudaType === activeSaudaType && g.saudaCategory === activeCategory);
@@ -403,7 +511,7 @@ const Chorsa999 = () => {
     }
 
     const inputWeight = Number(formData.weight) || 0;
-    if (inputWeight > remainingSaudaQty) {
+    if (!formData.isFullCloseSauda && inputWeight > remainingSaudaQty) {
       const excess = inputWeight - remainingSaudaQty;
       setBhavcutWeight(excess);
       setBhavcutRate('');
@@ -411,6 +519,8 @@ const Chorsa999 = () => {
       setBhavcutModalOpen(true);
       return;
     }
+
+    const targetCloseSaudaId = formData.isFullCloseSauda ? (formData.closeSaudaId || matchingGroup?.saudas?.[0]?._id || null) : null;
 
     const chorsaData = {
       partyName: formData.partyName,
@@ -420,6 +530,8 @@ const Chorsa999 = () => {
       pcs: formData.pcs,
       type: formData.type,
       chorsaType: formData.chorsaType,
+      isFullCloseSauda: Boolean(formData.isFullCloseSauda),
+      closeSaudaId: targetCloseSaudaId,
     };
 
     try {
@@ -759,6 +871,32 @@ const Chorsa999 = () => {
     setTimeout(() => {
       document.body.removeChild(printFrame);
     }, 1000);
+  };
+
+  const handleSendWhatsAppChorsa = async (chorsa) => {
+    const partyObj = chorsa.partyId && typeof chorsa.partyId === 'object' ? chorsa.partyId : {};
+    const partyName = partyObj.partyName || chorsa.partyName || '-';
+    const phone = partyObj.contactNo || chorsa.contactNo || '';
+    const invDate = chorsa.date ? new Date(chorsa.date).toLocaleDateString('en-GB') : '-';
+    const typeStr = (chorsa.type || tabValue || '').toLowerCase();
+    const isBuy = typeStr === 'buy' || typeStr === 'purchase' || (chorsa.invoiceNo && chorsa.invoiceNo.startsWith('PKP'));
+    const invNo = chorsa.invoiceNo || ((isBuy ? 'PKP-' : 'PKS-') + String(chorsa._id || chorsa.id || '').slice(-4));
+    const categoryName = chorsa.chorsaType === 'bank-9999' ? 'Bank 9999' : 'Chorsa 999';
+    const typeText = isBuy ? 'Purchase' : 'Sale';
+    const weight = chorsa.weight || 0;
+    const cuts = chorsa.saudaCuts || [];
+
+    await sendChorsaInvoiceWhatsApp({
+      chorsaId: chorsa._id || chorsa.id,
+      phone,
+      partyName,
+      invoiceNo: invNo,
+      date: invDate,
+      categoryName,
+      typeText,
+      weight,
+      cuts
+    });
   };
 
   const getFilteredList = () => {
@@ -1313,7 +1451,8 @@ const Chorsa999 = () => {
                     <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Date</TableCell>
                     <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Weight</TableCell>
                     <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Pcs</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600, width: '120px' }}>Actions</TableCell>
+                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Amount (₹)</TableCell>
+                    <TableCell sx={{ color: '#fff', fontWeight: 600, width: '150px' }}>Actions</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -1332,8 +1471,41 @@ const Chorsa999 = () => {
                         />
                       </TableCell>
                       <TableCell>{formatDate(chorsa.date)}</TableCell>
-                      <TableCell>{chorsa.weight || '-'} g</TableCell>
+                      <TableCell>
+                        <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                          <span style={{ fontWeight: 600 }}>{chorsa.weight || '-'} g</span>
+                          {(() => {
+                            const cuts = chorsa.saudaCuts || [];
+                            const cutWt = cuts.reduce((s, c) => s + (Number(c.cutWeight) || 0), 0);
+                            const uncutWt = Math.max(0, (Number(chorsa.weight) || 0) - cutWt);
+                            if (uncutWt > 0.001) {
+                              const isBuy = (chorsa.type || tabValue) === 'buy';
+                              return (
+                                <Chip
+                                  label={`${isBuy ? 'Jama' : 'Leni'}: ${uncutWt.toFixed(2)}g`}
+                                  size="small"
+                                  sx={{
+                                    height: 20,
+                                    fontSize: '0.68rem',
+                                    fontWeight: 700,
+                                    bgcolor: isBuy ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)',
+                                    color: isBuy ? '#047857' : '#b45309',
+                                  }}
+                                />
+                              );
+                            }
+                            return null;
+                          })()}
+                        </Box>
+                      </TableCell>
                       <TableCell>{chorsa.pcs || '-'}</TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: '#047857' }}>
+                        {(() => {
+                          const cuts = chorsa.saudaCuts || [];
+                          const totalAmt = cuts.reduce((s, c) => s + ((Number(c.cutWeight || c.cutFine) || 0) * (Number(c.rate) || 0) / 1000), 0);
+                          return totalAmt > 0 ? `₹${Math.trunc(totalAmt).toLocaleString('en-IN')}` : '-';
+                        })()}
+                      </TableCell>
                       <TableCell>
                         <Tooltip title="Download PDF">
                           <IconButton
@@ -1351,6 +1523,15 @@ const Chorsa999 = () => {
                             sx={{ color: '#3b82f6', '&:hover': { background: 'rgba(59, 130, 246, 0.1)' } }}
                           >
                             <PrintIcon />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="WhatsApp भेजें">
+                          <IconButton
+                            size="small"
+                            onClick={() => handleSendWhatsAppChorsa(chorsa)}
+                            sx={{ color: '#25D366', '&:hover': { background: 'rgba(37, 211, 102, 0.12)' } }}
+                          >
+                            <WhatsAppIcon />
                           </IconButton>
                         </Tooltip>
                         <Tooltip title="Edit">
@@ -1443,6 +1624,9 @@ const Chorsa999 = () => {
         bhavcutRate={bhavcutRate}
         setBhavcutRate={setBhavcutRate}
         handleBhavcutSubmit={handleBhavcutSubmit}
+        handleSaveWithoutBhavcut={handleSaveWithoutBhavcut}
+        handleSaveFullCloseSauda={handleSaveFullCloseSauda}
+        hasPendingSauda={formPendingPakkiGroups.length > 0}
         pageTitle={pageTitle}
       />
 

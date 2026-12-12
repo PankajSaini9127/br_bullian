@@ -50,6 +50,7 @@ import {
   AssignmentReturn as AssignmentReturnIcon,
   HourglassEmpty as PendingIcon,
   WhatsApp as WhatsAppIcon,
+  CheckCircle as CheckCircleIcon,
 } from '@mui/icons-material';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -87,6 +88,8 @@ const Invoice = () => {
   const [pendingKachiGroups, setPendingKachiGroups] = useState([]);
   const [loadingKachiPending, setLoadingKachiPending] = useState(false);
   const [expandedKachiGroups, setExpandedKachiGroups] = useState({});
+  const [isFullCloseSauda, setIsFullCloseSauda] = useState(false);
+  const [selectedCloseSaudaId, setSelectedCloseSaudaId] = useState('');
   const [viewModalOpen, setViewModalOpen] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -412,7 +415,7 @@ const Invoice = () => {
         const currentPartyRemaining = Number(partySaudaSummary?.purchase?.remaining || 0);
         const effectiveAvailable = currentPartyRemaining + oldNormalCut;
 
-        if (newTotalFine > effectiveAvailable) {
+        if (!isFullCloseSauda && newTotalFine > effectiveAvailable) {
           toast.dismiss(toastId);
           const excess = roundOffFine(newTotalFine - effectiveAvailable);
           setExcessFine(excess);
@@ -429,6 +432,8 @@ const Invoice = () => {
         invoiceDate: invoiceDate,
         invoiceNo: editingInvoice.invoiceNo,
         paggaItems: filledPaggaItems,
+        isFullCloseSauda: Boolean(isFullCloseSauda),
+        closeSaudaId: selectedCloseSaudaId || null,
       };
       await invoiceService.updateInvoiceDetails(editingInvoice._id || editingInvoice.id, invoiceData);
       const params = { page, limit };
@@ -565,8 +570,7 @@ const Invoice = () => {
   const handleExcessFineSubmit = async () => {
     const toastId = toast.loading(isEditingExcess ? 'Updating invoice...' : 'Saving invoice...');
     try {
-      setFormError('');
-      if (!excessWeight || !excessRate) {
+      if (!excessWeight || excessRate === '' || excessRate === null || excessRate === undefined) {
         toast.dismiss(toastId);
         setFormError('Please fill weight and rate');
         return;
@@ -630,15 +634,6 @@ const Invoice = () => {
         invoiceList = response.data;
       }
       setInvoices(invoiceList);
-      if (createdInvoice) {
-        if (!createdInvoice.partyId || typeof createdInvoice.partyId !== 'object') {
-          createdInvoice.partyId = { _id: selectedPartyId, partyName: selectedPartyName };
-        }
-        if (!createdInvoice.items || createdInvoice.items.length === 0) {
-          createdInvoice.items = filledPaggaItems;
-        }
-        handleShareWhatsApp(createdInvoice, true);
-      }
       handleBackToList();
       handleCloseExcessFineModal();
       toast.dismiss(toastId);
@@ -651,13 +646,78 @@ const Invoice = () => {
     }
   };
 
+  const handleSaveWithoutBhavcut = async () => {
+    const toastId = toast.loading(isEditingExcess ? 'Updating invoice...' : 'Saving invoice...');
+    try {
+      setFormError('');
+      const filledPaggaItems = items.filter(item =>
+        item.paggaNo && String(item.paggaNo).trim() !== '' &&
+        item.weight && String(item.weight).trim() !== '' &&
+        item.touch && String(item.touch).trim() !== ''
+      );
+
+      if (isEditingExcess) {
+        const invoiceData = {
+          partyId: selectedPartyId,
+          invoiceDate: invoiceDate,
+          invoiceNo: editingInvoice?.invoiceNo,
+          paggaItems: filledPaggaItems,
+          bhavcut: null
+        };
+        await invoiceService.updateInvoiceDetails(editingInvoice._id || editingInvoice.id, invoiceData);
+        const params = { page, limit };
+        if (filterStartDate) params.startDate = filterStartDate;
+        if (filterEndDate) params.endDate = filterEndDate;
+        if (filterPartyId) params.partyId = filterPartyId;
+        const response = await invoiceService.getInvoices(params);
+        setInvoices(response?.invoices || response || []);
+        handleBackToList();
+        handleCloseExcessFineModal();
+        toast.dismiss(toastId);
+        toast.success('Invoice updated successfully without bhav cut!');
+        return;
+      }
+
+      const invoiceData = {
+        partyId: selectedPartyId,
+        invoiceDate: invoiceDate,
+        paggaItems: filledPaggaItems,
+        bhavcut: null
+      };
+      const createdRes = await invoiceService.createInvoice(invoiceData);
+      const createdInvoice = createdRes?.data?.invoice || createdRes?.invoice || createdRes;
+      const params = { page, limit };
+      if (filterStartDate) params.startDate = filterStartDate;
+      if (filterEndDate) params.endDate = filterEndDate;
+      if (filterPartyId) params.partyId = filterPartyId;
+      const response = await invoiceService.getInvoices(params);
+      let invoiceList = [];
+      if (Array.isArray(response)) {
+        invoiceList = response;
+      } else if (response && Array.isArray(response.invoices)) {
+        invoiceList = response.invoices;
+      } else if (response && Array.isArray(response.data)) {
+        invoiceList = response.data;
+      }
+      setInvoices(invoiceList);
+      handleBackToList();
+      handleCloseExcessFineModal();
+      toast.dismiss(toastId);
+      toast.success(`Invoice saved! ${excessFine.toFixed(2)}g fine logged as fine jama.`);
+    } catch (error) {
+      console.error('Error saving invoice without bhavcut:', error);
+      toast.dismiss(toastId);
+      toast.error('Failed to save invoice');
+    }
+  };
+
   const handleExcessRateChange = (value) => {
     const cleanValue = value.replace(/,/g, '');
     setExcessRate(cleanValue);
   };
 
   const formatRate = (value) => {
-    if (!value) return '';
+    if (value === '' || value === null || value === undefined) return '';
     const numStr = value.toString();
     let lastThree = numStr.substring(numStr.length - 3);
     let otherNumbers = numStr.substring(0, numStr.length - 3);
@@ -708,6 +768,69 @@ const Invoice = () => {
     setPendingKachiGroups([]);
     setFormError('');
     setIsEditingExcess(false);
+    setIsFullCloseSauda(false);
+    setSelectedCloseSaudaId('');
+  };
+
+  const handleSaveFullCloseFromModal = async () => {
+    const toastId = toast.loading(isEditingExcess ? 'Updating invoice...' : 'Saving invoice...');
+    try {
+      setFormError('');
+      const filledPaggaItems = items.filter(item =>
+        item.paggaNo && String(item.paggaNo).trim() !== '' &&
+        item.weight && String(item.weight).trim() !== '' &&
+        item.touch && String(item.touch).trim() !== ''
+      );
+
+      const targetPurchaseSauda = pendingKachiGroups.find(g => g.saudaType === 'purchase')?.saudas?.[0];
+      const targetSaudaId = selectedCloseSaudaId || targetPurchaseSauda?._id || null;
+
+      if (isEditingExcess) {
+        const invoiceData = {
+          partyId: selectedPartyId,
+          invoiceDate: invoiceDate,
+          invoiceNo: editingInvoice?.invoiceNo,
+          paggaItems: filledPaggaItems,
+          bhavcut: null,
+          isFullCloseSauda: true,
+          closeSaudaId: targetSaudaId,
+        };
+        await invoiceService.updateInvoiceDetails(editingInvoice._id || editingInvoice.id, invoiceData);
+      } else {
+        const invoiceData = {
+          partyId: selectedPartyId,
+          invoiceDate: invoiceDate,
+          paggaItems: filledPaggaItems,
+          bhavcut: null,
+          isFullCloseSauda: true,
+          closeSaudaId: targetSaudaId,
+        };
+        await invoiceService.createInvoice(invoiceData);
+      }
+
+      const params = { page, limit };
+      if (filterStartDate) params.startDate = filterStartDate;
+      if (filterEndDate) params.endDate = filterEndDate;
+      if (filterPartyId) params.partyId = filterPartyId;
+      const response = await invoiceService.getInvoices(params);
+      let invoiceList = [];
+      if (Array.isArray(response)) {
+        invoiceList = response;
+      } else if (response && Array.isArray(response.invoices)) {
+        invoiceList = response.invoices;
+      } else if (response && Array.isArray(response.data)) {
+        invoiceList = response.data;
+      }
+      setInvoices(invoiceList);
+      handleBackToList();
+      handleCloseExcessFineModal();
+      toast.dismiss(toastId);
+      toast.success('Invoice saved and Sauda marked full delivered!');
+    } catch (error) {
+      console.error('Error saving invoice with full close:', error);
+      toast.dismiss(toastId);
+      toast.error('Failed to save invoice');
+    }
   };
 
   const handleSaveInvoice = async () => {
@@ -759,7 +882,7 @@ const Invoice = () => {
         return total + roundOffFine(fine);
       }, 0);
       const remainingPurchaseFine = partySaudaSummary?.purchase?.remaining || 0;
-      if (totalFine > remainingPurchaseFine) {
+      if (!isFullCloseSauda && totalFine > remainingPurchaseFine) {
         toast.dismiss(toastId);
         const excess = totalFine - remainingPurchaseFine;
         setExcessFine(excess);
@@ -767,10 +890,15 @@ const Invoice = () => {
         setExcessFineModalOpen(true);
         return;
       }
+      const targetPurchaseSauda = pendingKachiGroups.find(g => g.saudaType === 'purchase')?.saudas?.[0];
+      const targetSaudaId = selectedCloseSaudaId || targetPurchaseSauda?._id || null;
+
       const invoiceData = {
         partyId: selectedPartyId,
         invoiceDate: invoiceDate,
         paggaItems: filledPaggaItems,
+        isFullCloseSauda: Boolean(isFullCloseSauda),
+        closeSaudaId: targetSaudaId,
       };
       const createdRes = await invoiceService.createInvoice(invoiceData);
       const createdInvoice = createdRes?.data?.invoice || createdRes?.invoice || createdRes;
@@ -788,15 +916,6 @@ const Invoice = () => {
         invoiceList = response.data;
       }
       setInvoices(invoiceList);
-      if (createdInvoice) {
-        if (!createdInvoice.partyId || typeof createdInvoice.partyId !== 'object') {
-          createdInvoice.partyId = { _id: selectedPartyId, partyName: selectedPartyName };
-        }
-        if (!createdInvoice.items || createdInvoice.items.length === 0) {
-          createdInvoice.items = filledPaggaItems;
-        }
-        handleShareWhatsApp(createdInvoice, true);
-      }
       handleBackToList();
       toast.dismiss(toastId);
       toast.success('Invoice created successfully');
@@ -906,78 +1025,28 @@ const Invoice = () => {
     doc.save(`${partyName}-${invoice?.invoiceNo || 'unknown'}.pdf`);
   };
 
-  const handleShareWhatsApp = (invoice, shouldDownloadPdf = true) => {
+  const handleShareWhatsApp = async (invoice, shouldDownloadPdf = false) => {
     if (!invoice) return;
     if (shouldDownloadPdf) {
       try {
         handlePrintInvoice(invoice);
       } catch (err) {
-        console.error('Error generating PDF for WhatsApp:', err);
+        console.error('Error generating PDF:', err);
       }
     }
 
-    const party = (invoice.partyId && typeof invoice.partyId === 'object') ? invoice.partyId : {};
-    const partyName = party.partyName || invoice.partyName || selectedPartyName || '-';
-    let contactNo = party.contactNo || '';
-    if (!contactNo && parties.length > 0) {
-      const pId = party._id || invoice.partyId;
-      const found = parties.find(p => String(p._id) === String(pId));
-      if (found && found.contactNo) contactNo = found.contactNo;
+    const invId = invoice._id || invoice.id;
+    if (!invId) return;
+
+    const toastId = toast.loading('Sending WhatsApp invoice via Meta API...');
+    try {
+      await invoiceService.sendInvoiceWhatsApp(invId, 'purchase');
+      toast.dismiss(toastId);
+      toast.success('WhatsApp invoice sent successfully!');
+    } catch (err) {
+      toast.dismiss(toastId);
+      toast.error(err.response?.data?.message || 'Failed to send WhatsApp invoice');
     }
-
-    const invNo = invoice.invoiceNo || 'INV-' + String(invoice.id || invoice._id || '').slice(-4);
-    const invDate = invoice.invoiceDate ? new Date(invoice.invoiceDate).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB');
-
-    const itemsList = (invoice.items || []).filter(item => item && (item.paggaNo || item.weight || item.touch || item.fine));
-    const totalPaggas = itemsList.length;
-
-    let totalGrossWt = 0;
-    let totalFine = 0;
-
-    const paggaRows = itemsList.map((item, idx) => {
-      const weight = parseFloat(item.weight) || 0;
-      const touch = parseFloat(item.touch) || 0;
-      const fine = item.fine != null ? parseFloat(item.fine) : (weight * touch / 100);
-      totalGrossWt += weight;
-      totalFine += roundOffFine(fine);
-      return `${idx + 1}. *#${item.paggaNo || '-'}* | Wt: ${weight.toFixed(2)}g | Touch: ${touch.toFixed(2)}% | Fine: ${roundOffFineFormatted(fine)}g`;
-    }).join('\n');
-
-    let msg = `*BR JEWELLERS*\n`;
-    msg += `--------------------------------\n`;
-    msg += `📥 *INCOMING KACHI PURCHASE INVOICE*\n`;
-    msg += `*Party:* ${partyName}\n`;
-    msg += `*Invoice No:* ${invNo}\n`;
-    msg += `*Date:* ${invDate}\n`;
-    msg += `--------------------------------\n`;
-    if (paggaRows) {
-      msg += `📦 *PAGGA DETAILS:*\n${paggaRows}\n`;
-      msg += `--------------------------------\n`;
-    }
-    msg += `📊 *SUMMARY:*\n`;
-    msg += `🔹 *Total Paggas:* ${totalPaggas}\n`;
-    msg += `🔹 *Total Gross Wt:* ${totalGrossWt.toFixed(2)} g\n`;
-    msg += `🔹 *Total Fine:* ${totalFine.toFixed(2)} g\n`;
-    if (invoice.bhavcutSaudaId || invoice.bhavcut) {
-      const bc = invoice.bhavcutSaudaId || invoice.bhavcut;
-      const bcWt = bc.quantity || bc.weight || 0;
-      const bcRate = bc.rate || 0;
-      if (bcWt > 0) {
-        msg += `🔹 *Bhav Cut:* ${bcWt} g @ ₹${Number(bcRate).toLocaleString('en-IN')}\n`;
-      }
-    }
-    msg += `--------------------------------\n`;
-    msg += `_Invoice PDF has been generated._\n`;
-    msg += `Thank you for your business! 🙏`;
-
-    let cleanPhone = String(contactNo).replace(/\D/g, '');
-    if (cleanPhone.length === 10) cleanPhone = '91' + cleanPhone;
-
-    const whatsappUrl = cleanPhone
-      ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
-      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-
-    window.open(whatsappUrl, '_blank');
   };
 
   const currentPartyValue = selectedPartyId
@@ -1492,6 +1561,7 @@ const Invoice = () => {
                                         <TableCell sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '0.72rem', py: 0.5 }}>Remaining</TableCell>
                                         <TableCell sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '0.72rem', py: 0.5 }}>Rate</TableCell>
                                         <TableCell sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '0.72rem', py: 0.5 }}>Status</TableCell>
+                                        {isBuy && <TableCell align="right" sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '0.72rem', py: 0.5 }}>Full Close</TableCell>}
                                       </TableRow>
                                     </TableHead>
                                     <TableBody>
@@ -1517,6 +1587,22 @@ const Invoice = () => {
                                               }}
                                             />
                                           </TableCell>
+                                          {isBuy && (
+                                            <TableCell align="right" sx={{ py: 0.75 }}>
+                                              <Button
+                                                size="small"
+                                                variant={isFullCloseSauda && (selectedCloseSaudaId === s._id || (!selectedCloseSaudaId && s._id === group.saudas[0]?._id)) ? 'contained' : 'outlined'}
+                                                color="success"
+                                                onClick={() => {
+                                                  setIsFullCloseSauda(true);
+                                                  setSelectedCloseSaudaId(s._id);
+                                                }}
+                                                sx={{ textTransform: 'none', fontSize: '0.68rem', py: 0.2, px: 0.8, minWidth: 'auto', fontWeight: 700 }}
+                                              >
+                                                {isFullCloseSauda && (selectedCloseSaudaId === s._id || (!selectedCloseSaudaId && s._id === group.saudas[0]?._id)) ? '✓ Selected' : 'पूरा क्लोज'}
+                                              </Button>
+                                            </TableCell>
+                                          )}
                                         </TableRow>
                                       ))}
                                     </TableBody>
@@ -1528,6 +1614,54 @@ const Invoice = () => {
                         );
                       })}
                     </Grid>
+
+                    {/* Full Close Sauda Banner */}
+                    {pendingKachiGroups.some(g => g.saudaType === 'purchase') && (
+                      <Paper
+                        elevation={0}
+                        sx={{
+                          p: 1.5,
+                          borderRadius: 2,
+                          bgcolor: isFullCloseSauda ? '#ecfdf5' : '#f8fafc',
+                          border: `1.5px solid ${isFullCloseSauda ? '#10b981' : '#e2e8f0'}`,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          flexWrap: 'wrap',
+                          gap: 1.5,
+                          mb: 2,
+                        }}
+                      >
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <CheckCircleIcon sx={{ color: isFullCloseSauda ? '#059669' : '#94a3b8', fontSize: 22 }} />
+                          <Box>
+                            <Typography variant="body2" sx={{ fontWeight: 700, color: isFullCloseSauda ? '#065f46' : '#1e293b' }}>
+                              🔒 सौदा पूरा क्लोज करें (Full Deliver & Close Sauda)
+                            </Typography>
+                            <Typography variant="caption" sx={{ color: isFullCloseSauda ? '#047857' : '#64748b' }}>
+                              {isFullCloseSauda
+                                ? 'यह डिलीवरी बिल चुने हुए सौदा पर 100% एडजस्ट होगी और सौदा क्लोज हो जाएगा (0g Pending, नो एक्सेस भावकट)।'
+                                : 'यदि डिलीवरी वजन सौदा से थोड़ा कम या ज्यादा है और सौदा क्लोज करना चाहते हैं, तो यह ऑप्शन चालू करें।'}
+                            </Typography>
+                          </Box>
+                        </Box>
+                        <Button
+                          size="small"
+                          variant={isFullCloseSauda ? 'contained' : 'outlined'}
+                          color="success"
+                          onClick={() => {
+                            setIsFullCloseSauda(!isFullCloseSauda);
+                            if (!isFullCloseSauda && !selectedCloseSaudaId) {
+                              const firstPurchSauda = pendingKachiGroups.find(g => g.saudaType === 'purchase')?.saudas?.[0];
+                              if (firstPurchSauda) setSelectedCloseSaudaId(firstPurchSauda._id);
+                            }
+                          }}
+                          sx={{ textTransform: 'none', fontWeight: 700, borderRadius: 1.5 }}
+                        >
+                          {isFullCloseSauda ? '✓ फुल क्लोज एक्टिव' : 'सौदा पूरा क्लोज करें'}
+                        </Button>
+                      </Paper>
+                    )}
                   </Grid>
                 )}
                 {selectedPartyId && !loadingKachiPending && pendingKachiGroups.length === 0 && (
@@ -2187,15 +2321,20 @@ const Invoice = () => {
       </Dialog>
 
       <Dialog open={excessFineModalOpen} onClose={handleCloseExcessFineModal} maxWidth="sm" fullWidth>
-        <DialogTitle>Bhav Cuts</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 700, color: '#6366f1' }}>Bhav Cut ya Bina Bhav Fine Jama</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
-            <Typography variant="body2" sx={{ color: '#dc2626' }}>
-              Invoice fine exceeds remaining purchase fine by <strong>{excessFine.toFixed(2)}g</strong>
-            </Typography>
+            <Box sx={{ p: 1.5, bgcolor: 'rgba(239, 68, 68, 0.08)', borderRadius: 1.5, border: '1px solid rgba(239, 68, 68, 0.2)' }}>
+              <Typography variant="body2" sx={{ color: '#b91c1c', fontWeight: 600 }}>
+                Invoice fine exceeds remaining purchase fine by <strong>{excessFine.toFixed(2)}g</strong>
+              </Typography>
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
+                Aap chahein toh abhi bhav kaat sakte hain, ya bina bhav kate fine ko party ke account me jama rakh sakte hain (bhav baad me bhi kaat sakte hain).
+              </Typography>
+            </Box>
             <TextField
               fullWidth
-              label="Weight (g)"
+              label="Excess Fine (g)"
               type="number"
               value={excessWeight}
               disabled
@@ -2203,17 +2342,34 @@ const Invoice = () => {
             />
             <TextField
               fullWidth
-              label="Rate"
+              label="Rate (₹) - Only if cutting bhav now"
               type="text"
+              placeholder="Enter rate to cut bhav"
               value={formatRate(excessRate)}
               onChange={(e) => handleExcessRateChange(e.target.value)}
               size="small"
             />
           </Stack>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCloseExcessFineModal} sx={{ color: '#6366f1' }}>
+        <DialogActions sx={{ p: 2, gap: 1, flexWrap: 'wrap' }}>
+          <Button onClick={handleCloseExcessFineModal} color="inherit">
             Cancel
+          </Button>
+          <Button
+            onClick={handleSaveFullCloseFromModal}
+            variant="outlined"
+            color="success"
+            sx={{ fontWeight: 700, borderColor: '#10b981', color: '#059669', '&:hover': { bgcolor: '#ecfdf5' } }}
+          >
+            🔒 सौदा पूरा क्लोज करें
+          </Button>
+          <Button
+            onClick={handleSaveWithoutBhavcut}
+            variant="outlined"
+            color="primary"
+            sx={{ fontWeight: 600 }}
+          >
+            Bina Bhav Fine Jama Karein
           </Button>
           <Button
             onClick={handleExcessFineSubmit}
@@ -2223,9 +2379,10 @@ const Invoice = () => {
               '&:hover': {
                 background: gradients.successDarkHover,
               },
+              fontWeight: 600
             }}
           >
-            Submit
+            Bhav Kaatein & Save
           </Button>
         </DialogActions>
       </Dialog>

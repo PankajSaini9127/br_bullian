@@ -112,6 +112,16 @@ async function getDashboard(params = {}) {
   }
 }
 
+async function sendInvoiceWhatsApp(invoiceId, invoiceType = 'sale', phone = null) {
+  try {
+    const response = await apiInstance.post('/whatsapp/send-invoice', { invoiceId, invoiceType, phone });
+    return response.data;
+  } catch (error) {
+    console.error('Error sending WhatsApp sales invoice:', error.response?.data || error.message);
+    throw error;
+  }
+}
+
 // Show the BR logo loader while requests are in flight
 attachLoaderInterceptors(apiInstance);
 
@@ -123,4 +133,5 @@ export default {
   markDukanStock,
   getDashboard,
   createReturnInvoice,
+  sendInvoiceWhatsApp,
 };

@@ -29,6 +29,14 @@ const MetalPalta = lazy(() => import('./pages/MetalPalta'));
 const Pakki999 = lazy(() => import('./pages/Chorsa999'));
 const Reports = lazy(() => import('./pages/Reports'));
 const Outstanding = lazy(() => import('./pages/Outstanding'));
+const PartyWiseReport = lazy(() => import('./pages/PartyWiseReport'));
+
+// Gold Module Pages
+const GoldSauda = lazy(() => import('./pages/GoldSauda'));
+const GoldPurchase = lazy(() => import('./pages/GoldPurchase'));
+const GoldSale = lazy(() => import('./pages/GoldSale'));
+const GoldPalta = lazy(() => import('./pages/GoldPalta'));
+const GoldStock = lazy(() => import('./pages/GoldStock'));
 
 function App() {
   const token = localStorage.getItem('token');
@@ -66,7 +74,16 @@ function App() {
                       <Route path="/pakki-999/chorsa" element={<Pakki999 />} />
                       <Route path="/pakki-999/bank" element={<Pakki999 />} />
                       <Route path="/reports" element={<Reports />} />
+                      <Route path="/party-wise-report" element={<PartyWiseReport />} />
+                      <Route path="/party-report" element={<PartyWiseReport />} />
                       <Route path="/settings" element={<div>Settings Page</div>} />
+                      
+                      {/* Gold Module Routes */}
+                      <Route path="/gold/sauda" element={<GoldSauda />} />
+                      <Route path="/gold/purchase" element={<GoldPurchase />} />
+                      <Route path="/gold/sale" element={<GoldSale />} />
+                      <Route path="/gold/palta" element={<GoldPalta />} />
+                      <Route path="/gold/stock" element={<GoldStock />} />
                     </Routes>
                   </Suspense>
                 </NavBar>

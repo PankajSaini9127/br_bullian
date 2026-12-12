@@ -115,6 +115,28 @@ async function getPartySaudaSummary(partyId) {
   }
 }
 
+async function getPartyFineSummary(partyId) {
+  try {
+    const response = await apiInstance.get(`/parties/${partyId}/fine-summary`);
+    console.log('Party Fine Summary:', response.data);
+    return response?.data || {};
+  } catch (error) {
+    console.error('Error fetching party fine summary:', error.response?.data || error.message);
+    throw error;
+  }
+}
+
+async function cutFineBhav(data) {
+  try {
+    const response = await apiInstance.post('/parties/cut-bhav', data);
+    console.log('Cut Fine Bhav Response:', response.data);
+    return response?.data || {};
+  } catch (error) {
+    console.error('Error cutting fine bhav:', error.response?.data || error.message);
+    throw error;
+  }
+}
+
 // Show the BR logo loader while requests are in flight
 attachLoaderInterceptors(apiInstance);
 
@@ -125,5 +147,7 @@ export default {
   getParties,
   searchParties,
   getPartyLedger,
-  getPartySaudaSummary
+  getPartySaudaSummary,
+  getPartyFineSummary,
+  cutFineBhav
 };

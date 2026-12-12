@@ -26,6 +26,10 @@ export const gradients = {
   purple: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)',
   primaryDark: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)',
   rowHoverDark: 'linear-gradient(135deg, #2a2a3e 0%, #252535 100%)',
+  gold: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+  goldHover: 'linear-gradient(135deg, #d97706 0%, #b45309 100%)',
+  goldLight: 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)',
+  goldCard: 'linear-gradient(135deg, #f59e0b 0%, #b45309 100%)',
 };
 
 // Color tokens that change based on mode
@@ -50,10 +54,19 @@ export const getModeColors = (mode) => {
     tableHeaderSuccess: isDark ? 'rgba(16, 185, 129, 0.12)' : gradients.successDark,
     tableHeaderWarning: isDark ? 'rgba(245, 158, 11, 0.12)' : gradients.warning,
     tableHeaderDanger: isDark ? 'rgba(239, 68, 68, 0.12)' : gradients.danger,
+    tableHeaderGold: isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.08)',
     iconColor: isDark ? '#818cf8' : '#6366f1',
     chipBg: isDark ? 'rgba(99, 102, 241, 0.15)' : 'rgba(99, 102, 241, 0.08)',
     inputBg: isDark ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
     subtleBg: isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.02)',
+    gold: {
+      accent: isDark ? '#fbbf24' : '#d97706',
+      bg: isDark ? 'rgba(245, 158, 11, 0.12)' : '#fffbeb',
+      border: isDark ? 'rgba(245, 158, 11, 0.28)' : '#fde68a',
+      tableHead: isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.08)',
+      rowHover: isDark ? 'rgba(245, 158, 11, 0.08)' : '#fffbeb',
+      text: isDark ? '#fcd34d' : '#92400e',
+    },
     glass: isDark
       ? { backdropFilter: 'blur(12px)', background: 'rgba(20, 20, 32, 0.72)', border: '1px solid rgba(255, 255, 255, 0.08)' }
       : {},

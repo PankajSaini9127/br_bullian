@@ -42,6 +42,7 @@ import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import caseService from '../services/caseService';
 import partyService from '../services/partyService';
 import { gradients } from '../theme';
+import { sendPaymentWhatsApp } from '../utils/whatsappHelper';
 
 const Case = () => {
   const [tabValue, setTabValue] = useState(0);
@@ -151,57 +152,27 @@ const Case = () => {
     return otherNumbers.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + lastThree;
   };
 
-  const handleSharePaymentWhatsApp = (payment, party) => {
+  const handleSharePaymentWhatsApp = async (payment, party) => {
     if (!payment) return;
     const isIncoming = payment.paymentType === 'incoming';
     const resolvedParty = party || payment.party || payment.partyId || selectedParty || {};
     const pName = resolvedParty.partyName || payment.partyName || partyName || '-';
     let contactNo = resolvedParty.contactNo || '';
+    const pId = resolvedParty._id || payment.partyId;
+
     if (!contactNo && parties.length > 0) {
-      const pId = resolvedParty._id || payment.partyId;
-      const found = parties.find(p => String(p._id) === String(pId));
+      const found = parties.find(p => String(p._id) === String(pId) || p.partyName === pName);
       if (found && found.contactNo) contactNo = found.contactNo;
     }
 
-    const pNo = payment.paymentNo || (isIncoming ? 'REC-' : 'VOU-') + String(payment._id || '').slice(-4);
-    const dateStr = payment.paymentDate ? new Date(payment.paymentDate).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB');
-    const amtStr = Number(payment.amount || 0).toLocaleString('en-IN');
-
-    let modeStr = 'Cash';
-    if (payment.paymentMode === 'bank_transfer') modeStr = 'Bank Transfer';
-    else if (payment.paymentMode === 'cheque') modeStr = 'Cheque';
-    else if (payment.paymentMode === 'upi') modeStr = 'UPI';
-
-    const typeTitle = isIncoming 
-      ? '🟢 *PAYMENT RECEIPT (रसीद - जमा)*' 
-      : '🔴 *PAYMENT VOUCHER (भुगतान - दिया)*';
-    const actionLabel = isIncoming ? 'Amount Received (जमा)' : 'Amount Paid (भुगतान)';
-
-    let msg = `*BR JEWELLERS*\n`;
-    msg += `--------------------------------\n`;
-    msg += `${typeTitle}\n`;
-    msg += `*Party:* ${pName}\n`;
-    msg += `*${isIncoming ? 'Receipt No' : 'Voucher No'}:* ${pNo}\n`;
-    msg += `*Date:* ${dateStr}\n`;
-    msg += `--------------------------------\n`;
-    msg += `💵 *${actionLabel}:* ₹${amtStr}\n`;
-    msg += `💳 *Payment Mode:* ${modeStr}\n`;
-    if (payment.remark) {
-      msg += `📝 *Remark:* ${payment.remark}\n`;
-    }
-    msg += `--------------------------------\n`;
-    msg += isIncoming 
-      ? `Thank you for your payment! 🙏\n*BR JEWELLERS*` 
-      : `Payment processed successfully! 🙏\n*BR JEWELLERS*`;
-
-    let cleanPhone = String(contactNo).replace(/\D/g, '');
-    if (cleanPhone.length === 10) cleanPhone = '91' + cleanPhone;
-
-    const whatsappUrl = cleanPhone 
-      ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
-      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-
-    window.open(whatsappUrl, '_blank');
+    await sendPaymentWhatsApp({
+      payment,
+      party: {
+        _id: typeof pId === 'object' ? pId?._id : pId,
+        partyName: pName,
+        contactNo
+      }
+    });
   };
 
   const handleSaveCase = async () => {
@@ -217,11 +188,7 @@ const Case = () => {
       if (isEdit) {
         await caseService.updatePayment(editingCaseId, paymentData);
       } else {
-        const createdRes = await caseService.createPayment(paymentData);
-        const createdPayment = createdRes?.data?.payment || createdRes?.payment || createdRes;
-        if (createdPayment) {
-          handleSharePaymentWhatsApp(createdPayment, selectedParty);
-        }
+        await caseService.createPayment(paymentData);
       }
       handleCloseModal();
       fetchCases();

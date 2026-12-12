@@ -78,6 +78,16 @@ async function getAvailablePagga(partyId = '') {
   }
 }
 
+async function sendInvoiceWhatsApp(invoiceId, invoiceType = 'purchase', phone = null) {
+  try {
+    const response = await apiInstance.post('/whatsapp/send-invoice', { invoiceId, invoiceType, phone });
+    return response.data;
+  } catch (error) {
+    console.error('Error sending WhatsApp invoice:', error.response?.data || error.message);
+    throw error;
+  }
+}
+
 // Show the BR logo loader while requests are in flight
 attachLoaderInterceptors(apiInstance);
 
@@ -87,4 +97,5 @@ export default {
   deleteInvoice,
   updateInvoiceDetails,
   getAvailablePagga,
+  sendInvoiceWhatsApp,
 };

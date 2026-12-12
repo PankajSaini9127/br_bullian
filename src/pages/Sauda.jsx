@@ -33,6 +33,7 @@ import {
   RadioGroup,
   FormControlLabel,
   Pagination,
+  Tooltip,
 } from '@mui/material';
 import {
   Add as AddIcon,
@@ -48,12 +49,15 @@ import {
   Close as CloseIcon,
   Check as CheckIcon,
   Print as PrintIcon,
+  WhatsApp as WhatsAppIcon,
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import partyService from '../services/partyService';
 import saudaService from '../services/saudaService';
 import metalPaltaService from '../services/metalPaltaService';
+import whatsappService from '../services/whatsappService';
+import { sendSaudaWhatsAppWithFallback } from '../utils/whatsappHelper';
 import { gradients } from '../theme';
 
 const Sauda = () => {
@@ -67,6 +71,7 @@ const Sauda = () => {
   const [saudaToDelete, setSaudaToDelete] = useState(null);
   const [tabValue, setTabValue] = useState('purchase');
   const [searchPartyId, setSearchPartyId] = useState('');
+  const [filterStatus, setFilterStatus] = useState('all');
   const [filterStartDate, setFilterStartDate] = useState('');
   const [filterEndDate, setFilterEndDate] = useState('');
   const [page, setPage] = useState(1);
@@ -82,7 +87,37 @@ const Sauda = () => {
     saudaCategory: 'kachi',
     isCrossCut: false,
     deliveredQuantity: '',
+    selectedSourceSaudaIds: [],
   });
+
+  const [oppositePendingSaudas, setOppositePendingSaudas] = useState([]);
+  const [loadingOppositeSaudas, setLoadingOppositeSaudas] = useState(false);
+
+  // Fetch pending opposite saudas when partyId, saudaType or saudaCategory changes
+  useEffect(() => {
+    const fetchOpposite = async () => {
+      if (!modalOpen || !formData.partyId) {
+        setOppositePendingSaudas([]);
+        return;
+      }
+      setLoadingOppositeSaudas(true);
+      try {
+        const res = await saudaService.getOppositePendingSaudas(
+          formData.partyId,
+          formData.saudaType,
+          formData.saudaCategory
+        );
+        setOppositePendingSaudas(res || []);
+      } catch (err) {
+        console.error('Failed to fetch opposite pending saudas:', err);
+        setOppositePendingSaudas([]);
+      } finally {
+        setLoadingOppositeSaudas(false);
+      }
+    };
+
+    fetchOpposite();
+  }, [modalOpen, formData.partyId, formData.saudaType, formData.saudaCategory]);
 
   const numberToWords = (num) => {
     const units = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
@@ -156,13 +191,14 @@ const Sauda = () => {
 
   useEffect(() => {
     fetchSaudaList();
-  }, [tabValue, searchPartyId, filterStartDate, filterEndDate, page]);
+  }, [tabValue, searchPartyId, filterStatus, filterStartDate, filterEndDate, page]);
 
   const fetchSaudaList = async () => {
     try {
       const filters = {};
       filters.type = tabValue;
       if (searchPartyId) filters.partyId = searchPartyId;
+      if (filterStatus && filterStatus !== 'all') filters.status = filterStatus;
       if (filterStartDate) filters.startDate = filterStartDate;
       if (filterEndDate) filters.endDate = filterEndDate;
       filters.page = page;
@@ -214,6 +250,8 @@ const Sauda = () => {
       saudaType: tabValue,
       saudaCategory: 'kachi',
       deliveredQuantity: '',
+      isCrossCut: false,
+      selectedSourceSaudaIds: [],
     });
   };
 
@@ -229,6 +267,8 @@ const Sauda = () => {
       saudaType: sauda.saudaType || sauda.type || tabValue,
       saudaCategory: sauda.saudaCategory || 'kachi',
       deliveredQuantity: sauda.deliveredQuantity || '',
+      isCrossCut: sauda.isCrosscut || false,
+      selectedSourceSaudaIds: [],
     });
     setModalOpen(true);
   };
@@ -247,11 +287,12 @@ const Sauda = () => {
       saudaCategory: 'kachi',
       deliveredQuantity: '',
       isCrossCut: false,
+      selectedSourceSaudaIds: [],
     });
   };
 
   const handleSaveSauda = async () => {
-    if (!formData.partyId || !formData.saudaDate || !formData.quantity || !formData.rate) {
+    if (!formData.partyId || !formData.saudaDate || !formData.quantity || formData.rate === '' || formData.rate === undefined || formData.rate === null) {
       toast.error('Please fill all required fields');
       return;
     }
@@ -271,6 +312,7 @@ const Sauda = () => {
       saudaCategory: formData.saudaCategory,
       delivered: formData.deliveredQuantity,
       isCrossCut: formData.isCrossCut,
+      selectedSourceSaudaIds: formData.isCrossCut ? formData.selectedSourceSaudaIds : [],
     };
 
     try {
@@ -301,6 +343,19 @@ const Sauda = () => {
   };
 
   const handleDeleteSauda = (sauda) => {
+    const delivered = parseFloat(sauda.delivered) || 0;
+    const crossQty = parseFloat(sauda.crossQuantity) || 0;
+
+    if (sauda.status === 'delivered' || delivered > 0) {
+      toast.error('डिलीवर या आंशिक डिलीवर हो चुका सौदा डिलीट नहीं किया जा सकता!');
+      return;
+    }
+
+    if (crossQty > 0) {
+      toast.error('क्रॉस कटिंग में शामिल सौदा डिलीट नहीं किया जा सकता!');
+      return;
+    }
+
     setSaudaToDelete(sauda);
     setDeleteConfirmationOpen(true);
   };
@@ -316,13 +371,37 @@ const Sauda = () => {
       setSaudaToDelete(null);
     } catch (error) {
       console.error('Error deleting sauda:', error);
-      toast.error('Failed to delete sauda');
+      toast.error(error.response?.data?.message || 'Failed to delete sauda');
     }
   };
 
   const handleCancelDelete = () => {
     setDeleteConfirmationOpen(false);
     setSaudaToDelete(null);
+  };
+
+  const handleShareWhatsApp = async (sauda) => {
+    const contactNo = sauda.partyId?.contactNo;
+    if (!contactNo) {
+      toast.error('इस पार्टी का मोबाइल नंबर उपलब्ध नहीं है!');
+      return;
+    }
+
+    const partyName = sauda.partyId?.partyName || sauda.partyName || '-';
+    await sendSaudaWhatsAppWithFallback({
+      saudaId: sauda._id || sauda.id,
+      metal: 'silver',
+      phone: contactNo,
+      partyName,
+      saudaNo: sauda.saudaNo || '-',
+      saudaType: sauda.saudaType,
+      category: sauda.saudaCategory,
+      quantity: sauda.quantity,
+      rate: sauda.rate,
+      date: sauda.saudaDate,
+      isGold: false,
+      isBhavCut: sauda.isBhavCut
+    });
   };
 
   const handlePrintSauda = (sauda) => {
@@ -414,119 +493,197 @@ const Sauda = () => {
     return saudaList.filter((s) => {
       const matchesType = s.saudaType === tabValue;
       const matchesParty = !searchPartyId || (s.partyId?._id === searchPartyId || s.partyId === searchPartyId);
+      const matchesStatus = !filterStatus || filterStatus === 'all' || s.status === filterStatus;
       const matchesStartDate = !filterStartDate || s.saudaDate >= filterStartDate;
       const matchesEndDate = !filterEndDate || s.saudaDate <= filterEndDate;
-      return matchesType && matchesParty && matchesStartDate && matchesEndDate;
+      return matchesType && matchesParty && matchesStatus && matchesStartDate && matchesEndDate;
     });
   };
 
   const handleResetFilters = () => {
     setSearchPartyId('');
+    setFilterStatus('all');
     setFilterStartDate('');
     setFilterEndDate('');
     setPage(1);
   };
 
-  const handlePrintAllSauda = () => {
-    const filteredList = getFilteredSaudaList();
-    if (filteredList.length === 0) {
-      toast.error('No sauda to print');
-      return;
-    }
+  const handlePrintAllSauda = async () => {
+    try {
+      const filters = {
+        type: tabValue,
+        limit: 'all'
+      };
+      if (searchPartyId) filters.partyId = searchPartyId;
+      if (filterStatus && filterStatus !== 'all') filters.status = filterStatus;
+      if (filterStartDate) filters.startDate = filterStartDate;
+      if (filterEndDate) filters.endDate = filterEndDate;
 
-    const selectedParty = parties.find((p) => p._id === searchPartyId);
+      const response = await saudaService.getSaudaList(tabValue, filters);
+      let listToPrint = response?.saudas || (Array.isArray(response) ? response : []);
 
-    let htmlContent = `
-      <html>
-      <head>
-        <title>SAUDA LIST</title>
-        <style>
-          body { font-family: Arial, sans-serif; font-size: 12px; padding: 20px; }
-          h1 { text-align: center; margin-bottom: 15px; font-size: 18px; }
-          .header { margin-bottom: 20px; border-bottom: 2px solid #333; padding-bottom: 10px; }
-          table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-          th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-          th { background-color: #f2f2f2; font-weight: bold; }
-          @media print {
-            body { padding: 0; }
-          }
-        </style>
-      </head>
-      <body>
-        <h1>${tabValue === 'purchase' ? 'PURCHASE' : 'SALES'} SAUDA LIST</h1>
-        <div class="header">
-          ${selectedParty ? `<p><strong>Party:</strong> ${selectedParty.partyName}</p>` : ''}
-          ${filterStartDate || filterEndDate ? `<p><strong>Period:</strong> ${filterStartDate || '...'} to ${filterEndDate || '...'}</p>` : ''}
-          <p><strong>Total Records:</strong> ${filteredList.length}</p>
-        </div>
+      // If client-side filters applied
+      if (searchPartyId) {
+        listToPrint = listToPrint.filter(s => (s.partyId?._id === searchPartyId || s.partyId === searchPartyId));
+      }
+      if (filterStatus && filterStatus !== 'all') {
+        listToPrint = listToPrint.filter(s => s.status === filterStatus);
+      }
+      if (filterStartDate) {
+        listToPrint = listToPrint.filter(s => s.saudaDate >= filterStartDate);
+      }
+      if (filterEndDate) {
+        listToPrint = listToPrint.filter(s => s.saudaDate <= filterEndDate);
+      }
 
-        <table>
-          <thead>
-            <tr>
-              <th>Sr</th>
-              <th>Party Name</th>
-              <th>Type</th>
-              <th>Date</th>
-              <th>Qty (g)</th>
-              <th>Rate</th>
-              <th>Amount (₹)</th>
-              <th>Status</th>
-              <th>Delivered (g)</th>
-              <th>Pending (g)</th>
-            </tr>
-          </thead>
-          <tbody>
-    `;
+      if (!listToPrint || listToPrint.length === 0) {
+        toast.error('No sauda to print');
+        return;
+      }
 
-    filteredList.forEach((sauda, index) => {
-      const qty = parseFloat(sauda.quantity) || 0;
-      const rt = parseFloat(sauda.rate) || 0;
-      const amount = (qty * (rt / 1000)).toFixed(1);
-      const delivered = parseFloat(sauda.delivered) || parseFloat(sauda.deliveredQuantity) || 0;
-      const pending = (qty - delivered).toFixed(1);
+      const selectedParty = parties.find((p) => p._id === searchPartyId);
+
+      let totalQty = 0;
+      let totalDelivered = 0;
+      let totalPending = 0;
+      let totalAmountSum = 0;
+
+      listToPrint.forEach((sauda) => {
+        const qty = parseFloat(sauda.quantity) || 0;
+        const rt = parseFloat(sauda.rate) || 0;
+        const amount = qty * (rt / 1000);
+        const delivered = parseFloat(sauda.delivered) || parseFloat(sauda.deliveredQuantity) || 0;
+        const pending = Math.max(0, qty - delivered);
+
+        totalQty += qty;
+        totalDelivered += delivered;
+        totalPending += pending;
+        totalAmountSum += amount;
+      });
+
+      let htmlContent = `
+        <html>
+        <head>
+          <title>BR JEWELLERS - ${tabValue === 'purchase' ? 'PURCHASE' : 'SALES'} SAUDA LIST</title>
+          <style>
+            body { font-family: Arial, sans-serif; font-size: 11px; padding: 15px; color: #111; }
+            h1 { text-align: center; margin: 0 0 4px 0; font-size: 20px; font-weight: bold; letter-spacing: 1px; }
+            h2 { text-align: center; margin: 0 0 12px 0; font-size: 14px; color: #444; }
+            .header { margin-bottom: 15px; border-bottom: 2px solid #222; padding-bottom: 8px; font-size: 11px; }
+            .header p { margin: 3px 0; }
+            table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+            th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
+            th { background-color: #f3f4f6; font-weight: bold; font-size: 11px; }
+            tfoot th { background-color: #e5e7eb; font-weight: bold; }
+            .text-right { text-align: right; }
+            .text-center { text-align: center; }
+            @media print {
+              body { padding: 0; }
+              table { page-break-inside: auto; }
+              tr { page-break-inside: avoid; page-break-after: auto; }
+              thead { display: table-header-group; }
+              tfoot { display: table-footer-group; }
+            }
+          </style>
+        </head>
+        <body>
+          <h1>BR JEWELLERS</h1>
+          <h2>${tabValue === 'purchase' ? 'PURCHASE' : 'SALES'} SAUDA LIST</h2>
+          <div class="header">
+            <div style="display: flex; justify-content: space-between;">
+              <div>
+                ${selectedParty ? `<p><strong>Party:</strong> ${selectedParty.partyName}</p>` : '<p><strong>Party:</strong> All Parties</p>'}
+                ${filterStartDate || filterEndDate ? `<p><strong>Period:</strong> ${filterStartDate || '...'} to ${filterEndDate || '...'}</p>` : ''}
+              </div>
+              <div style="text-align: right;">
+                <p><strong>Total Saudhas:</strong> ${listToPrint.length}</p>
+                <p><strong>Print Date:</strong> ${new Date().toLocaleString('en-GB')}</p>
+              </div>
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th class="text-center" style="width: 35px;">#</th>
+                <th>Sauda No</th>
+                <th>Party Name</th>
+                <th>Date</th>
+                <th class="text-right">Qty (g)</th>
+                <th class="text-right">Rate (₹)</th>
+                <th class="text-right">Amount (₹)</th>
+                <th class="text-center">Status</th>
+                <th class="text-right">Delivered (g)</th>
+                <th class="text-right">Pending (g)</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      listToPrint.forEach((sauda, index) => {
+        const qty = parseFloat(sauda.quantity) || 0;
+        const rt = parseFloat(sauda.rate) || 0;
+        const amount = Math.round(qty * (rt / 1000));
+        const delivered = parseFloat(sauda.delivered) || parseFloat(sauda.deliveredQuantity) || 0;
+        const pending = Math.max(0, qty - delivered);
+
+        htmlContent += `
+          <tr>
+            <td class="text-center">${index + 1}</td>
+            <td><strong>${sauda.saudaNo || '-'}</strong></td>
+            <td>${sauda.partyId?.partyName || sauda.partyName || '-'}</td>
+            <td>${formatDate(sauda.saudaDate)}</td>
+            <td class="text-right">${qty.toFixed(2)}</td>
+            <td class="text-right">₹${rt.toLocaleString('en-IN')}</td>
+            <td class="text-right">₹${amount.toLocaleString('en-IN')}</td>
+            <td class="text-center">${sauda.status ? (sauda.status.charAt(0).toUpperCase() + sauda.status.slice(1)) : 'Pending'}</td>
+            <td class="text-right">${delivered.toFixed(2)}</td>
+            <td class="text-right" style="color: ${pending > 0 ? '#b91c1c' : '#047857'}; font-weight: 600;">${pending.toFixed(2)}</td>
+          </tr>
+        `;
+      });
 
       htmlContent += `
-        <tr>
-          <td>${index + 1}</td>
-          <td>${sauda.partyId?.partyName || sauda.partyName || '-'}</td>
-          <td>${sauda.saudaType === 'purchase' ? 'Purchase' : 'Sales'}</td>
-          <td>${formatDate(sauda.saudaDate)}</td>
-          <td>${sauda.quantity}</td>
-          <td>₹${parseFloat(sauda.rate).toLocaleString('en-IN')}</td>
-          <td>₹${parseFloat(amount).toLocaleString('en-IN')}</td>
-          <td>${sauda.status || 'Pending'}</td>
-          <td>${delivered}</td>
-          <td>${pending}</td>
-        </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <th colspan="4" class="text-right">TOTAL:</th>
+                <th class="text-right">${totalQty.toFixed(2)}g</th>
+                <th class="text-right">-</th>
+                <th class="text-right">₹${Math.round(totalAmountSum).toLocaleString('en-IN')}</th>
+                <th class="text-center">-</th>
+                <th class="text-right">${totalDelivered.toFixed(2)}g</th>
+                <th class="text-right">${totalPending.toFixed(2)}g</th>
+              </tr>
+            </tfoot>
+          </table>
+
+          <p style="margin-top: 20px; color: #666; text-align: center; font-size: 10px;">End of Report • BR JEWELLERS</p>
+        </body>
+        </html>
       `;
-    });
 
-    htmlContent += `
-          </tbody>
-        </table>
-
-        <p style="margin-top: 30px; color: #666; text-align: center;">Printed: ${new Date().toLocaleString('en-GB')}</p>
-      </body>
-      </html>
-    `;
-
-    const printFrame = document.createElement('iframe');
-    printFrame.style.position = 'absolute';
-    printFrame.style.top = '-9999px';
-    printFrame.style.left = '-9999px';
-    document.body.appendChild(printFrame);
-    
-    const printDoc = printFrame.contentDocument || printFrame.contentWindow.document;
-    printDoc.open();
-    printDoc.write(htmlContent);
-    printDoc.close();
-    
-    printFrame.contentWindow.focus();
-    printFrame.contentWindow.print();
-    
-    setTimeout(() => {
-      document.body.removeChild(printFrame);
-    }, 1000);
+      const printFrame = document.createElement('iframe');
+      printFrame.style.position = 'absolute';
+      printFrame.style.top = '-9999px';
+      printFrame.style.left = '-9999px';
+      document.body.appendChild(printFrame);
+      
+      const printDoc = printFrame.contentDocument || printFrame.contentWindow.document;
+      printDoc.open();
+      printDoc.write(htmlContent);
+      printDoc.close();
+      
+      printFrame.contentWindow.focus();
+      printFrame.contentWindow.print();
+      
+      setTimeout(() => {
+        document.body.removeChild(printFrame);
+      }, 1000);
+    } catch (err) {
+      console.error('Error printing all saudas:', err);
+      toast.error('Failed to print saudas: ' + (err.message || 'Error'));
+    }
   };
 
   return (
@@ -642,10 +799,9 @@ const Sauda = () => {
 
             {/* Filters */}
             <Grid container spacing={2} sx={{ mb: 2 }}>
-              <Grid item xs={12} sm={4}>
+              <Grid item xs={12} sm={3}>
                 <Autocomplete
                   fullWidth
-                  sx={{ minWidth: { md: '200px' } }}
                   options={partySearchQuery ? partySearchResults : parties}
                   getOptionLabel={(option) => option.partyName || ''}
                   isOptionEqualToValue={(option, value) => option?._id === value?._id}
@@ -653,6 +809,7 @@ const Sauda = () => {
                   onChange={(e, newValue) => {
                     setSearchPartyId(newValue?._id || '');
                     setPartySearchQuery('');
+                    setPage(1);
                   }}
                   onInputChange={(event, newInputValue, reason) => {
                     if (reason === 'input') {
@@ -669,18 +826,41 @@ const Sauda = () => {
                   )}
                 />
               </Grid>
-              <Grid item xs={6} sm={3}>
+              <Grid item xs={6} sm={2.5}>
+                <FormControl fullWidth size="small">
+                  <InputLabel id="status-filter-label">Filter by Status</InputLabel>
+                  <Select
+                    labelId="status-filter-label"
+                    value={filterStatus}
+                    label="Filter by Status"
+                    onChange={(e) => {
+                      setFilterStatus(e.target.value);
+                      setPage(1);
+                    }}
+                  >
+                    <MenuItem value="all">All Statuses</MenuItem>
+                    <MenuItem value="pending">Pending</MenuItem>
+                    <MenuItem value="partial">Partial</MenuItem>
+                    <MenuItem value="delivered">Delivered</MenuItem>
+                    <MenuItem value="cross">Cross</MenuItem>
+                  </Select>
+                </FormControl>
+              </Grid>
+              <Grid item xs={6} sm={2.5}>
                 <TextField
                   fullWidth
                   size="small"
                   label="Start Date"
                   type="date"
                   value={filterStartDate}
-                  onChange={(e) => setFilterStartDate(e.target.value)}
+                  onChange={(e) => {
+                    setFilterStartDate(e.target.value);
+                    setPage(1);
+                  }}
                   InputLabelProps={{ shrink: true }}
                 />
               </Grid>
-              <Grid item xs={6} sm={3}>
+              <Grid item xs={6} sm={2.5}>
                 <TextField
                   fullWidth
                   size="small"
@@ -694,12 +874,13 @@ const Sauda = () => {
                   InputLabelProps={{ shrink: true }}
                 />
               </Grid>
-              <Grid item xs={12} sm={2}>
+              <Grid item xs={6} sm={1.5}>
                 <Button
                   fullWidth
                   variant="outlined"
                   onClick={handleResetFilters}
                   sx={{
+                    height: '40px',
                     borderColor: '#6366f1',
                     color: '#6366f1',
                     '&:hover': {
@@ -733,7 +914,7 @@ const Sauda = () => {
                 <TableBody>
                   {saudaList.map((sauda, index) => (
                     <TableRow
-                      key={sauda.id}
+                      key={sauda.id || sauda._id}
                     >
                       <TableCell sx={{ fontWeight: 600 }}>{(page - 1) * limit + index + 1}</TableCell>
                       <TableCell sx={{ fontWeight: 600 }}>{sauda.saudaNo || 'SAUDA-' + String(sauda.id).padStart(4, '0')}</TableCell>
@@ -774,13 +955,28 @@ const Sauda = () => {
                       </TableCell>
                       <TableCell>
                         <Chip
-                          label={sauda.status || 'Pending'}
+                          label={sauda.status ? sauda.status.toUpperCase() : 'PENDING'}
                           size="small"
                           sx={{
-                            fontWeight: 600,
+                            fontWeight: 700,
                             fontSize: '0.72rem',
-                            bgcolor: sauda.status === 'delivered' ? 'rgba(209, 250, 229, 0.15)' : sauda.status === 'partial' ? 'rgba(254, 243, 199, 0.15)' : 'rgba(254, 226, 226, 0.15)',
-                            color: sauda.status === 'delivered' ? '#065f46' : sauda.status === 'partial' ? '#92400e' : '#991b1b',
+                            textTransform: 'uppercase',
+                            bgcolor:
+                              sauda.status === 'delivered'
+                                ? 'rgba(16, 185, 129, 0.15)'
+                                : sauda.status === 'partial'
+                                ? 'rgba(245, 158, 11, 0.15)'
+                                : sauda.status === 'cross'
+                                ? 'rgba(139, 92, 246, 0.15)'
+                                : 'rgba(239, 68, 68, 0.15)',
+                            color:
+                              sauda.status === 'delivered'
+                                ? '#059669'
+                                : sauda.status === 'partial'
+                                ? '#d97706'
+                                : sauda.status === 'cross'
+                                ? '#7c3aed'
+                                : '#dc2626',
                           }}
                         />
                       </TableCell>
@@ -790,6 +986,15 @@ const Sauda = () => {
                         </Typography>
                       </TableCell>
                       <TableCell>
+                        <Tooltip title="WhatsApp पर सौदा भेजें">
+                          <IconButton
+                            size="small"
+                            onClick={() => handleShareWhatsApp(sauda)}
+                            sx={{ color: '#25D366', '&:hover': { background: 'rgba(37, 211, 102, 0.1)' } }}
+                          >
+                            <WhatsAppIcon />
+                          </IconButton>
+                        </Tooltip>
                         <IconButton
                           size="small"
                           onClick={() => handlePrintSauda(sauda)}
@@ -804,19 +1009,32 @@ const Sauda = () => {
                         >
                           <EditIcon />
                         </IconButton>
-                        <IconButton
-                          size="small"
-                          onClick={() => handleDeleteSauda(sauda)}
-                          sx={{ color: '#ef4444', '&:hover': { background: 'rgba(239, 68, 68, 0.1)' } }}
-                        >
-                          <DeleteIcon />
-                        </IconButton>
+                        {(() => {
+                          const isDeliveredOrPartial = sauda.status === 'delivered' || (parseFloat(sauda.delivered) || 0) > 0 || (parseFloat(sauda.crossQuantity) || 0) > 0;
+                          return (
+                            <Tooltip title={isDeliveredOrPartial ? "डिलीवर / आंशिक डिलीवर सौदा डिलीट नहीं किया जा सकता" : "Delete Sauda"}>
+                              <span>
+                                <IconButton
+                                  size="small"
+                                  disabled={isDeliveredOrPartial}
+                                  onClick={() => handleDeleteSauda(sauda)}
+                                  sx={{ 
+                                    color: isDeliveredOrPartial ? '#cbd5e1' : '#ef4444', 
+                                    '&:hover': { background: isDeliveredOrPartial ? 'transparent' : 'rgba(239, 68, 68, 0.1)' } 
+                                  }}
+                                >
+                                  <DeleteIcon />
+                                </IconButton>
+                              </span>
+                            </Tooltip>
+                          );
+                        })()}
                       </TableCell>
                     </TableRow>
                   ))}
                   {saudaList.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={10} align="center" sx={{ py: 4 }}>
+                      <TableCell colSpan={12} align="center" sx={{ py: 4 }}>
                         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                           No {tabValue === 'purchase' ? 'purchase' : 'sales'} sauda records found
                         </Typography>
@@ -1089,22 +1307,184 @@ const Sauda = () => {
                 }}
               />
             </Stack>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={formData.isCrossCut}
-                  onChange={handleCrossCutCheckboxChange}
-                  sx={{
-                    color: '#6366f1',
-                    '&.Mui-checked': {
-                      color: '#6366f1',
-                    },
-                  }}
+            {/* Cross Cut Section */}
+            <Box
+              sx={{
+                p: 2,
+                borderRadius: 2,
+                border: '1px solid',
+                borderColor: formData.isCrossCut ? 'primary.main' : 'divider',
+                bgcolor: formData.isCrossCut ? 'rgba(99, 102, 241, 0.04)' : 'background.paper',
+                transition: 'all 0.2s',
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={formData.isCrossCut}
+                      onChange={handleCrossCutCheckboxChange}
+                      sx={{
+                        color: '#6366f1',
+                        '&.Mui-checked': {
+                          color: '#6366f1',
+                        },
+                      }}
+                    />
+                  }
+                  label={
+                    <Box>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                        Cross Cut ({formData.saudaType === 'purchase' ? 'Sales' : 'Purchase'} Saude Se Cross Karein)
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                        Opposite pending saude se settle / cross karein
+                      </Typography>
+                    </Box>
+                  }
                 />
-              }
-              label="Cross Cut"
-              sx={{ fontWeight: 600, color: 'text.secondary' }}
-            />
+                {formData.isCrossCut && oppositePendingSaudas.length > 0 && (
+                  <Chip
+                    label={`${oppositePendingSaudas.length} Pending ${formData.saudaType === 'purchase' ? 'Sales' : 'Purchase'} Saude Available`}
+                    size="small"
+                    color="primary"
+                    variant="outlined"
+                    sx={{ fontWeight: 600, fontSize: '0.72rem' }}
+                  />
+                )}
+              </Box>
+
+              {/* Show Available Pending Opposite Saudas when Cross Cut is checked */}
+              {formData.isCrossCut && (
+                <Box sx={{ mt: 2 }}>
+                  {!formData.partyId ? (
+                    <Typography variant="body2" sx={{ color: 'warning.main', fontStyle: 'italic' }}>
+                      Pehle party select karein taaki us party ke pending opposite saude dikh sakein.
+                    </Typography>
+                  ) : loadingOppositeSaudas ? (
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                      Pending saude load ho rahe hain...
+                    </Typography>
+                  ) : oppositePendingSaudas.length === 0 ? (
+                    <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                      Is party ke paas koi pending {formData.saudaType === 'purchase' ? 'Sales' : 'Purchase'} sauda nahi hai (Category: {formData.saudaCategory}).
+                    </Typography>
+                  ) : (
+                    <Box>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#4338ca' }}>
+                          Select karein kis saude se cross karna chahte hain (Optional - select na karne par automatic oldest saude se cross hoga):
+                        </Typography>
+                        {formData.selectedSourceSaudaIds.length > 0 && (
+                          <Button
+                            size="small"
+                            onClick={() => setFormData(prev => ({ ...prev, selectedSourceSaudaIds: [] }))}
+                            sx={{ textTransform: 'none', py: 0, fontSize: '0.75rem' }}
+                          >
+                            Clear Selection
+                          </Button>
+                        )}
+                      </Box>
+                      <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 220, borderRadius: 1.5 }}>
+                        <Table size="small" stickyHeader>
+                          <TableHead>
+                            <TableRow sx={{ bgcolor: 'rgba(99, 102, 241, 0.08)' }}>
+                              <TableCell padding="checkbox">
+                                <Checkbox
+                                  size="small"
+                                  indeterminate={
+                                    formData.selectedSourceSaudaIds.length > 0 &&
+                                    formData.selectedSourceSaudaIds.length < oppositePendingSaudas.length
+                                  }
+                                  checked={
+                                    oppositePendingSaudas.length > 0 &&
+                                    formData.selectedSourceSaudaIds.length === oppositePendingSaudas.length
+                                  }
+                                  onChange={(e) => {
+                                    if (e.target.checked) {
+                                      setFormData(prev => ({
+                                        ...prev,
+                                        selectedSourceSaudaIds: oppositePendingSaudas.map(s => s._id),
+                                      }));
+                                    } else {
+                                      setFormData(prev => ({
+                                        ...prev,
+                                        selectedSourceSaudaIds: [],
+                                      }));
+                                    }
+                                  }}
+                                />
+                              </TableCell>
+                              <TableCell sx={{ fontWeight: 700, fontSize: '0.75rem' }}>Sauda No</TableCell>
+                              <TableCell sx={{ fontWeight: 700, fontSize: '0.75rem' }}>Date</TableCell>
+                              <TableCell sx={{ fontWeight: 700, fontSize: '0.75rem' }}>Total Qty</TableCell>
+                              <TableCell sx={{ fontWeight: 700, fontSize: '0.75rem' }}>Pending Qty</TableCell>
+                              <TableCell sx={{ fontWeight: 700, fontSize: '0.75rem' }}>Rate (₹)</TableCell>
+                              <TableCell sx={{ fontWeight: 700, fontSize: '0.75rem' }}>Category</TableCell>
+                            </TableRow>
+                          </TableHead>
+                          <TableBody>
+                            {oppositePendingSaudas.map((srcSauda) => {
+                              const isSelected = formData.selectedSourceSaudaIds.includes(srcSauda._id);
+                              return (
+                                <TableRow
+                                  key={srcSauda._id}
+                                  hover
+                                  selected={isSelected}
+                                  onClick={() => {
+                                    setFormData(prev => {
+                                      const exists = prev.selectedSourceSaudaIds.includes(srcSauda._id);
+                                      const updated = exists
+                                        ? prev.selectedSourceSaudaIds.filter(id => id !== srcSauda._id)
+                                        : [...prev.selectedSourceSaudaIds, srcSauda._id];
+                                      return { ...prev, selectedSourceSaudaIds: updated };
+                                    });
+                                  }}
+                                  sx={{ cursor: 'pointer' }}
+                                >
+                                  <TableCell padding="checkbox">
+                                    <Checkbox size="small" checked={isSelected} />
+                                  </TableCell>
+                                  <TableCell sx={{ fontWeight: 600, fontSize: '0.8rem' }}>{srcSauda.saudaNo}</TableCell>
+                                  <TableCell sx={{ fontSize: '0.8rem' }}>{formatDate(srcSauda.saudaDate)}</TableCell>
+                                  <TableCell sx={{ fontSize: '0.8rem' }}>{srcSauda.quantity} g</TableCell>
+                                  <TableCell sx={{ fontWeight: 700, color: '#f59e0b', fontSize: '0.8rem' }}>
+                                    {srcSauda.remaining} g
+                                  </TableCell>
+                                  <TableCell sx={{ fontWeight: 600, fontSize: '0.8rem' }}>₹{srcSauda.rate}</TableCell>
+                                  <TableCell sx={{ fontSize: '0.75rem', textTransform: 'capitalize' }}>
+                                    {srcSauda.saudaCategory}
+                                  </TableCell>
+                                </TableRow>
+                              );
+                            })}
+                          </TableBody>
+                        </Table>
+                      </TableContainer>
+
+                      {/* Helper hint */}
+                      {formData.selectedSourceSaudaIds.length > 0 && (
+                        <Box sx={{ mt: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 600 }}>
+                            ✓ {formData.selectedSourceSaudaIds.length} sauda(s) selected for cross cut.
+                          </Typography>
+                          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                            Selected Available Qty:{' '}
+                            <strong>
+                              {oppositePendingSaudas
+                                .filter(s => formData.selectedSourceSaudaIds.includes(s._id))
+                                .reduce((sum, s) => sum + s.remaining, 0)
+                                .toFixed(1)}{' '}
+                              g
+                            </strong>
+                          </Typography>
+                        </Box>
+                      )}
+                    </Box>
+                  )}
+                </Box>
+              )}
+            </Box>
           </Stack>
         </DialogContent>
         <DialogActions sx={{ p: 4, pt: 2 }}>

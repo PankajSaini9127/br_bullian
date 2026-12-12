@@ -28,6 +28,7 @@ import {
   FormControl,
   InputLabel,
   Tooltip,
+  Stack,
 } from '@mui/material';
 import {
   Visibility as VisibilityIcon,
@@ -36,14 +37,19 @@ import {
   CheckCircle as CheckCircleIcon,
   Close as CloseIcon,
   CompareArrows as SettleIcon,
+  Summarize as SummarizeIcon,
+  WhatsApp as WhatsAppIcon,
 } from '@mui/icons-material';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import caseService from '../services/caseService';
+import { openWhatsAppPaymentReminder, sendPaymentReminder } from '../utils/whatsappHelper';
 import { useTheme } from '@mui/material/styles';
 import { gradients } from '../theme';
 
 const Outstanding = () => {
+  const navigate = useNavigate();
   const theme = useTheme();
   const mode = theme.palette.mode;
 
@@ -196,10 +202,53 @@ const Outstanding = () => {
     item.partyName.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const handleSendWhatsAppReminder = async (item) => {
+    const pending = Number(item.totalPendingAmount || 0);
+    const advance = Number(item.totalAdvanceAmount || 0);
+    const isReceivablesTab = tabValue === 0;
+
+    let netAmount = 0;
+    let typeText = 'Bal lena';
+
+    if (isReceivablesTab) {
+      // Receivables tab (Aana Hai)
+      if (pending >= advance) {
+        netAmount = pending - advance;
+        typeText = 'Bal lena';
+      } else {
+        // Advance balance exceeds pending bills -> Party has deposit with us
+        netAmount = advance - pending;
+        typeText = 'Adv jma';
+      }
+    } else {
+      // Payables tab (Dena Hai)
+      if (pending >= advance) {
+        netAmount = pending - advance;
+        typeText = 'Adv jma';
+      } else {
+        // Outgoing advance exceeds purchase bills
+        netAmount = advance - pending;
+        typeText = 'Bal lena';
+      }
+    }
+
+    if (netAmount <= 0) {
+      typeText = 'हिसाब चुकता';
+    }
+
+    await sendPaymentReminder({
+      partyId: item.partyId,
+      phone: item.contactNo,
+      partyName: item.partyName,
+      amount: Math.round(netAmount),
+      transactionType: typeText,
+    });
+  };
+
   return (
     <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
       {/* Page Title */}
-      <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
         <Typography
           variant="h4"
           sx={{
@@ -211,6 +260,21 @@ const Outstanding = () => {
         >
           Payment Outstanding (Aana / Dena)
         </Typography>
+
+        <Button
+          variant="contained"
+          startIcon={<SummarizeIcon />}
+          onClick={() => navigate('/party-wise-report')}
+          sx={{
+            background: gradients.primary,
+            borderRadius: 2,
+            textTransform: 'none',
+            fontWeight: 700,
+            boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)',
+          }}
+        >
+          पार्टी वार संपूर्ण रिपोर्ट (Party-Wise Report)
+        </Button>
       </Box>
 
       {/* Tabs Layout */}
@@ -258,7 +322,6 @@ const Outstanding = () => {
               <TableRow>
                 <TableCell sx={{ fontWeight: 700, pl: 3 }}>Sr No</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Party Name</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Contact No</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Pending Bills Amount</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Advance Balance</TableCell>
                 <TableCell align="center" sx={{ fontWeight: 700, pr: 3 }}>Actions</TableCell>
@@ -267,13 +330,13 @@ const Outstanding = () => {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={6} align="center" sx={{ py: 5 }}>
+                  <TableCell colSpan={5} align="center" sx={{ py: 5 }}>
                     <Typography variant="body1" color="textSecondary">Loading outstanding list...</Typography>
                   </TableCell>
                 </TableRow>
               ) : filteredList.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
+                  <TableCell colSpan={5} align="center" sx={{ py: 6 }}>
                     <Typography variant="body1" color="textSecondary">
                       No outstanding records found for this category.
                     </Typography>
@@ -284,7 +347,6 @@ const Outstanding = () => {
                   <TableRow key={item.partyId} sx={{ '&:hover': { background: mode === 'dark' ? 'rgba(255,255,255,0.01)' : 'rgba(0,0,0,0.01)' } }}>
                     <TableCell sx={{ pl: 3 }}>{index + 1}</TableCell>
                     <TableCell sx={{ fontWeight: 600 }}>{item.partyName}</TableCell>
-                    <TableCell>{item.contactNo}</TableCell>
                     <TableCell sx={{ color: item.totalPendingAmount > 0 ? '#f59e0b' : 'inherit', fontWeight: 700 }}>
                       ₹{item.totalPendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </TableCell>
@@ -292,18 +354,33 @@ const Outstanding = () => {
                       ₹{item.totalAdvanceAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </TableCell>
                     <TableCell align="center" sx={{ pr: 3 }}>
-                      <Tooltip title="View Unpaid Bills & Advances">
-                        <IconButton
-                          color="primary"
-                          onClick={() => handleOpenDetails(item)}
-                          sx={{
-                            backgroundColor: mode === 'dark' ? 'rgba(99, 102, 241, 0.15)' : 'rgba(99, 102, 241, 0.08)',
-                            '&:hover': { backgroundColor: mode === 'dark' ? 'rgba(99, 102, 241, 0.3)' : 'rgba(99, 102, 241, 0.2)' }
-                          }}
-                        >
-                          <VisibilityIcon size="small" />
-                        </IconButton>
-                      </Tooltip>
+                      <Stack direction="row" spacing={0.8} justifyContent="center" alignItems="center">
+                        <Tooltip title="View Unpaid Bills & Advances">
+                          <IconButton
+                            color="primary"
+                            onClick={() => handleOpenDetails(item)}
+                            sx={{
+                              backgroundColor: mode === 'dark' ? 'rgba(99, 102, 241, 0.15)' : 'rgba(99, 102, 241, 0.08)',
+                              '&:hover': { backgroundColor: mode === 'dark' ? 'rgba(99, 102, 241, 0.3)' : 'rgba(99, 102, 241, 0.2)' }
+                            }}
+                          >
+                            <VisibilityIcon size="small" />
+                          </IconButton>
+                        </Tooltip>
+
+                        <Tooltip title="WhatsApp Payment Reminder भेजें">
+                          <IconButton
+                            onClick={() => handleSendWhatsAppReminder(item)}
+                            sx={{
+                              bgcolor: 'rgba(37, 211, 102, 0.1)',
+                              color: '#25D366',
+                              '&:hover': { bgcolor: '#25D366', color: '#fff' },
+                            }}
+                          >
+                            <WhatsAppIcon size="small" />
+                          </IconButton>
+                        </Tooltip>
+                      </Stack>
                     </TableCell>
                   </TableRow>
                 ))

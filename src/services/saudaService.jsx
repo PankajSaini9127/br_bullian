@@ -109,6 +109,28 @@ async function getPartyPendingKachiSaudas(partyId, saudaType) {
     }
   }
 
+async function getOppositePendingSaudas(partyId, saudaType, saudaCategory) {
+  try {
+    const params = { partyId, saudaType };
+    if (saudaCategory) params.saudaCategory = saudaCategory;
+    const response = await apiInstance.get('/sauda/opposite-pending', { params });
+    return response?.data?.data || [];
+  } catch (error) {
+    console.error('Error fetching opposite pending saudas:', error.response?.data || error.message);
+    throw error;
+  }
+}
+
+async function closeSaudaOrAdjust(id, data) {
+  try {
+    const response = await apiInstance.post(`/sauda/${id}/close-adjust`, data);
+    return response.data;
+  } catch (error) {
+    console.error('Error closing/adjusting sauda:', error.response?.data || error.message);
+    throw error;
+  }
+}
+
 // Show the BR logo loader while requests are in flight
 attachLoaderInterceptors(apiInstance);
 
@@ -119,5 +141,8 @@ export default {
   getSaudaList,
   getPartyPendingSaudas,
   getPartyPendingPakkiSaudas,
-  getPartyPendingKachiSaudas
+  getPartyPendingKachiSaudas,
+  getOppositePendingSaudas,
+  closeSaudaOrAdjust,
 };
+

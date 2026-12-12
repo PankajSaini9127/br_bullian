@@ -48,7 +48,18 @@ async function getDailyStockReport(params = {}) {
   }
 }
 
+async function getPartyWiseReport() {
+  try {
+    const response = await apiInstance.get('/reports/party-wise');
+    return response?.data?.data;
+  } catch (error) {
+    console.error('Error fetching party-wise report:', error.response?.data || error.message);
+    throw error;
+  }
+}
+
 export default {
   getReportSummary,
   getDailyStockReport,
+  getPartyWiseReport,
 };
