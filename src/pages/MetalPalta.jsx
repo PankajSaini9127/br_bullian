@@ -400,7 +400,7 @@ const MetalPalta = () => {
       {/* Stock Cards */}
       <Grid container spacing={2} sx={{ mb: 3 }}>
         {/* Chorsa 999 Card */}
-        <Grid item xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <Card sx={{
             borderRadius: 3,
             background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
@@ -450,7 +450,7 @@ const MetalPalta = () => {
         </Grid>
 
         {/* Bank 9999 Card */}
-        <Grid item xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <Card sx={{
             borderRadius: 3,
             background: 'linear-gradient(135deg, #ec4899 0%, #db2777 100%)',
@@ -520,7 +520,7 @@ const MetalPalta = () => {
             </Box>
 
             <Grid container spacing={2} sx={{ mb: 3 }}>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -531,7 +531,7 @@ const MetalPalta = () => {
                   InputLabelProps={{ shrink: true }}
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -747,7 +747,7 @@ const MetalPalta = () => {
               Palta Calculation
             </Typography>
             <Grid container spacing={{ xs: 1, sm: 2, md: 3 }}>
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <TextField
                   fullWidth
                   label="Palta per Kg"
@@ -758,7 +758,7 @@ const MetalPalta = () => {
                   helperText="Default: 8"
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <TextField
                   fullWidth
                   label="Palta Kitna Bna (g)"
@@ -769,7 +769,7 @@ const MetalPalta = () => {
                   helperText={`(${paltaPerKg} × ${getTotalFine()}) / 1000`}
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <TextField
                   fullWidth
                   label="Chandi Deni Hai (g)"
@@ -780,7 +780,7 @@ const MetalPalta = () => {
                   helperText="Total Fine + Palta Weight"
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <TextField
                   fullWidth
                   label="Chandi Di (g)"
@@ -790,7 +790,7 @@ const MetalPalta = () => {
                   inputProps={{ step: '0.01', min: 0 }}
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <TextField
                   fullWidth
                   label="Chandi Rate (₹/kg)"
@@ -808,7 +808,7 @@ const MetalPalta = () => {
 
             <Box sx={{ mt: 3, p: 2, borderRadius: 2, background: 'rgba(99, 102, 241, 0.04)', border: '1px solid', borderColor: 'divider' }}>
               <Grid container spacing={2}>
-                <Grid item xs={12} sm={6} md={3}>
+                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary', mb: 0.5 }}>Palta Weight</Typography>
                   <Chip
                     label={`${requiredSilver()} g`}
@@ -819,7 +819,7 @@ const MetalPalta = () => {
                     ({paltaPerKg} × {getTotalFine()}g) / 1000
                   </Typography>
                 </Grid>
-                <Grid item xs={12} sm={6} md={3}>
+                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary', mb: 0.5 }}>Silver Difference</Typography>
                   <Chip
                     label={`${diff > 0 ? '+' : ''}${diff} g`}
@@ -830,7 +830,7 @@ const MetalPalta = () => {
                     {diff === 0 ? 'Exact chandi di' : diff > 0 ? 'Jyada chandi di — bhav katna' : 'Kam chandi di — bhav katna'}
                   </Typography>
                 </Grid>
-                <Grid item xs={12} sm={6} md={3}>
+                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary', mb: 0.5 }}>Final Amount</Typography>
                   <Chip
                     label={`${amount > 0 ? '+' : ''}\u20B9${Math.trunc(amount).toLocaleString('en-IN')}`}
@@ -841,7 +841,7 @@ const MetalPalta = () => {
                     {amount === 0 ? 'Kuch nahi lena dena' : amount > 0 ? 'Party se lena hai' : 'Party ko dena hai'}
                   </Typography>
                 </Grid>
-                <Grid item xs={12} sm={12} md={3} sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: { xs: 'flex-start', md: 'flex-end' } }}>
+                <Grid size={{ xs: 12, sm: 12, md: 3 }} sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: { xs: 'flex-start', md: 'flex-end' } }}>
                   <Button
                     variant="contained"
                     startIcon={<SaveIcon />}
@@ -872,11 +872,11 @@ const MetalPalta = () => {
           {selectedPalta && (
             <Box>
               <Grid container spacing={2} sx={{ mb: 3 }}>
-                <Grid item xs={12} sm={6}>
+                <Grid size={{ xs: 12, sm: 6 }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary' }}>Party Name</Typography>
                   <Typography variant="h6" sx={{ fontWeight: 600 }}>{selectedPalta.partyId?.partyName || selectedPalta.partyName || '-'}</Typography>
                 </Grid>
-                <Grid item xs={12} sm={6}>
+                <Grid size={{ xs: 12, sm: 6 }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary' }}>Date</Typography>
                   <Typography variant="h6" sx={{ fontWeight: 600 }}>{selectedPalta.date ? new Date(selectedPalta.date).toLocaleDateString('en-GB') : '-'}</Typography>
                 </Grid>
@@ -918,31 +918,31 @@ const MetalPalta = () => {
               </TableContainer>
 
               <Grid container spacing={2} sx={{ mt: 2 }}>
-                <Grid item xs={12} sm={6} md={3}>
+                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                   <Paper sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>Palta per Kg</Typography>
                     <Typography variant="h6" sx={{ fontWeight: 700 }}>{selectedPalta.paltaPerKg || 0}</Typography>
                   </Paper>
                 </Grid>
-                <Grid item xs={12} sm={6} md={3}>
+                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                   <Paper sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>Palta Weight</Typography>
                     <Typography variant="h6" sx={{ fontWeight: 700 }}>{(selectedPalta.requiredSilver || 0).toFixed(2)} g</Typography>
                   </Paper>
                 </Grid>
-                <Grid item xs={12} sm={6} md={3}>
+                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                   <Paper sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>Chandi Deni Hai</Typography>
                     <Typography variant="h6" sx={{ fontWeight: 700 }}>{(selectedPalta.chandiDeniHai || selectedPalta.requiredSilver || 0).toFixed(2)} g</Typography>
                   </Paper>
                 </Grid>
-                <Grid item xs={12} sm={6} md={3}>
+                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                   <Paper sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>Chandi Di</Typography>
                     <Typography variant="h6" sx={{ fontWeight: 700 }}>{(selectedPalta.givenSilver || 0).toFixed(2)} g</Typography>
                   </Paper>
                 </Grid>
-                <Grid item xs={12} sm={6} md={3}>
+                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                   <Paper sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>Final Amount</Typography>
                     <Typography variant="h6" sx={{ fontWeight: 700, color: (selectedPalta.finalAmount || 0) >= 0 ? '#10b981' : '#ef4444' }}>

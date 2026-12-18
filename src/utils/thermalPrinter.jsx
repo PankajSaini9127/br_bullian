@@ -57,7 +57,7 @@ async function disconnectPrinter(device) {
   }
 }
 
-export async function printPartyLedger(party, entries, summary, pendingSaudas, startDate, endDate, pendingSaudasSummary, goldPendingSaudas) {
+export async function printPartyLedger(party, entries, summary, pendingSaudas, startDate, endDate, pendingSaudasSummary, goldPendingSaudas, goldPendingSaudasSummary, fineSummary) {
   let htmlContent = '';
 
   const formatDate = (d) => d ? new Date(d).toLocaleDateString('en-GB') : '-';
@@ -512,6 +512,146 @@ export async function printPartyLedger(party, entries, summary, pendingSaudas, s
         </tbody>
       </table>
   `;
+
+  // Bina Bhav Kate Chandi Leni / Deni (Uncut Silver Fine)
+  const silverCategories = [
+    { key: 'kachi', label: 'Kachi Fine (कच्ची चांदी)', data: fineSummary?.kachi || {} },
+    { key: 'chorsa-999', label: 'Chorsa 999 (चौरसा चांदी)', data: fineSummary?.chorsa999 || {} },
+    { key: 'bank-9999', label: 'Bank 9999 (बैंक चांदी)', data: fineSummary?.bank9999 || {} },
+  ];
+  const silverUncutEntries = (fineSummary?.uncutEntries || []).filter(
+    (e) => e.metal !== 'gold' && e.category !== 'gold-fine'
+  );
+  const hasSilverUncut =
+    silverCategories.some(
+      (c) =>
+        (Number(c.data?.jamaFine) || 0) > 0 ||
+        (Number(c.data?.leniFine) || 0) > 0 ||
+        Math.abs(Number(c.data?.netFine) || 0) > 0.001
+    ) || silverUncutEntries.length > 0;
+
+  if (hasSilverUncut) {
+    let totalSilverJama = 0;
+    let totalSilverLeni = 0;
+
+    const summaryRowsHtml = silverCategories
+      .map((cat) => {
+        const jama = Number(cat.data?.jamaFine) || 0;
+        const leni = Number(cat.data?.leniFine) || 0;
+        const net = Number(cat.data?.netFine ?? jama - leni) || 0;
+        totalSilverJama += jama;
+        totalSilverLeni += leni;
+        const isDeni = net > 0.001;
+        const isLeni = net < -0.001;
+        const statusText = isDeni ? 'Jama (देनी है)' : isLeni ? 'Leni (लेनी है)' : 'Nill (बराबर)';
+        const statusColor = isDeni ? '#047857' : isLeni ? '#b91c1c' : '#475569';
+        return `
+          <tr>
+            <td>${cat.label}</td>
+            <td class="num">${jama.toFixed(3)}</td>
+            <td class="num">${leni.toFixed(3)}</td>
+            <td class="num bold" style="color: ${statusColor};">${Math.abs(net).toFixed(3)}</td>
+            <td class="bold" style="color: ${statusColor};">${statusText}</td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    const totalSilverNet = totalSilverJama - totalSilverLeni;
+    const isTotalDeni = totalSilverNet > 0.001;
+    const isTotalLeni = totalSilverNet < -0.001;
+    const totalStatusText = isTotalDeni
+      ? 'कुल देनी है (Jama)'
+      : isTotalLeni
+      ? 'कुल लेनी है (Leni)'
+      : 'बराबर (Nill)';
+    const totalColor = isTotalDeni ? '#047857' : isTotalLeni ? '#b91c1c' : '#334155';
+
+    const getUncutCatLabel = (cat) => {
+      if (cat === 'chorsa-999') return 'Chorsa 999';
+      if (cat === 'bank-9999') return 'Bank 9999';
+      if (cat === 'kachi') return 'Kachi';
+      return cat || '-';
+    };
+
+    htmlContent += `
+      <div style="margin-top: 10px;">
+        <div style="font-weight: bold; font-size: 12px; margin-bottom: 4px; border-bottom: 1px solid #000; padding-bottom: 2px;">
+          Bina Bhav Kate Chandi Leni / Deni (बिना भाव कटी चांदी लेनी / देनी)
+        </div>
+        <table class="ledger-table">
+          <thead>
+            <tr style="background: #f1f5f9;">
+              <th>Category</th>
+              <th class="num">Jama / Deni (g)</th>
+              <th class="num">Leni (g)</th>
+              <th class="num">Net Balance (g)</th>
+              <th>Status (लेनी / देनी)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${summaryRowsHtml}
+            <tr class="totals-row" style="background: #f8fafc;">
+              <td>Total Silver (कुल बिना भाव चांदी)</td>
+              <td class="num">${totalSilverJama.toFixed(3)}</td>
+              <td class="num">${totalSilverLeni.toFixed(3)}</td>
+              <td class="num bold" style="color: ${totalColor};">${Math.abs(totalSilverNet).toFixed(3)}</td>
+              <td class="bold" style="color: ${totalColor};">${totalStatusText}</td>
+            </tr>
+          </tbody>
+        </table>
+    `;
+
+    if (silverUncutEntries.length > 0) {
+      const entryRowsHtml = silverUncutEntries
+        .map((item) => {
+          const isJama = item.direction === 'jama';
+          const dirLabel = isJama ? 'Jama (देनी)' : 'Leni (लेनी)';
+          const dirColor = isJama ? '#047857' : '#b91c1c';
+          const cutVal = Number(item.cutFine ?? item.settledFine ?? 0) || 0;
+          return `
+            <tr>
+              <td class="center">${formatDate(item.date)}</td>
+              <td>${item.invoiceNo || '-'}</td>
+              <td>${item.type || '-'}</td>
+              <td>${getUncutCatLabel(item.category)}</td>
+              <td class="num">${(Number(item.totalFine) || 0).toFixed(3)}</td>
+              <td class="num">${cutVal.toFixed(3)}</td>
+              <td class="num bold" style="color: ${dirColor};">${(Number(item.uncutFine) || 0).toFixed(3)}</td>
+              <td class="bold" style="color: ${dirColor};">${dirLabel}</td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      htmlContent += `
+        <div style="margin-top: 6px; font-weight: bold; font-size: 10.5px; color: #334155;">
+          Bina Bhav Entries Breakdown (${silverUncutEntries.length} Pending)
+        </div>
+        <table class="ledger-table">
+          <thead>
+            <tr style="background: #f1f5f9;">
+              <th class="center">Date</th>
+              <th>Ref / Inv No</th>
+              <th>Type</th>
+              <th>Category</th>
+              <th class="num">Total Fine (g)</th>
+              <th class="num">Cut Fine (g)</th>
+              <th class="num">Bina Bhav (g)</th>
+              <th>Leni / Deni</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${entryRowsHtml}
+          </tbody>
+        </table>
+      `;
+    }
+
+    htmlContent += `
+      </div>
+    `;
+  }
 
   // Pending Saudas (Category Wise - Silver & Gold)
   const allPendingSaudas = [

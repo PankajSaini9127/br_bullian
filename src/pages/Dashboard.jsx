@@ -127,14 +127,16 @@ const Dashboard = () => {
         },
       }}
     >
-      <CardContent sx={{ p: { xs: 1.5, sm: 2, md: 2.5 } }}>
+      <CardContent sx={{ p: { xs: 1, sm: 2, md: 2.5 }, '&:last-child': { pb: { xs: 1, sm: 2, md: 2.5 } } }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
           <Typography
             variant="subtitle2"
             sx={{
               color: 'text.secondary',
               fontWeight: 600,
-              fontSize: { xs: '0.75rem', sm: '0.85rem', md: '0.9rem' }
+              fontSize: { xs: '0.68rem', sm: '0.85rem', md: '0.9rem' },
+              lineHeight: 1.25,
+              pr: 0.5
             }}
           >
             {title}
@@ -142,17 +144,19 @@ const Dashboard = () => {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             {action}
             <Box sx={{ display: 'flex', alignItems: 'center', opacity: 0.8 }}>
-              {React.cloneElement(icon, { sx: { color: color, fontSize: { xs: 20, sm: 24 } } })}
+              {React.cloneElement(icon, { sx: { color: color, fontSize: { xs: 16, sm: 24 } } })}
             </Box>
           </Box>
         </Box>
         <Typography
-          variant="h5"
+          variant="subtitle1"
           sx={{
             fontWeight: 700,
             color: 'text.primary',
             mb: 0.5,
-            fontSize: { xs: '1.05rem', sm: '1.25rem', md: '1.45rem' },
+            fontSize: { xs: '0.85rem', sm: '1.15rem', md: '1.4rem' },
+            lineHeight: 1.3,
+            wordBreak: 'break-word',
           }}
         >
           {value}
@@ -163,7 +167,8 @@ const Dashboard = () => {
             sx={{
               color: 'text.secondary',
               fontWeight: 500,
-              fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.80rem' },
+              fontSize: { xs: '0.62rem', sm: '0.75rem', md: '0.80rem' },
+              wordBreak: 'break-word',
               mt: 0.5,
             }}
           >
@@ -197,7 +202,7 @@ const Dashboard = () => {
             </Typography>
           </Box>
 
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.75, sm: 1.5 }, flexWrap: 'nowrap' }}>
             <ToggleButtonGroup
               value={viewTab}
               exclusive
@@ -208,10 +213,10 @@ const Dashboard = () => {
                 borderRadius: 2,
                 p: 0.3,
                 '& .MuiToggleButton-root': {
-                  px: 2,
+                  px: { xs: 1, sm: 2 },
                   py: 0.5,
                   fontWeight: 600,
-                  fontSize: '0.82rem',
+                  fontSize: { xs: '0.72rem', sm: '0.82rem' },
                   textTransform: 'none',
                   border: 'none',
                   color: 'text.secondary',
@@ -236,7 +241,12 @@ const Dashboard = () => {
               onChange={(e) => setSelectedDate(e.target.value)}
               slotProps={{ inputLabel: { shrink: true } }}
               size="small"
-              sx={{ minWidth: 160 }}
+              sx={{
+                minWidth: { xs: 0, sm: 160 },
+                flex: { xs: 1, sm: 'none' },
+                '& .MuiInputBase-input': { fontSize: { xs: '0.8rem !important', sm: '1rem' }, px: { xs: 1, sm: 1.75 } },
+                '& .MuiInputLabel-root': { fontSize: { xs: '0.8rem', sm: '1rem' } },
+              }}
             />
           </Box>
         </Box>
@@ -247,12 +257,12 @@ const Dashboard = () => {
           <Typography variant="body1" sx={{ color: 'text.secondary' }}>Loading dashboard analytics...</Typography>
         </Box>
       ) : (
-        <Grid container spacing={{ xs: 1.5, sm: 2.5 }}>
+        <Grid container spacing={{ xs: 1, sm: 2.5 }}>
           {/* ===================== SILVER SECTION ===================== */}
           {(viewTab === 'all' || viewTab === 'silver') && (
             <>
               {/* Row 1: Today's Transactions */}
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 6, sm: 6, md: 3 }}>
                 <MetricCard
                   title="Kachi Transactions (Today)"
                   value={`Buy: ${(dashboardData.kachi?.purchaseFine || 0).toFixed(1)}g / Sell: ${(dashboardData.kachi?.sellFine || 0).toFixed(1)}g`}
@@ -261,7 +271,7 @@ const Dashboard = () => {
                 />
               </Grid>
 
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 6, sm: 6, md: 3 }}>
                 <MetricCard
                   title="Metal Exchange (Today)"
                   value={`Kachi Recv: ${(dashboardData.exchange?.kachiFine || 0).toFixed(1)}g`}
@@ -271,7 +281,7 @@ const Dashboard = () => {
                 />
               </Grid>
 
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 6, sm: 6, md: 3 }}>
                 <MetricCard
                   title="Chorsa 999 (Today)"
                   value={`Buy: ${(dashboardData.chorsa?.buyWeight || 0).toFixed(1)}g / Sell: ${(dashboardData.chorsa?.sellWeight || 0).toFixed(1)}g`}
@@ -280,7 +290,7 @@ const Dashboard = () => {
                 />
               </Grid>
 
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 6, sm: 6, md: 3 }}>
                 <MetricCard
                   title="Bank 9999 (Today)"
                   value={`Buy: ${(dashboardData.bank?.buyWeight || 0).toFixed(1)}g / Sell: ${(dashboardData.bank?.sellWeight || 0).toFixed(1)}g`}
@@ -290,7 +300,7 @@ const Dashboard = () => {
               </Grid>
 
               {/* Row 2: Stocks & Cash in Hand */}
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 6, sm: 6, md: 3 }}>
                 <MetricCard
                   title="Kachi Stock"
                   value={`${(dashboardData.kachiStock?.todayFine || 0).toFixed(1)}g`}
@@ -321,7 +331,7 @@ const Dashboard = () => {
                 />
               </Grid>
 
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 6, sm: 6, md: 3 }}>
                 <MetricCard
                   title="Cash in Hand"
                   value={`₹${Math.trunc(dashboardData.cashInHand?.today || 0).toLocaleString('en-IN')}`}
@@ -331,7 +341,7 @@ const Dashboard = () => {
                 />
               </Grid>
 
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 6, sm: 6, md: 3 }}>
                 <MetricCard
                   title="Chorsa 999 Stock"
                   value={`${(dashboardData.chorsa?.stockToday || 0).toLocaleString('en-IN')}g`}
@@ -341,7 +351,7 @@ const Dashboard = () => {
                 />
               </Grid>
 
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 6, sm: 6, md: 3 }}>
                 <MetricCard
                   title="Bank 9999 Stock"
                   value={`${(dashboardData.bank?.stockToday || 0).toLocaleString('en-IN')}g`}
@@ -357,7 +367,7 @@ const Dashboard = () => {
           {(viewTab === 'all' || viewTab === 'gold') && (
             <>
               {/* Gold Row: Today's Transactions & Stocks */}
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 6, sm: 6, md: 3 }}>
                 <MetricCard
                   title="Gold Delivery (Today)"
                   value={`Buy: ${(dashboardData.gold?.todayDelivery?.buyFine || 0).toFixed(2)}g / Sell: ${(dashboardData.gold?.todayDelivery?.sellFine || 0).toFixed(2)}g`}
@@ -367,7 +377,7 @@ const Dashboard = () => {
                 />
               </Grid>
 
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 6, sm: 6, md: 3 }}>
                 <MetricCard
                   title="Gold Sauda (Today)"
                   value={`Buy: ${(dashboardData.gold?.todaySauda?.buyWeight || 0).toFixed(2)}g / Sell: ${(dashboardData.gold?.todaySauda?.sellWeight || 0).toFixed(2)}g`}
@@ -377,7 +387,7 @@ const Dashboard = () => {
                 />
               </Grid>
 
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 6, sm: 6, md: 3 }}>
                 <MetricCard
                   title="Fine Gold Stock"
                   value={`${(dashboardData.gold?.stockToday?.fineStock || 0).toFixed(2)}g`}
@@ -387,7 +397,7 @@ const Dashboard = () => {
                 />
               </Grid>
 
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 6, sm: 6, md: 3 }}>
                 <MetricCard
                   title="Total Gold Stock"
                   value={`${(dashboardData.gold?.stockToday?.totalHoldingFine || 0).toFixed(2)}g`}
@@ -400,7 +410,7 @@ const Dashboard = () => {
               {/* Extra cards when in Gold-only view */}
               {viewTab === 'gold' && (
                 <>
-                  <Grid item xs={12} sm={6} md={3}>
+                  <Grid size={{ xs: 6, sm: 6, md: 3 }}>
                     <MetricCard
                       title="Kacha Gold Stock"
                       value={`${(dashboardData.gold?.stockToday?.kachaGrossStock || 0).toFixed(2)}g Gross`}
@@ -410,7 +420,7 @@ const Dashboard = () => {
                     />
                   </Grid>
 
-                  <Grid item xs={12} sm={6} md={3}>
+                  <Grid size={{ xs: 6, sm: 6, md: 3 }}>
                     <MetricCard
                       title="Cash in Hand"
                       value={`₹${Math.trunc(dashboardData.cashInHand?.today || 0).toLocaleString('en-IN')}`}

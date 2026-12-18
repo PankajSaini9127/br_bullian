@@ -106,7 +106,7 @@ const GoldStock = () => {
   return (
     <Container maxWidth="xl" sx={{ mt: 3, mb: 4 }}>
       {/* Header */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 2 }}>
         <Box>
           <Typography
             variant="h4"
@@ -128,7 +128,7 @@ const GoldStock = () => {
             फाइन गोल्ड और कच्चा गोल्ड का लाइव स्टॉक, पल्टाई आवक-जावक एवं विस्तृत मूवमेंट लेजर
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1.5}>
+        <Stack direction="row" spacing={1.5} useFlexGap flexWrap="wrap">
           <Button
             variant="outlined"
             startIcon={<RefreshIcon />}
@@ -157,7 +157,7 @@ const GoldStock = () => {
       {/* Main Stock KPI Highlights */}
       <Grid container spacing={2.5} sx={{ mb: 3 }}>
         {/* Card 1: Fine Gold Live Stock */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card
             sx={{
               p: 2.5,
@@ -185,7 +185,7 @@ const GoldStock = () => {
         </Grid>
 
         {/* Card 2: Kacha Gold Gross Stock */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card
             sx={{
               p: 2.5,
@@ -213,7 +213,7 @@ const GoldStock = () => {
         </Grid>
 
         {/* Card 3: Kacha Gold Fine Equivalent */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card
             sx={{
               p: 2.5,
@@ -239,7 +239,7 @@ const GoldStock = () => {
         </Grid>
 
         {/* Card 4: Total Holding Fine */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card
             sx={{
               p: 2.5,
@@ -268,7 +268,7 @@ const GoldStock = () => {
       {/* Filter Toolbar */}
       <Paper sx={{ p: 2, mb: 3, borderRadius: 2, bgcolor: mc.background.paper, backgroundImage: 'none', border: `1px solid ${mc.border}` }}>
         <Grid container spacing={2} alignItems="center">
-          <Grid item xs={12} sm={3}>
+          <Grid size={{ xs: 12, sm: 3 }}>
             <TextField
               size="small"
               fullWidth
@@ -287,7 +287,7 @@ const GoldStock = () => {
             </TextField>
           </Grid>
 
-          <Grid item xs={6} sm={3}>
+          <Grid size={{ xs: 6, sm: 3 }}>
             <TextField
               size="small"
               fullWidth
@@ -302,7 +302,7 @@ const GoldStock = () => {
             />
           </Grid>
 
-          <Grid item xs={6} sm={3}>
+          <Grid size={{ xs: 6, sm: 3 }}>
             <TextField
               size="small"
               fullWidth
@@ -317,7 +317,7 @@ const GoldStock = () => {
             />
           </Grid>
 
-          <Grid item xs={12} sm={3}>
+          <Grid size={{ xs: 12, sm: 3 }}>
             <Button
               fullWidth
               variant="outlined"

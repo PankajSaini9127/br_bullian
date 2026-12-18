@@ -411,7 +411,7 @@ const Reports = () => {
       >
         <CardContent sx={{ p: 3 }}>
           <Grid container spacing={2.5} alignItems="center">
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid size={{ xs: 12, sm: 6, md: 4 }}>
               <TextField
                 fullWidth
                 label="Select Date *"
@@ -422,7 +422,7 @@ const Reports = () => {
                 size="small"
               />
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid size={{ xs: 12, sm: 6, md: 4 }}>
               <Autocomplete
                 size="small"
                 options={parties}
@@ -432,8 +432,8 @@ const Reports = () => {
                 renderInput={(params) => <TextField {...params} label="Search Party" />}
               />
             </Grid>
-            <Grid item xs={12} md={4}>
-              <Stack direction="row" spacing={2} justifyContent="flex-end">
+            <Grid size={{ xs: 12, md: 4 }}>
+              <Stack direction="row" spacing={2} justifyContent="flex-end" useFlexGap flexWrap="wrap">
                 <Button
                   variant="outlined"
                   startIcon={<ResetIcon />}
@@ -465,7 +465,7 @@ const Reports = () => {
       {/* KPI Cards */}
       <Grid container spacing={3} sx={{ mb: 4 }}>
         {/* Kachi card */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card sx={{ borderRadius: 3, borderLeft: '6px solid #4f46e5', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', position: 'relative' }}>
             <CardContent sx={{ p: 2.5 }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
@@ -494,7 +494,7 @@ const Reports = () => {
         </Grid>
 
         {/* Exchange Badla Card */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card sx={{ borderRadius: 3, borderLeft: '6px solid #10b981', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
             <CardContent sx={{ p: 2.5 }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
@@ -512,7 +512,7 @@ const Reports = () => {
         </Grid>
 
         {/* Chorsa card */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card sx={{ borderRadius: 3, borderLeft: '6px solid #f59e0b', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', position: 'relative' }}>
             <CardContent sx={{ p: 2.5 }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
@@ -541,7 +541,7 @@ const Reports = () => {
         </Grid>
 
         {/* Bank card */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card sx={{ borderRadius: 3, borderLeft: '6px solid #ec4899', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
             <CardContent sx={{ p: 2.5 }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
@@ -588,7 +588,7 @@ const Reports = () => {
                 const bankPct = Math.min(((pt.bankBuyWeight + pt.bankSellWeight) / maxVal) * 100, 100);
 
                 return (
-                  <Grid item xs={12} md={6} key={pt.partyId}>
+                  <Grid size={{ xs: 12, md: 6 }} key={pt.partyId}>
                     <Box
                       sx={{
                         p: 2.5,

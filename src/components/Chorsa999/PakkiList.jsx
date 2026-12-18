@@ -1012,7 +1012,7 @@ const Chorsa999 = () => {
 
             {/* Filters */}
             <Grid container spacing={2} sx={{ mb: 2 }}>
-              <Grid item xs={12} sm={4}>
+              <Grid size={{ xs: 12, sm: 4 }}>
                 <Autocomplete
                   fullWidth
                   sx={{ minWidth: { md: '200px' } }}
@@ -1039,7 +1039,7 @@ const Chorsa999 = () => {
                   )}
                 />
               </Grid>
-              <Grid item xs={6} sm={3}>
+              <Grid size={{ xs: 6, sm: 3 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -1050,7 +1050,7 @@ const Chorsa999 = () => {
                   InputLabelProps={{ shrink: true }}
                 />
               </Grid>
-              <Grid item xs={6} sm={3}>
+              <Grid size={{ xs: 6, sm: 3 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -1064,7 +1064,7 @@ const Chorsa999 = () => {
                   InputLabelProps={{ shrink: true }}
                 />
               </Grid>
-              <Grid item xs={12} sm={2}>
+              <Grid size={{ xs: 12, sm: 2 }}>
                 <Button
                   fullWidth
                   variant="outlined"
@@ -1119,7 +1119,7 @@ const Chorsa999 = () => {
                       : (group.saudaCategory === 'bank-9999' ? '#14b8a6' : '#ec4899');
 
                     return (
-                      <Grid item xs={12} md={6} key={groupKey}>
+                      <Grid size={{ xs: 12, md: 6 }} key={groupKey}>
                         <Paper
                           elevation={2}
                           sx={{
@@ -1425,7 +1425,7 @@ const Chorsa999 = () => {
         </DialogTitle>
         <DialogContent sx={{ pt: 4, pb: 2, px: 4 }}>
           <Grid container spacing={2} sx={{ pt: 2 }}>
-              <Grid item xs={12} sm={6}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <Autocomplete
                   fullWidth
                   options={partySearchQuery ? partySearchResults : parties}
@@ -1474,7 +1474,7 @@ const Chorsa999 = () => {
                 />
               </Grid>
               {formData.partyId && (
-                <Grid item xs={12}>
+                <Grid size={{ xs: 12 }}>
                   <Box sx={{ mt: 1, mb: 1 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
                       <PendingIcon sx={{ color: '#f59e0b', fontSize: 22 }} />
@@ -1509,7 +1509,7 @@ const Chorsa999 = () => {
                           : (group.saudaCategory === 'bank-9999' ? '#14b8a6' : '#ec4899');
 
                         return (
-                          <Grid item xs={12} md={6} key={groupKey}>
+                          <Grid size={{ xs: 12, md: 6 }} key={groupKey}>
                             <Paper
                               elevation={2}
                               sx={{
@@ -1650,7 +1650,7 @@ const Chorsa999 = () => {
                 </Grid>
               )}
 
-              <Grid item xs={12} sm={6}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   fullWidth
                   label="Date *"
@@ -1670,7 +1670,7 @@ const Chorsa999 = () => {
                   }}
                 />
               </Grid>
-              <Grid item xs={12} sm={6}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   fullWidth
                   label="Weight"
@@ -1698,7 +1698,7 @@ const Chorsa999 = () => {
                   }}
                 />
               </Grid>
-              <Grid item xs={12} sm={6}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   fullWidth
                   label="Pcs"

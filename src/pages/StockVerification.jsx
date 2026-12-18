@@ -471,7 +471,7 @@ const StockVerification = () => {
             )}
 
             <Grid container spacing={3}>
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 {/* Cash Balance Section */}
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 1.5, color: 'text.primary' }}>
                   Cash Balance

@@ -34,7 +34,8 @@ import {
   RadioGroup,
   FormControlLabel,
   FormLabel,
-  CircularProgress
+  CircularProgress,
+  Checkbox
 } from '@mui/material';
 import {
   Add as AddIcon,
@@ -85,6 +86,10 @@ const GoldSauda = () => {
   // Add / Edit Modal
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [editingSauda, setEditingSauda] = useState(null);
+  const canCrossCutEdit = !!editingId && !!editingSauda &&
+    ['pending', 'partial'].includes(editingSauda.status) &&
+    ((Number(editingSauda.quantity) || 0) - (Number(editingSauda.delivered) || 0) - (Number(editingSauda.crossQuantity) || 0)) > 0;
   const [formData, setFormData] = useState({
     partyId: '',
     saudaDate: new Date().toISOString().split('T')[0],
@@ -93,8 +98,36 @@ const GoldSauda = () => {
     quantity: '',
     rate: '',
     ratePer: 10,
-    remarks: ''
+    remarks: '',
+    isCrossCut: false,
+    selectedSourceSaudaIds: []
   });
+  const [oppositePendingSaudas, setOppositePendingSaudas] = useState([]);
+  const [loadingOpposite, setLoadingOpposite] = useState(false);
+
+  // Fetch opposite pending saudas for cross cut
+  useEffect(() => {
+    const fetchOpposite = async () => {
+      if (!modalOpen || !formData.isCrossCut || !formData.partyId) {
+        setOppositePendingSaudas([]);
+        return;
+      }
+      setLoadingOpposite(true);
+      try {
+        const res = await goldService.getPartyPendingGoldSaudas(formData.partyId, {
+          saudaType: formData.saudaType === 'purchase' ? 'sales' : 'purchase',
+          goldCategory: formData.goldCategory
+        });
+        setOppositePendingSaudas((res?.data?.saudas || []).filter(s => s._id !== editingId));
+      } catch (err) {
+        console.error('Failed to fetch opposite pending gold saudas:', err);
+        setOppositePendingSaudas([]);
+      } finally {
+        setLoadingOpposite(false);
+      }
+    };
+    fetchOpposite();
+  }, [modalOpen, editingId, formData.isCrossCut, formData.partyId, formData.saudaType, formData.goldCategory]);
 
   // Close / Adjust Sauda Modal
   const [closeModalOpen, setCloseModalOpen] = useState(false);
@@ -149,6 +182,7 @@ const GoldSauda = () => {
 
   const handleOpenAdd = () => {
     setEditingId(null);
+    setEditingSauda(null);
     setFormData({
       partyId: '',
       saudaDate: new Date().toISOString().split('T')[0],
@@ -157,13 +191,16 @@ const GoldSauda = () => {
       quantity: '',
       rate: '',
       ratePer: 10,
-      remarks: ''
+      remarks: '',
+      isCrossCut: false,
+      selectedSourceSaudaIds: []
     });
     setModalOpen(true);
   };
 
   const handleOpenEdit = (sauda) => {
     setEditingId(sauda._id);
+    setEditingSauda(sauda);
     setFormData({
       partyId: sauda.partyId?._id || sauda.partyId,
       saudaDate: sauda.saudaDate ? new Date(sauda.saudaDate).toISOString().split('T')[0] : '',
@@ -172,7 +209,10 @@ const GoldSauda = () => {
       quantity: sauda.quantity,
       rate: sauda.rate,
       ratePer: sauda.ratePer || 10,
-      remarks: sauda.remarks || ''
+      remarks: sauda.remarks || '',
+      isCrossCut: false,
+      selectedSourceSaudaIds: [],
+      crossDelivered: sauda.delivered || 0
     });
     setModalOpen(true);
   };
@@ -187,10 +227,31 @@ const GoldSauda = () => {
     try {
       if (editingId) {
         await goldService.updateGoldSauda(editingId, formData);
-        toast.success('Gold sauda updated successfully');
+        if (formData.isCrossCut) {
+          const cr = await goldService.crossCutGoldSauda(editingId, {
+            selectedSourceSaudaIds: formData.selectedSourceSaudaIds,
+            delivered: formData.crossDelivered
+          });
+          const cc = cr?.data?.crosscut;
+          toast.success(cc
+            ? `Cross cut ho gaya (${cc.quantity}g): ${cc.creditDebitType === 'credit' ? 'Credit' : 'Debit'} ₹${cc.amount.toLocaleString('en-IN')}`
+            : 'Cross cut ho gaya');
+        } else {
+          toast.success('Gold sauda updated successfully');
+        }
       } else {
-        await goldService.addGoldSauda(formData);
-        toast.success('Gold sauda created successfully');
+        const res = await goldService.addGoldSauda({
+          ...formData,
+          selectedSourceSaudaIds: formData.isCrossCut ? formData.selectedSourceSaudaIds : []
+        });
+        if (res?.data?.crossCutSkipped) {
+          toast.warning(res.message);
+        } else if (res?.data?.crosscut) {
+          const cc = res.data.crosscut;
+          toast.success(`Cross cut ho gaya: ${cc.creditDebitType === 'credit' ? 'Credit' : 'Debit'} ₹${cc.amount.toLocaleString('en-IN')}`);
+        } else {
+          toast.success('Gold sauda created successfully');
+        }
       }
       setModalOpen(false);
       fetchSaudas();
@@ -280,7 +341,7 @@ const GoldSauda = () => {
   return (
     <Container maxWidth="xl" sx={{ mt: 3, mb: 4 }}>
       {/* Header */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 2 }}>
         <Box>
           <Typography
             variant="h4"
@@ -320,7 +381,7 @@ const GoldSauda = () => {
 
       {/* Summary Cards */}
       <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid item xs={12} sm={4}>
+        <Grid size={{ xs: 12, sm: 4 }}>
           <Card
             elevation={0}
             sx={{
@@ -347,7 +408,7 @@ const GoldSauda = () => {
           </Card>
         </Grid>
 
-        <Grid item xs={12} sm={4}>
+        <Grid size={{ xs: 12, sm: 4 }}>
           <Card
             elevation={0}
             sx={{
@@ -374,7 +435,7 @@ const GoldSauda = () => {
           </Card>
         </Grid>
 
-        <Grid item xs={12} sm={4}>
+        <Grid size={{ xs: 12, sm: 4 }}>
           <Card
             elevation={0}
             sx={{
@@ -408,7 +469,7 @@ const GoldSauda = () => {
       {/* Filters Bar */}
       <Paper elevation={0} sx={{ p: 2, mb: 3, borderRadius: 3, border: `1px solid ${mc.border}`, bgcolor: mc.background.paper }}>
         <Grid container spacing={1.5} alignItems="center">
-          <Grid item xs={12} sm={3}>
+          <Grid size={{ xs: 12, sm: 3 }}>
             <Autocomplete
               size="small"
               options={parties}
@@ -418,7 +479,7 @@ const GoldSauda = () => {
               renderInput={(params) => <TextField {...params} label="Party फ़िल्टर" />}
             />
           </Grid>
-          <Grid item xs={6} sm={2}>
+          <Grid size={{ xs: 6, sm: 2 }}>
             <FormControl size="small" fullWidth>
               <InputLabel>Type</InputLabel>
               <Select value={filterSaudaType} label="Type" onChange={(e) => setFilterSaudaType(e.target.value)}>
@@ -428,7 +489,7 @@ const GoldSauda = () => {
               </Select>
             </FormControl>
           </Grid>
-          <Grid item xs={6} sm={2}>
+          <Grid size={{ xs: 6, sm: 2 }}>
             <FormControl size="small" fullWidth>
               <InputLabel>Category</InputLabel>
               <Select value={filterGoldCategory} label="Category" onChange={(e) => setFilterGoldCategory(e.target.value)}>
@@ -438,7 +499,7 @@ const GoldSauda = () => {
               </Select>
             </FormControl>
           </Grid>
-          <Grid item xs={6} sm={2}>
+          <Grid size={{ xs: 6, sm: 2 }}>
             <FormControl size="small" fullWidth>
               <InputLabel>Status</InputLabel>
               <Select value={filterStatus} label="Status" onChange={(e) => setFilterStatus(e.target.value)}>
@@ -449,7 +510,7 @@ const GoldSauda = () => {
               </Select>
             </FormControl>
           </Grid>
-          <Grid item xs={6} sm={1.5}>
+          <Grid size={{ xs: 6, sm: 1.5 }}>
             <TextField
               size="small"
               type="date"
@@ -460,7 +521,7 @@ const GoldSauda = () => {
               fullWidth
             />
           </Grid>
-          <Grid item xs={6} sm={1.5}>
+          <Grid size={{ xs: 6, sm: 1.5 }}>
             <TextField
               size="small"
               type="date"
@@ -508,7 +569,8 @@ const GoldSauda = () => {
                 </TableRow>
               ) : (
                 saudas.map((s) => {
-                  const rem = Math.max(0, (Number(s.quantity) || 0) - (Number(s.delivered) || 0));
+                  const rem = Math.max(0, (Number(s.quantity) || 0) - (Number(s.delivered) || 0) - (Number(s.crossQuantity) || 0));
+                  const crossQty = Number(s.crossQuantity) || 0;
                   const isPur = s.saudaType === 'purchase';
                   return (
                     <TableRow key={s._id} hover sx={{ '&:hover': { bgcolor: isDark ? 'rgba(245, 158, 11, 0.08)' : '#fffbeb' } }}>
@@ -551,6 +613,11 @@ const GoldSauda = () => {
                       </TableCell>
                       <TableCell align="right" sx={{ color: isDark ? '#4ade80' : '#16a34a', fontWeight: 600 }}>
                         {(Number(s.delivered) || 0).toFixed(2)}
+                        {crossQty > 0 && (
+                          <Typography component="div" variant="caption" sx={{ color: '#6366f1', fontWeight: 700 }}>
+                            Cross: {crossQty.toFixed(2)}
+                          </Typography>
+                        )}
                       </TableCell>
                       <TableCell align="right" sx={{ color: rem > 0 ? (isDark ? '#f87171' : '#dc2626') : (isDark ? '#4ade80' : '#16a34a'), fontWeight: 700 }}>
                         {rem.toFixed(2)}
@@ -560,7 +627,7 @@ const GoldSauda = () => {
                       </TableCell>
                       <TableCell align="center">
                         <Chip
-                          label={s.status}
+                          label={s.isCrosscut && s.status === 'delivered' && crossQty >= (Number(s.quantity) || 0) ? 'cross cut' : s.status}
                           size="small"
                           color={s.status === 'delivered' ? 'success' : (s.status === 'partial' ? 'warning' : 'default')}
                           sx={{ textTransform: 'capitalize', fontWeight: 600, height: 22 }}
@@ -573,7 +640,7 @@ const GoldSauda = () => {
                               <WhatsAppIcon fontSize="small" />
                             </IconButton>
                           </Tooltip>
-                          {s.status !== 'delivered' && (
+                          {s.status !== 'delivered' && rem > 0 && (
                             <Tooltip title="सौदा क्लोज करें (Full Deliver)">
                               <IconButton size="small" color="success" onClick={() => handleOpenCloseModal(s)}>
                                 <CheckCircleIcon fontSize="small" />
@@ -624,7 +691,7 @@ const GoldSauda = () => {
               />
 
               <Grid container spacing={2}>
-                <Grid item xs={6}>
+                <Grid size={{ xs: 6 }}>
                   <TextField
                     fullWidth
                     type="date"
@@ -635,7 +702,7 @@ const GoldSauda = () => {
                     required
                   />
                 </Grid>
-                <Grid item xs={6}>
+                <Grid size={{ xs: 6 }}>
                   <FormControl fullWidth>
                     <InputLabel>सौदा प्रकार (Type) *</InputLabel>
                     <Select
@@ -651,7 +718,7 @@ const GoldSauda = () => {
               </Grid>
 
               <Grid container spacing={2}>
-                <Grid item xs={6}>
+                <Grid size={{ xs: 6 }}>
                   <FormControl fullWidth>
                     <InputLabel>गोल्ड कैटेगरी *</InputLabel>
                     <Select
@@ -664,7 +731,7 @@ const GoldSauda = () => {
                     </Select>
                   </FormControl>
                 </Grid>
-                <Grid item xs={6}>
+                <Grid size={{ xs: 6 }}>
                   <TextField
                     fullWidth
                     type="number"
@@ -709,6 +776,129 @@ const GoldSauda = () => {
                 </Box>
               )}
 
+              {(!editingId || canCrossCutEdit) && (
+                <Box
+                  sx={{
+                    p: 1.5,
+                    borderRadius: 2,
+                    border: '1px solid',
+                    borderColor: formData.isCrossCut ? '#6366f1' : 'divider',
+                    bgcolor: formData.isCrossCut ? 'rgba(99, 102, 241, 0.04)' : 'transparent'
+                  }}
+                >
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={formData.isCrossCut}
+                        onChange={(e) => setFormData(prev => ({ ...prev, isCrossCut: e.target.checked, selectedSourceSaudaIds: [] }))}
+                        sx={{ color: '#6366f1', '&.Mui-checked': { color: '#6366f1' } }}
+                      />
+                    }
+                    label={
+                      <Box>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                          Cross Cut ({formData.saudaType === 'purchase' ? 'Sales' : 'Purchase'} Saude Se Cross Karein)
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                          Opposite pending saude se settle / cross karein
+                        </Typography>
+                      </Box>
+                    }
+                  />
+                  {formData.isCrossCut && editingId && (() => {
+                    const prevCross = Number(editingSauda?.crossQuantity) || 0;
+                    const crossQty = Math.max(0, (parseFloat(formData.quantity) || 0) - (parseFloat(formData.crossDelivered) || 0) - prevCross);
+                    return (
+                      <Box sx={{ mt: 1.5 }}>
+                        <TextField
+                          fullWidth
+                          size="small"
+                          type="number"
+                          label="Delivered Qty (g) - kam karke baki cross hogi"
+                          value={formData.crossDelivered}
+                          onChange={(e) => setFormData(prev => ({ ...prev, crossDelivered: e.target.value }))}
+                          InputProps={{ endAdornment: <InputAdornment position="end">g</InputAdornment> }}
+                          helperText={`Cross hone wali qty: ${crossQty.toFixed(2)} g (Total ${formData.quantity || 0} - Delivered ${formData.crossDelivered || 0}${prevCross ? ` - Pehle ka cross ${prevCross}` : ''})`}
+                        />
+                      </Box>
+                    );
+                  })()}
+                  {formData.isCrossCut && (
+                    <Box sx={{ mt: 1.5 }}>
+                      {!formData.partyId ? (
+                        <Typography variant="body2" sx={{ color: 'warning.main', fontStyle: 'italic' }}>
+                          Pehle party select karein.
+                        </Typography>
+                      ) : loadingOpposite ? (
+                        <Typography variant="body2" sx={{ color: 'text.secondary' }}>Pending saude load ho rahe hain...</Typography>
+                      ) : oppositePendingSaudas.length === 0 ? (
+                        <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                          Is party ke paas koi pending {formData.saudaType === 'purchase' ? 'Sales' : 'Purchase'} gold sauda nahi hai ({formData.goldCategory}).
+                        </Typography>
+                      ) : (
+                        <Box>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                            <Typography variant="caption" sx={{ fontWeight: 600, color: '#4338ca' }}>
+                              Saude select karein (Optional - nahi karne par oldest se automatic cross hoga):
+                            </Typography>
+                            {formData.selectedSourceSaudaIds.length > 0 && (
+                              <Button size="small" sx={{ textTransform: 'none', py: 0 }} onClick={() => setFormData(prev => ({ ...prev, selectedSourceSaudaIds: [] }))}>
+                                Clear
+                              </Button>
+                            )}
+                          </Box>
+                          <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 200 }}>
+                            <Table size="small" stickyHeader>
+                              <TableHead>
+                                <TableRow>
+                                  <TableCell padding="checkbox" />
+                                  <TableCell sx={{ fontWeight: 700, fontSize: '0.75rem' }}>Sauda No</TableCell>
+                                  <TableCell sx={{ fontWeight: 700, fontSize: '0.75rem' }}>Date</TableCell>
+                                  <TableCell sx={{ fontWeight: 700, fontSize: '0.75rem' }} align="right">Pending (g)</TableCell>
+                                  <TableCell sx={{ fontWeight: 700, fontSize: '0.75rem' }} align="right">Rate / 10g</TableCell>
+                                </TableRow>
+                              </TableHead>
+                              <TableBody>
+                                {oppositePendingSaudas.map((src) => {
+                                  const isSelected = formData.selectedSourceSaudaIds.includes(src._id);
+                                  return (
+                                    <TableRow
+                                      key={src._id}
+                                      hover
+                                      selected={isSelected}
+                                      sx={{ cursor: 'pointer' }}
+                                      onClick={() => setFormData(prev => ({
+                                        ...prev,
+                                        selectedSourceSaudaIds: isSelected
+                                          ? prev.selectedSourceSaudaIds.filter(id => id !== src._id)
+                                          : [...prev.selectedSourceSaudaIds, src._id]
+                                      }))}
+                                    >
+                                      <TableCell padding="checkbox"><Checkbox size="small" checked={isSelected} /></TableCell>
+                                      <TableCell sx={{ fontWeight: 600, fontSize: '0.8rem' }}>{src.saudaNo}</TableCell>
+                                      <TableCell sx={{ fontSize: '0.8rem' }}>{src.saudaDate ? new Date(src.saudaDate).toLocaleDateString('en-GB') : '-'}</TableCell>
+                                      <TableCell align="right" sx={{ fontWeight: 700, color: '#f59e0b', fontSize: '0.8rem' }}>{src.remaining}</TableCell>
+                                      <TableCell align="right" sx={{ fontSize: '0.8rem' }}>₹{Number(src.rate).toLocaleString('en-IN')}</TableCell>
+                                    </TableRow>
+                                  );
+                                })}
+                              </TableBody>
+                            </Table>
+                          </TableContainer>
+                          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
+                            Available: <strong>
+                              {oppositePendingSaudas
+                                .filter(s => formData.selectedSourceSaudaIds.length === 0 || formData.selectedSourceSaudaIds.includes(s._id))
+                                .reduce((sum, s) => sum + s.remaining, 0).toFixed(2)} g
+                            </strong>
+                          </Typography>
+                        </Box>
+                      )}
+                    </Box>
+                  )}
+                </Box>
+              )}
+
               <TextField
                 fullWidth
                 label="रिमार्क / टिप्पणी (वैकल्पिक)"
@@ -748,19 +938,19 @@ const GoldSauda = () => {
             <Stack spacing={2}>
               <Box sx={{ p: 2, bgcolor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc', borderRadius: 2, border: `1px solid ${mc.border}` }}>
                 <Grid container spacing={1}>
-                  <Grid item xs={6}>
+                  <Grid size={{ xs: 6 }}>
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>सौदा नंबर:</Typography>
                     <Typography variant="body2" sx={{ fontWeight: 700, color: goldAccent }}>#{selectedSaudaToClose.saudaNo}</Typography>
                   </Grid>
-                  <Grid item xs={6}>
+                  <Grid size={{ xs: 6 }}>
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>कुल वजन:</Typography>
                     <Typography variant="body2" sx={{ fontWeight: 700 }}>{(Number(selectedSaudaToClose.quantity) || 0).toFixed(2)}g</Typography>
                   </Grid>
-                  <Grid item xs={6}>
+                  <Grid size={{ xs: 6 }}>
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>डिलीवर हुआ:</Typography>
                     <Typography variant="body2" sx={{ fontWeight: 700, color: isDark ? '#4ade80' : '#16a34a' }}>{(Number(selectedSaudaToClose.delivered) || 0).toFixed(2)}g</Typography>
                   </Grid>
-                  <Grid item xs={6}>
+                  <Grid size={{ xs: 6 }}>
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>पेंडिंग:</Typography>
                     <Typography variant="body2" sx={{ fontWeight: 700, color: isDark ? '#f87171' : '#dc2626' }}>
                       {Math.max(0, (Number(selectedSaudaToClose.quantity) || 0) - (Number(selectedSaudaToClose.delivered) || 0)).toFixed(2)}g

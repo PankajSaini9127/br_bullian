@@ -299,7 +299,7 @@ const Outstanding = () => {
         {/* Search & Filter Bar */}
         <Box sx={{ p: 3, borderBottom: '1px solid', borderColor: 'divider' }}>
           <Grid container spacing={2} alignItems="center">
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid size={{ xs: 12, sm: 6, md: 4 }}>
               <TextField
                 fullWidth
                 size="small"
@@ -425,7 +425,7 @@ const Outstanding = () => {
           ) : (
             <Grid container spacing={3}>
               {/* Summary Cards */}
-              <Grid item xs={12} md={6}>
+              <Grid size={{ xs: 12, md: 6 }}>
                 <Card sx={{ borderRadius: 2, background: 'rgba(245, 158, 11, 0.06)', border: '1px solid rgba(245, 158, 11, 0.15)' }}>
                   <CardContent sx={{ py: 2 }}>
                     <Typography variant="subtitle2" color="textSecondary">Total Unpaid Balance</Typography>
@@ -435,7 +435,7 @@ const Outstanding = () => {
                   </CardContent>
                 </Card>
               </Grid>
-              <Grid item xs={12} md={6}>
+              <Grid size={{ xs: 12, md: 6 }}>
                 <Card sx={{ borderRadius: 2, background: 'rgba(16, 185, 129, 0.06)', border: '1px solid rgba(16, 185, 129, 0.15)' }}>
                   <CardContent sx={{ py: 2 }}>
                     <Typography variant="subtitle2" color="textSecondary">Total Advance Balance (Jma)</Typography>
@@ -447,7 +447,7 @@ const Outstanding = () => {
               </Grid>
 
               {/* Pending Bills Table */}
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1.5 }}>Unpaid Invoices</Typography>
                 <TableContainer component={Paper} elevation={1} sx={{ borderRadius: 2 }}>
                   <Table size="small">
@@ -503,7 +503,7 @@ const Outstanding = () => {
               </Grid>
 
               {/* Advance Payments Table */}
-              <Grid item xs={12} sx={{ mt: 1 }}>
+              <Grid size={{ xs: 12 }} sx={{ mt: 1 }}>
                 <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1.5 }}>Available Advances</Typography>
                 <TableContainer component={Paper} elevation={1} sx={{ borderRadius: 2 }}>
                   <Table size="small">
@@ -563,7 +563,8 @@ const Outstanding = () => {
           sx: {
             borderRadius: 3,
             boxShadow: '0 8px 30px rgba(0,0,0,0.15)',
-            width: '400px'
+            width: '400px',
+            maxWidth: '100%'
           }
         }}
       >

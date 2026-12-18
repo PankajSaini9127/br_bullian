@@ -674,7 +674,7 @@ const PakkiFormModal = ({
                     : '#ec4899';
 
                   return (
-                    <Grid item xs={12} key={groupKey}>
+                    <Grid size={{ xs: 12 }} key={groupKey}>
                       <Paper
                         elevation={0}
                         sx={{

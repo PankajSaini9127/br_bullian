@@ -390,7 +390,7 @@ const GoldPalta = () => {
   return (
     <Container maxWidth="xl" sx={{ mt: 3, mb: 4 }}>
       {/* Header */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 2 }}>
         <Box>
           <Typography
             variant="h4"
@@ -436,7 +436,7 @@ const GoldPalta = () => {
 
       {/* KPI Summary Cards */}
       <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid item xs={12} sm={6} md={2.4}>
+        <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
           <Card
             elevation={0}
             sx={{
@@ -460,7 +460,7 @@ const GoldPalta = () => {
           </Card>
         </Grid>
 
-        <Grid item xs={12} sm={6} md={2.4}>
+        <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
           <Card
             elevation={0}
             sx={{
@@ -484,7 +484,7 @@ const GoldPalta = () => {
           </Card>
         </Grid>
 
-        <Grid item xs={12} sm={6} md={2.4}>
+        <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
           <Card
             elevation={0}
             sx={{
@@ -508,7 +508,7 @@ const GoldPalta = () => {
           </Card>
         </Grid>
 
-        <Grid item xs={12} sm={6} md={2.4}>
+        <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
           <Card
             elevation={0}
             sx={{
@@ -532,7 +532,7 @@ const GoldPalta = () => {
           </Card>
         </Grid>
 
-        <Grid item xs={12} sm={6} md={2.4}>
+        <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
           <Card
             elevation={0}
             sx={{
@@ -560,7 +560,7 @@ const GoldPalta = () => {
       {/* Filters Bar */}
       <Paper elevation={0} sx={{ p: 2, mb: 3, borderRadius: 3, border: `1px solid ${mc.border}`, bgcolor: mc.background.paper }}>
         <Grid container spacing={2} alignItems="center">
-          <Grid item xs={12} sm={4}>
+          <Grid size={{ xs: 12, sm: 4 }}>
             <Autocomplete
               size="small"
               options={parties}
@@ -571,7 +571,7 @@ const GoldPalta = () => {
             />
           </Grid>
 
-          <Grid item xs={12} sm={2.5}>
+          <Grid size={{ xs: 12, sm: 2.5 }}>
             <TextField
               size="small"
               fullWidth
@@ -587,7 +587,7 @@ const GoldPalta = () => {
             </TextField>
           </Grid>
 
-          <Grid item xs={6} sm={2.2}>
+          <Grid size={{ xs: 6, sm: 2.2 }}>
             <TextField
               size="small"
               fullWidth
@@ -599,7 +599,7 @@ const GoldPalta = () => {
             />
           </Grid>
 
-          <Grid item xs={6} sm={2.2}>
+          <Grid size={{ xs: 6, sm: 2.2 }}>
             <TextField
               size="small"
               fullWidth
@@ -611,7 +611,7 @@ const GoldPalta = () => {
             />
           </Grid>
 
-          <Grid item xs={12} sm={1.1}>
+          <Grid size={{ xs: 12, sm: 1.1 }}>
             <Button
               fullWidth
               variant="outlined"
@@ -852,7 +852,7 @@ const GoldPalta = () => {
         </DialogTitle>
         <DialogContent sx={{ pt: 3 }}>
           <Grid container spacing={2}>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <Autocomplete
                 options={parties}
                 getOptionLabel={(p) => p.partyName || ''}
@@ -862,7 +862,7 @@ const GoldPalta = () => {
               />
             </Grid>
 
-            <Grid item xs={12} sm={3}>
+            <Grid size={{ xs: 12, sm: 3 }}>
               <TextField
                 fullWidth
                 type="date"
@@ -873,7 +873,7 @@ const GoldPalta = () => {
               />
             </Grid>
 
-            <Grid item xs={12} sm={3}>
+            <Grid size={{ xs: 12, sm: 3 }}>
               <TextField
                 fullWidth
                 type="number"
@@ -886,7 +886,7 @@ const GoldPalta = () => {
             </Grid>
 
             {/* Optional Kacha Items Breakdown */}
-            <Grid item xs={12}>
+            <Grid size={{ xs: 12 }}>
               <Box sx={{ border: `1px solid ${mc.border}`, p: 2, borderRadius: 2, bgcolor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc' }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
                   <Typography variant="subtitle2" sx={{ fontWeight: 700, color: isDark ? '#e2e8f0' : '#334155' }}>
@@ -898,7 +898,7 @@ const GoldPalta = () => {
                 </Box>
                 {formData.kachaItems.map((item, idx) => (
                   <Grid container spacing={1} key={idx} sx={{ mb: 1 }} alignItems="center">
-                    <Grid item xs={1.5}>
+                    <Grid size={{ xs: 6, sm: 1.5 }}>
                       <TextField
                         size="small"
                         fullWidth
@@ -907,7 +907,7 @@ const GoldPalta = () => {
                         InputProps={{ readOnly: true }}
                       />
                     </Grid>
-                    <Grid item xs={3.5}>
+                    <Grid size={{ xs: 6, sm: 3.5 }}>
                       <TextField
                         size="small"
                         fullWidth
@@ -916,7 +916,7 @@ const GoldPalta = () => {
                         onChange={(e) => handleItemChange(idx, 'itemName', e.target.value)}
                       />
                     </Grid>
-                    <Grid item xs={2}>
+                    <Grid size={{ xs: 4, sm: 2 }}>
                       <TextField
                         size="small"
                         fullWidth
@@ -926,7 +926,7 @@ const GoldPalta = () => {
                         onChange={(e) => handleItemChange(idx, 'weight', e.target.value)}
                       />
                     </Grid>
-                    <Grid item xs={2}>
+                    <Grid size={{ xs: 4, sm: 2 }}>
                       <TextField
                         size="small"
                         fullWidth
@@ -936,7 +936,7 @@ const GoldPalta = () => {
                         onChange={(e) => handleItemChange(idx, 'purity', e.target.value)}
                       />
                     </Grid>
-                    <Grid item xs={2}>
+                    <Grid size={{ xs: 4, sm: 2 }}>
                       <TextField
                         size="small"
                         fullWidth
@@ -945,7 +945,7 @@ const GoldPalta = () => {
                         InputProps={{ readOnly: true }}
                       />
                     </Grid>
-                    <Grid item xs={1}>
+                    <Grid size={{ xs: 12, sm: 1 }}>
                       <IconButton size="small" onClick={() => removeItemRow(idx)} color="error" disabled={formData.kachaItems.length === 1}>
                         <DeleteIcon fontSize="small" />
                       </IconButton>
@@ -956,13 +956,13 @@ const GoldPalta = () => {
             </Grid>
 
             {/* Direct Return / Testing Fields (Optional on creation if already returned) */}
-            <Grid item xs={12}>
+            <Grid size={{ xs: 12 }}>
               <Divider sx={{ my: 1 }}>
                 <Chip label="जांच और वापसी विवरण (यदि अभी प्राप्त हो गया हो)" size="small" />
               </Divider>
             </Grid>
 
-            <Grid item xs={12} sm={3}>
+            <Grid size={{ xs: 12, sm: 3 }}>
               <TextField
                 fullWidth
                 type="number"
@@ -974,7 +974,7 @@ const GoldPalta = () => {
               />
             </Grid>
 
-            <Grid item xs={12} sm={3}>
+            <Grid size={{ xs: 12, sm: 3 }}>
               <TextField
                 fullWidth
                 type="number"
@@ -986,7 +986,7 @@ const GoldPalta = () => {
               />
             </Grid>
 
-            <Grid item xs={12} sm={3}>
+            <Grid size={{ xs: 12, sm: 3 }}>
               <TextField
                 fullWidth
                 label="अंतिम शुद्धता (Final Purity)"
@@ -995,7 +995,7 @@ const GoldPalta = () => {
               />
             </Grid>
 
-            <Grid item xs={12} sm={3}>
+            <Grid size={{ xs: 12, sm: 3 }}>
               <TextField
                 fullWidth
                 label="अपेक्षित फाइन (Expected Fine)"
@@ -1004,7 +1004,7 @@ const GoldPalta = () => {
               />
             </Grid>
 
-            <Grid item xs={12} sm={4}>
+            <Grid size={{ xs: 12, sm: 4 }}>
               <TextField
                 fullWidth
                 type="number"
@@ -1016,7 +1016,7 @@ const GoldPalta = () => {
             </Grid>
 
             {formData.receivedFine !== '' && (
-              <Grid item xs={12} sm={8}>
+              <Grid size={{ xs: 12, sm: 8 }}>
                 <Alert
                   severity={
                     liveCreateCalcs.diffType === 'shortage'
@@ -1046,7 +1046,7 @@ const GoldPalta = () => {
               </Grid>
             )}
 
-            <Grid item xs={12}>
+            <Grid size={{ xs: 12 }}>
               <TextField
                 fullWidth
                 multiline
@@ -1100,15 +1100,15 @@ const GoldPalta = () => {
           {activePalta && (
             <Box sx={{ mb: 3, p: 2, bgcolor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc', borderRadius: 2, border: `1px solid ${mc.border}` }}>
               <Grid container spacing={2}>
-                <Grid item xs={4}>
+                <Grid size={{ xs: 4 }}>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>रिफाइनर पार्टी</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 700 }}>{activePalta.partyId?.partyName}</Typography>
                 </Grid>
-                <Grid item xs={4}>
+                <Grid size={{ xs: 4 }}>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>भेजने की दिनांक</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 600 }}>{new Date(activePalta.date).toLocaleDateString('en-IN')}</Typography>
                 </Grid>
-                <Grid item xs={4}>
+                <Grid size={{ xs: 4 }}>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>भेजा गया सकल वजन</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 700, color: goldAccent }}>{round2(activePalta.grossWeight)} g</Typography>
                 </Grid>
@@ -1117,7 +1117,7 @@ const GoldPalta = () => {
           )}
 
           <Grid container spacing={2}>
-            <Grid item xs={12} sm={4}>
+            <Grid size={{ xs: 12, sm: 4 }}>
               <TextField
                 fullWidth
                 type="date"
@@ -1128,7 +1128,7 @@ const GoldPalta = () => {
               />
             </Grid>
 
-            <Grid item xs={12} sm={4}>
+            <Grid size={{ xs: 12, sm: 4 }}>
               <TextField
                 fullWidth
                 type="number"
@@ -1141,7 +1141,7 @@ const GoldPalta = () => {
               />
             </Grid>
 
-            <Grid item xs={12} sm={4}>
+            <Grid size={{ xs: 12, sm: 4 }}>
               <TextField
                 fullWidth
                 type="number"
@@ -1154,7 +1154,7 @@ const GoldPalta = () => {
             </Grid>
 
             {/* Calculated Final Purity & Expected Fine Display */}
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <Paper sx={{ p: 1.5, bgcolor: isDark ? 'rgba(3, 105, 161, 0.15)' : '#f0f9ff', border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.3)' : '#bae6fd'}`, borderRadius: 2 }}>
                 <Typography variant="caption" sx={{ color: isDark ? '#38bdf8' : '#0369a1', fontWeight: 600 }}>
                   अंतिम शुद्धता (Final Purity = जांच + टुकड़े):
@@ -1168,7 +1168,7 @@ const GoldPalta = () => {
               </Paper>
             </Grid>
 
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <Paper sx={{ p: 1.5, bgcolor: isDark ? 'rgba(3, 105, 161, 0.15)' : '#f0f9ff', border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.3)' : '#bae6fd'}`, borderRadius: 2 }}>
                 <Typography variant="caption" sx={{ color: isDark ? '#38bdf8' : '#0369a1', fontWeight: 600 }}>
                   अपेक्षित फाइन सोना (Expected Fine):
@@ -1182,7 +1182,7 @@ const GoldPalta = () => {
               </Paper>
             </Grid>
 
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <TextField
                 fullWidth
                 type="number"
@@ -1196,7 +1196,7 @@ const GoldPalta = () => {
             </Grid>
 
             {/* Live Difference Display */}
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <Paper
                 sx={{
                   p: 1.5,
@@ -1255,7 +1255,7 @@ const GoldPalta = () => {
 
             {/* Settlement Selection */}
             {liveReceiveCalcs.diffType !== 'none' && liveReceiveCalcs.diffType !== 'exact' && (
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <Paper sx={{ p: 2, bgcolor: goldBg, border: `1px solid ${goldBorder}`, borderRadius: 2 }}>
                   <Typography variant="subtitle2" sx={{ fontWeight: 700, color: goldAccent, mb: 1 }}>
                     अंतर का हिसाब / सेटलमेंट चुनें:
@@ -1291,7 +1291,7 @@ const GoldPalta = () => {
                   {(receiveData.settlementType === 'cash' || receiveData.settlementType === 'both') && (
                     <Box sx={{ mt: 2, p: 2, bgcolor: isDark ? 'rgba(20, 20, 32, 0.85)' : '#fff', borderRadius: 2, border: `1px solid ${goldBorder}` }}>
                       <Grid container spacing={2} alignItems="center">
-                        <Grid item xs={12} sm={4}>
+                        <Grid size={{ xs: 12, sm: 4 }}>
                           <TextField
                             fullWidth
                             size="small"
@@ -1303,7 +1303,7 @@ const GoldPalta = () => {
                             InputProps={{ startAdornment: <InputAdornment position="start">₹</InputAdornment> }}
                           />
                         </Grid>
-                        <Grid item xs={12} sm={3}>
+                        <Grid size={{ xs: 12, sm: 3 }}>
                           <TextField
                             size="small"
                             fullWidth
@@ -1317,7 +1317,7 @@ const GoldPalta = () => {
                             <option value={1}>1 ग्राम (Per 1g)</option>
                           </TextField>
                         </Grid>
-                        <Grid item xs={12} sm={5}>
+                        <Grid size={{ xs: 12, sm: 5 }}>
                           <Box sx={{ p: 1, bgcolor: liveReceiveCalcs.diffType === 'shortage' ? (isDark ? 'rgba(239, 68, 68, 0.15)' : '#fef2f2') : (isDark ? 'rgba(16, 185, 129, 0.15)' : '#f0fdf4'), borderRadius: 1.5 }}>
                             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                               {liveReceiveCalcs.diffType === 'shortage'
@@ -1347,7 +1347,7 @@ const GoldPalta = () => {
               </Grid>
             )}
 
-            <Grid item xs={12}>
+            <Grid size={{ xs: 12 }}>
               <TextField
                 fullWidth
                 multiline

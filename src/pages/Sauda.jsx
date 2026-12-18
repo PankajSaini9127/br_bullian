@@ -705,7 +705,7 @@ const Sauda = () => {
       </Box>
 
       <Grid container spacing={2}>
-        <Grid item xs={12}>
+        <Grid size={{ xs: 12 }}>
           <Paper
             elevation={3}
             sx={{
@@ -751,7 +751,7 @@ const Sauda = () => {
           </Paper>
         </Grid>
 
-        <Grid item xs={12}>
+        <Grid size={{ xs: 12 }}>
           <Paper
             elevation={3}
             sx={{
@@ -799,7 +799,7 @@ const Sauda = () => {
 
             {/* Filters */}
             <Grid container spacing={2} sx={{ mb: 2 }}>
-              <Grid item xs={12} sm={3}>
+              <Grid size={{ xs: 12, sm: 3 }}>
                 <Autocomplete
                   fullWidth
                   options={partySearchQuery ? partySearchResults : parties}
@@ -826,7 +826,7 @@ const Sauda = () => {
                   )}
                 />
               </Grid>
-              <Grid item xs={6} sm={2.5}>
+              <Grid size={{ xs: 6, sm: 2.5 }}>
                 <FormControl fullWidth size="small">
                   <InputLabel id="status-filter-label">Filter by Status</InputLabel>
                   <Select
@@ -846,7 +846,7 @@ const Sauda = () => {
                   </Select>
                 </FormControl>
               </Grid>
-              <Grid item xs={6} sm={2.5}>
+              <Grid size={{ xs: 6, sm: 2.5 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -860,7 +860,7 @@ const Sauda = () => {
                   InputLabelProps={{ shrink: true }}
                 />
               </Grid>
-              <Grid item xs={6} sm={2.5}>
+              <Grid size={{ xs: 6, sm: 2.5 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -874,7 +874,7 @@ const Sauda = () => {
                   InputLabelProps={{ shrink: true }}
                 />
               </Grid>
-              <Grid item xs={6} sm={1.5}>
+              <Grid size={{ xs: 6, sm: 1.5 }}>
                 <Button
                   fullWidth
                   variant="outlined"

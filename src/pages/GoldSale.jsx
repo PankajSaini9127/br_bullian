@@ -375,7 +375,7 @@ const GoldSale = () => {
   return (
     <Container maxWidth="xl" sx={{ mt: 3, mb: 4 }}>
       {/* Header */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 2 }}>
         <Box>
           <Typography
             variant="h4"
@@ -428,7 +428,7 @@ const GoldSale = () => {
             </Typography>
 
             <Grid container spacing={2} sx={{ mb: 2 }}>
-              <Grid item xs={12} sm={4}>
+              <Grid size={{ xs: 12, sm: 4 }}>
                 <Autocomplete
                   options={parties}
                   getOptionLabel={(p) => p.partyName || ''}
@@ -437,7 +437,7 @@ const GoldSale = () => {
                   renderInput={(params) => <TextField {...params} label="पार्टी चुनें (Party) *" required size="small" />}
                 />
               </Grid>
-              <Grid item xs={6} sm={3}>
+              <Grid size={{ xs: 6, sm: 3 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -449,7 +449,7 @@ const GoldSale = () => {
                   required
                 />
               </Grid>
-              <Grid item xs={6} sm={5}>
+              <Grid size={{ xs: 6, sm: 5 }}>
                 <RadioGroup
                   row
                   value={goldType}
@@ -507,7 +507,7 @@ const GoldSale = () => {
                   फाइन गोल्ड डिलीवरी (Fine Gold 99.50)
                 </Typography>
                 <Grid container spacing={2}>
-                  <Grid item xs={12} sm={6}>
+                  <Grid size={{ xs: 12, sm: 6 }}>
                     <TextField
                       fullWidth
                       size="small"
@@ -618,21 +618,21 @@ const GoldSale = () => {
             {/* BILL TOTALS SECTION (NO RATE / BHAV ENTRY AS REQUESTED) */}
             <Paper elevation={0} sx={{ p: 2, bgcolor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc', borderRadius: 2, border: `1px solid ${mc.border}`, mb: 2.5 }}>
               <Grid container spacing={2} alignItems="center">
-                <Grid item xs={6} sm={3}>
+                <Grid size={{ xs: 6, sm: 3 }}>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>कुल ग्रॉस वजन (Total Gross):</Typography>
                   <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary' }}>{overallGross.toFixed(2)} g</Typography>
                 </Grid>
-                <Grid item xs={6} sm={3}>
+                <Grid size={{ xs: 6, sm: 3 }}>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>कुल फाइन सोना (Total Fine):</Typography>
                   <Typography variant="h6" sx={{ fontWeight: 800, color: isDark ? '#f87171' : '#dc2626' }}>{overallFine.toFixed(2)} g</Typography>
                 </Grid>
-                <Grid item xs={6} sm={3}>
+                <Grid size={{ xs: 6, sm: 3 }}>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>पेंडिंग सौदा कट (Sauda Cut):</Typography>
                   <Typography variant="h6" sx={{ fontWeight: 800, color: goldAccent }}>
                     {Math.min(overallFine, totalPendingSalesFine).toFixed(2)} g
                   </Typography>
                 </Grid>
-                <Grid item xs={6} sm={3}>
+                <Grid size={{ xs: 6, sm: 3 }}>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>अतिरिक्त फाइन (Excess Fine):</Typography>
                   <Typography
                     variant="h6"
@@ -644,7 +644,7 @@ const GoldSale = () => {
                     {Math.max(0, round2(overallFine - totalPendingSalesFine)).toFixed(2)} g
                   </Typography>
                 </Grid>
-                <Grid item xs={12}>
+                <Grid size={{ xs: 12 }}>
                   <TextField
                     size="small"
                     fullWidth
@@ -684,7 +684,7 @@ const GoldSale = () => {
       {/* FILTER BAR FOR BILLS */}
       <Paper elevation={0} sx={{ p: 2, mb: 3, borderRadius: 3, border: `1px solid ${mc.border}`, bgcolor: mc.background.paper }}>
         <Grid container spacing={2} alignItems="center">
-          <Grid item xs={12} sm={4}>
+          <Grid size={{ xs: 12, sm: 4 }}>
             <Autocomplete
               size="small"
               options={parties}
@@ -694,7 +694,7 @@ const GoldSale = () => {
               renderInput={(params) => <TextField {...params} label="Party से खोजें" />}
             />
           </Grid>
-          <Grid item xs={6} sm={3}>
+          <Grid size={{ xs: 6, sm: 3 }}>
             <TextField
               size="small"
               type="date"
@@ -705,7 +705,7 @@ const GoldSale = () => {
               fullWidth
             />
           </Grid>
-          <Grid item xs={6} sm={3}>
+          <Grid size={{ xs: 6, sm: 3 }}>
             <TextField
               size="small"
               type="date"
@@ -721,7 +721,7 @@ const GoldSale = () => {
 
       {/* SUMMARY STATS CARDS */}
       <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid item xs={12} sm={4}>
+        <Grid size={{ xs: 12, sm: 4 }}>
           <Paper elevation={0} sx={{ p: 2, borderRadius: 3, border: `1px solid ${mc.border}`, bgcolor: mc.background.paper }}>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>कुल बिक्री ग्रॉस (Total Gross)</Typography>
             <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.5, color: 'text.primary' }}>
@@ -729,7 +729,7 @@ const GoldSale = () => {
             </Typography>
           </Paper>
         </Grid>
-        <Grid item xs={12} sm={4}>
+        <Grid size={{ xs: 12, sm: 4 }}>
           <Paper elevation={0} sx={{ p: 2, borderRadius: 3, border: `1px solid ${mc.border}`, bgcolor: mc.background.paper }}>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>कुल फाइन बिक्री (Total Fine)</Typography>
             <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.5, color: isDark ? '#f87171' : '#dc2626' }}>
@@ -737,7 +737,7 @@ const GoldSale = () => {
             </Typography>
           </Paper>
         </Grid>
-        <Grid item xs={12} sm={4}>
+        <Grid size={{ xs: 12, sm: 4 }}>
           <Paper elevation={0} sx={{ p: 2, borderRadius: 3, border: `1px solid ${mc.border}`, bgcolor: mc.background.paper }}>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>कुल बिक्री रकम (Total Amount)</Typography>
             <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.5, color: goldAccent }}>
@@ -908,7 +908,7 @@ const GoldSale = () => {
             </Box>
 
             <Grid container spacing={2}>
-              <Grid item xs={6}>
+              <Grid size={{ xs: 6 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -917,7 +917,7 @@ const GoldSale = () => {
                   disabled
                 />
               </Grid>
-              <Grid item xs={6}>
+              <Grid size={{ xs: 6 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -926,7 +926,7 @@ const GoldSale = () => {
                   disabled
                 />
               </Grid>
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -938,7 +938,7 @@ const GoldSale = () => {
                   }}
                 />
               </Grid>
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <TextField
                   fullWidth
                   autoFocus
@@ -1006,31 +1006,31 @@ const GoldSale = () => {
           {viewInvoice && (
             <Stack spacing={2}>
               <Grid container spacing={2}>
-                <Grid item xs={6} sm={3}>
+                <Grid size={{ xs: 6, sm: 3 }}>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>पार्टी:</Typography>
                   <Typography variant="body2" sx={{ fontWeight: 700 }}>{viewInvoice.partyId?.partyName || '-'}</Typography>
                 </Grid>
-                <Grid item xs={6} sm={3}>
+                <Grid size={{ xs: 6, sm: 3 }}>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>तारीख:</Typography>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
                     {viewInvoice.invoiceDate ? new Date(viewInvoice.invoiceDate).toLocaleDateString('en-GB') : '-'}
                   </Typography>
                 </Grid>
-                <Grid item xs={6} sm={3}>
+                <Grid size={{ xs: 6, sm: 3 }}>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>कुल ग्रॉस:</Typography>
                   <Typography variant="body2" sx={{ fontWeight: 700 }}>{(Number(viewInvoice.totalGrossWeight) || 0).toFixed(2)} g</Typography>
                 </Grid>
-                <Grid item xs={6} sm={3}>
+                <Grid size={{ xs: 6, sm: 3 }}>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>कुल फाइन सोना:</Typography>
                   <Typography variant="body2" sx={{ fontWeight: 800, color: isDark ? '#f87171' : '#dc2626' }}>{(Number(viewInvoice.totalFineWeight) || 0).toFixed(2)} g</Typography>
                 </Grid>
-                <Grid item xs={6} sm={3}>
+                <Grid size={{ xs: 6, sm: 3 }}>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>औसत भाव (Rate / 10g):</Typography>
                   <Typography variant="body2" sx={{ fontWeight: 700, color: goldAccent }}>
                     {viewInvoice.rate ? `₹${Number(viewInvoice.rate).toLocaleString('en-IN')}` : '-'}
                   </Typography>
                 </Grid>
-                <Grid item xs={6} sm={3}>
+                <Grid size={{ xs: 6, sm: 3 }}>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>कुल बिल रकम (Amount):</Typography>
                   <Typography variant="body2" sx={{ fontWeight: 800, color: isDark ? '#f87171' : '#dc2626' }}>
                     {viewInvoice.totalAmount ? `₹${Math.round(Number(viewInvoice.totalAmount)).toLocaleString('en-IN')}` : '-'}

@@ -1292,7 +1292,7 @@ const SalesInvoice = () => {
           <>
             {/* Top row: Party, Date, Sauda Summary, Total Fine - sticky */}
             <Grid container spacing={2} sx={{ mb: 2, position: 'sticky', top: 0, zIndex: 2, bgcolor: 'background.paper', pt: 1 }}>
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <Autocomplete
               fullWidth
               sx={{ minWidth: { md: '200px' } }}
@@ -1334,7 +1334,7 @@ const SalesInvoice = () => {
               )}
             />
           </Grid>
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <TextField
               fullWidth
               label="Invoice Date"
@@ -1351,7 +1351,7 @@ const SalesInvoice = () => {
               }}
             />
           </Grid>
-          <Grid item xs={12} sm={6} md={6}>
+          <Grid size={{ xs: 12, sm: 6, md: 6 }}>
             <Box sx={{ p: 1.5, background: gradients.primary, borderRadius: 2, color: '#fff', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Typography variant="body2" sx={{ opacity: 0.9 }}>Total Fine:</Typography>
               <Typography variant="h6" sx={{ fontWeight: 700 }}>{getTotalFine()} g</Typography>
@@ -1361,7 +1361,7 @@ const SalesInvoice = () => {
 
         {pendingKachiGroups.length > 0 && (
           <Grid container spacing={2} sx={{ mb: 2 }}>
-            <Grid item xs={12}>
+            <Grid size={{ xs: 12 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, mt: 1 }}>
                 <PendingIcon sx={{ color: '#f59e0b', fontSize: 22 }} />
                 <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'text.primary' }}>
@@ -1383,7 +1383,7 @@ const SalesInvoice = () => {
                   const cardColor = isBuy ? '#f59e0b' : '#3b82f6';
 
                   return (
-                    <Grid item xs={12} md={6} key={groupKey}>
+                    <Grid size={{ xs: 12, md: 6 }} key={groupKey}>
                       <Paper
                         elevation={2}
                         sx={{
@@ -1600,7 +1600,7 @@ const SalesInvoice = () => {
 
         {selectedPartyId && !loadingKachiPending && pendingKachiGroups.length === 0 && (
           <Grid container spacing={2} sx={{ mb: 2 }}>
-            <Grid item xs={12}>
+            <Grid size={{ xs: 12 }}>
               <Alert severity="info" sx={{ mt: 1, mb: 1, borderRadius: 2 }}>
                 Is party ke koi pending kachi saudas nahi hain!
               </Alert>
@@ -1611,7 +1611,7 @@ const SalesInvoice = () => {
         {/* Filters row */}
         <Box sx={{ mb: 1 }}>
           <Grid container spacing={2}>
-            <Grid item md={4}>
+            <Grid size={{ md: 4 }}>
               <TextField
                 placeholder="search pagga"
                 variant="outlined"
@@ -1621,7 +1621,7 @@ const SalesInvoice = () => {
                 sx={{ minWidth: 200 }}
               />
             </Grid>
-            <Grid item xs={12} md={4}>
+            <Grid size={{ xs: 12, md: 4 }}>
               <Autocomplete
                 loading={false}
                 fullWidth
@@ -1647,7 +1647,7 @@ const SalesInvoice = () => {
                 )}
               />
             </Grid>
-            <Grid item md={4}>
+            <Grid size={{ md: 4 }}>
               <TextField
                 type="date"
                 label="Filter by Date"
@@ -1764,7 +1764,7 @@ const SalesInvoice = () => {
         ) : showReturnForm ? (
           <>
             <Grid container spacing={2} sx={{ mb: 2, position: 'sticky', top: 0, zIndex: 2, bgcolor: 'background.paper', pt: 1 }}>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                 <Autocomplete
                   fullWidth
                   sx={{ minWidth: { md: '200px' } }}
@@ -1809,7 +1809,7 @@ const SalesInvoice = () => {
                   )}
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                 <TextField
                   fullWidth
                   label="Invoice Date"
@@ -1826,7 +1826,7 @@ const SalesInvoice = () => {
                   }}
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                 <Box sx={{ p: 1.5, background: gradients.warning, borderRadius: 2, color: '#fff', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Typography variant="body2" sx={{ opacity: 0.9 }}>Total Fine:</Typography>
                   <Typography variant="h6" sx={{ fontWeight: 700 }}>{getReturnTotalFine()} g</Typography>
@@ -1836,7 +1836,7 @@ const SalesInvoice = () => {
 
             <Box sx={{ mb: 1 }}>
               <Grid container spacing={2} alignItems="center">
-                <Grid item>
+                <Grid>
                   <TextField
                     placeholder="search pagga"
                     variant="outlined"
@@ -1846,7 +1846,7 @@ const SalesInvoice = () => {
                     sx={{ minWidth: 200 }}
                   />
                 </Grid>
-                <Grid item>
+                <Grid>
                   <FormControlLabel
                     control={
                       <Checkbox
@@ -1971,7 +1971,7 @@ const SalesInvoice = () => {
           <>
             {/* Filters */}
             <Grid container spacing={2} sx={{ mb: 2 }}>
-              <Grid item xs={12} sm={4}>
+              <Grid size={{ xs: 12, sm: 4 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -1988,7 +1988,7 @@ const SalesInvoice = () => {
                   }}
                 />
               </Grid>
-              <Grid item xs={12} sm={4}>
+              <Grid size={{ xs: 12, sm: 4 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -2005,7 +2005,7 @@ const SalesInvoice = () => {
                   }}
                 />
               </Grid>
-              <Grid item xs={12} sm={4}>
+              <Grid size={{ xs: 12, sm: 4 }}>
                 <Autocomplete
                   loading={false}
                   fullWidth
@@ -2037,7 +2037,7 @@ const SalesInvoice = () => {
                   )}
                 />
               </Grid>
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <Button
                   variant="outlined"
                   onClick={() => {
@@ -2222,21 +2222,21 @@ const SalesInvoice = () => {
             {selectedInvoice && (
               <Box>
                 <Grid container spacing={2} sx={{ mb: 3 }}>
-                  <Grid item xs={12} sm={6}>
+                  <Grid size={{ xs: 12, sm: 6 }}>
                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>Invoice No</Typography>
                     <Typography variant="h6" sx={{ fontWeight: 600 }}>{selectedInvoice.salesInvoiceNo || 'SINV-' + String(selectedInvoice.id).padStart(4, '0')}</Typography>
                   </Grid>
-                  <Grid item xs={12} sm={6}>
+                  <Grid size={{ xs: 12, sm: 6 }}>
                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>Party Name</Typography>
                     <Typography variant="h6" sx={{ fontWeight: 600 }}>{selectedInvoice.partyId?.partyName || selectedInvoice.partyName || '-'}</Typography>
                   </Grid>
-                  <Grid item xs={12} sm={6}>
+                  <Grid size={{ xs: 12, sm: 6 }}>
                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>Date</Typography>
                     <Typography variant="h6" sx={{ fontWeight: 600 }}>
                       {selectedInvoice.invoiceDate ? new Date(selectedInvoice.invoiceDate).toLocaleDateString('en-GB') : '-'}
                     </Typography>
                   </Grid>
-                  <Grid item xs={12} sm={6}>
+                  <Grid size={{ xs: 12, sm: 6 }}>
                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>Total Items</Typography>
                     <Typography variant="h6" sx={{ fontWeight: 600 }}>{selectedInvoice.paggaIds?.length || 0}</Typography>
                   </Grid>
@@ -2278,13 +2278,13 @@ const SalesInvoice = () => {
 
                 <Box sx={{ mt: 3, p: 2, background: 'rgba(99, 102, 241, 0.04)', borderRadius: 1 }}>
                   <Grid container spacing={2}>
-                    <Grid item xs={6}>
+                    <Grid size={{ xs: 6 }}>
                       <Typography variant="body2" sx={{ color: 'text.secondary' }}>Total Gross Weight</Typography>
                       <Typography variant="h6" sx={{ fontWeight: 700, color: '#6366f1' }}>
                         {selectedInvoice.paggaIds?.reduce((total, item) => total + (parseFloat(item.weight) || 0), 0).toFixed(2)} g
                       </Typography>
                     </Grid>
-                    <Grid item xs={6}>
+                    <Grid size={{ xs: 6 }}>
                       <Typography variant="body2" sx={{ color: 'text.secondary' }}>Total Fine</Typography>
                       <Typography variant="h6" sx={{ fontWeight: 700, color: '#ec4899' }}>
                         {selectedInvoice.paggaIds?.reduce((total, item) => {
@@ -2571,25 +2571,25 @@ const SalesInvoice = () => {
                   }}
                 >
                   <Grid container spacing={1.5}>
-                    <Grid item xs={6}>
+                    <Grid size={{ xs: 6 }}>
                       <Typography variant="caption" color="text.secondary">Pagga No</Typography>
                       <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#ef4444' }}>
                         #{paggaToDelete.paggaNo}
                       </Typography>
                     </Grid>
-                    <Grid item xs={6}>
+                    <Grid size={{ xs: 6 }}>
                       <Typography variant="caption" color="text.secondary">Gross Weight</Typography>
                       <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                         {paggaToDelete.weight} g
                       </Typography>
                     </Grid>
-                    <Grid item xs={6}>
+                    <Grid size={{ xs: 6 }}>
                       <Typography variant="caption" color="text.secondary">Touch</Typography>
                       <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                         {paggaToDelete.touch} %
                       </Typography>
                     </Grid>
-                    <Grid item xs={6}>
+                    <Grid size={{ xs: 6 }}>
                       <Typography variant="caption" color="text.secondary">Fine</Typography>
                       <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#ec4899' }}>
                         {roundOffFineFormatted((parseFloat(paggaToDelete.weight) || 0) * (parseFloat(paggaToDelete.touch) || 0) / 100)} g
@@ -2649,22 +2649,22 @@ const SalesInvoice = () => {
                 Original Invoice Information
               </Typography>
               <Grid container spacing={2}>
-                <Grid item xs={12} sm={6}>
+                <Grid size={{ xs: 12, sm: 6 }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                     Invoice No: <strong>{returnInvoice?.salesInvoiceNo || 'SINV-' + String(returnInvoice?._id).padStart(4, '0')}</strong>
                   </Typography>
                 </Grid>
-                <Grid item xs={12} sm={6}>
+                <Grid size={{ xs: 12, sm: 6 }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                     Date: <strong>{returnInvoice?.invoiceDate ? new Date(returnInvoice.invoiceDate).toLocaleDateString('en-GB') : 'N/A'}</strong>
                   </Typography>
                 </Grid>
-                <Grid item xs={12} sm={6}>
+                <Grid size={{ xs: 12, sm: 6 }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                     Party: <strong>{returnInvoice?.partyId?.partyName || returnInvoice?.partyName || '-'}</strong>
                   </Typography>
                 </Grid>
-                <Grid item xs={12} sm={6}>
+                <Grid size={{ xs: 12, sm: 6 }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                     Total Items: <strong>{returnInvoice?.paggaIds?.length || 0}</strong>
                   </Typography>

@@ -49,6 +49,11 @@ export const getPartyPendingGoldSaudas = async (partyId, params = {}) => {
   return res.data;
 };
 
+export const crossCutGoldSauda = async (id, data) => {
+  const res = await apiInstance.post(`/sauda/${id}/crosscut`, data);
+  return res.data;
+};
+
 export const closeOrAdjustGoldSauda = async (id, data) => {
   const res = await apiInstance.post(`/sauda/${id}/close-adjust`, data);
   return res.data;
@@ -126,6 +131,7 @@ export default {
   deleteGoldSauda,
   getPartyPendingGoldSaudas,
   closeOrAdjustGoldSauda,
+  crossCutGoldSauda,
   addGoldInvoice,
   getGoldInvoices,
   getGoldInvoiceById,

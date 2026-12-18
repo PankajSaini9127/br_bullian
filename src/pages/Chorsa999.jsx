@@ -1077,7 +1077,7 @@ const Chorsa999 = () => {
 
           return (
             <Grid container spacing={3} sx={{ mt: 1 }}>
-              <Grid item xs={12} sm={4}>
+              <Grid size={{ xs: 12, sm: 4 }}>
                 <StatCard 
                   title="Total Buy"
                   value={`+${Number(buyW).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}g`}
@@ -1086,7 +1086,7 @@ const Chorsa999 = () => {
                   color="#10b981"
                 />
               </Grid>
-              <Grid item xs={12} sm={4}>
+              <Grid size={{ xs: 12, sm: 4 }}>
                 <StatCard 
                   title={isBank ? "Total Sell" : "Total Sell + Badla"}
                   value={`-${Number(sellW).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}g`}
@@ -1095,7 +1095,7 @@ const Chorsa999 = () => {
                   color="#ef4444"
                 />
               </Grid>
-              <Grid item xs={12} sm={4}>
+              <Grid size={{ xs: 12, sm: 4 }}>
                 <StatCard 
                   title={`Current ${pageTitle}`}
                   value={`${Number(netStock).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}g`}
@@ -1191,7 +1191,7 @@ const Chorsa999 = () => {
 
             {/* Filters */}
             <Grid container spacing={2} sx={{ mb: 2 }}>
-              <Grid item xs={12} sm={4}>
+              <Grid size={{ xs: 12, sm: 4 }}>
                 <Autocomplete
                   fullWidth
                   sx={{ minWidth: { md: '200px' } }}
@@ -1218,7 +1218,7 @@ const Chorsa999 = () => {
                   )}
                 />
               </Grid>
-              <Grid item xs={6} sm={3}>
+              <Grid size={{ xs: 6, sm: 3 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -1229,7 +1229,7 @@ const Chorsa999 = () => {
                   InputLabelProps={{ shrink: true }}
                 />
               </Grid>
-              <Grid item xs={6} sm={3}>
+              <Grid size={{ xs: 6, sm: 3 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -1243,7 +1243,7 @@ const Chorsa999 = () => {
                   InputLabelProps={{ shrink: true }}
                 />
               </Grid>
-              <Grid item xs={12} sm={2}>
+              <Grid size={{ xs: 12, sm: 2 }}>
                 <Button
                   fullWidth
                   variant="outlined"
@@ -1298,7 +1298,7 @@ const Chorsa999 = () => {
                       : (group.saudaCategory === 'bank-9999' ? '#14b8a6' : '#ec4899');
 
                     return (
-                      <Grid item xs={12} md={6} key={groupKey}>
+                      <Grid size={{ xs: 12, md: 6 }} key={groupKey}>
                         <Paper
                           elevation={2}
                           sx={{

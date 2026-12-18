@@ -212,7 +212,7 @@ const PartyList = () => {
         >
           Party List
         </Typography>
-        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2, mb: 3 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: { xs: 1, sm: 2 }, mb: 3 }}>
           <TextField
             placeholder="Search parties..."
             variant="outlined"
@@ -224,7 +224,8 @@ const PartyList = () => {
             }}
             sx={{
               flexGrow: 1,
-              maxWidth: 400,
+              minWidth: 0,
+              maxWidth: { xs: '100%', sm: 400 },
               '& .MuiOutlinedInput-root': {
                 '&:hover fieldset': {
                   borderColor: '#818cf8',
@@ -241,6 +242,10 @@ const PartyList = () => {
             startIcon={<AddIcon />}
             onClick={handleAddParty}
             sx={{
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              px: { xs: 1.25, sm: 2 },
               background: gradients.primary,
               boxShadow: '0 4px 12px rgba(99, 102, 241, 0.4)',
               '&:hover': {
@@ -262,7 +267,67 @@ const PartyList = () => {
           border: '1px solid', borderColor: 'divider',
         }}
       >
-        <TableContainer>
+        {/* Mobile: card list */}
+        <Box sx={{ display: { xs: 'flex', sm: 'none' }, flexDirection: 'column', gap: 1, p: 1 }}>
+          {parties.length === 0 && (
+            <Typography variant="body2" sx={{ textAlign: 'center', color: 'text.secondary', py: 3 }}>
+              No parties found
+            </Typography>
+          )}
+          {parties.map((party, index) => {
+            const isDena = party.openingBalanceType === 'dena' || Number(party.openingBalance) < 0;
+            const hasBal = party.openingBalance && Number(party.openingBalance) !== 0;
+            return (
+              <Box
+                key={party._id || party.id}
+                sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 1.5 }}
+              >
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography sx={{ fontWeight: 700, fontSize: '0.95rem', wordBreak: 'break-word' }}>
+                      {index + 1}. {party.partyName}
+                    </Typography>
+                  </Box>
+                  <Box sx={{ display: 'flex', flexShrink: 0 }}>
+                    <IconButton size="small" onClick={() => handleEditParty(party)} sx={{ color: '#6366f1' }}>
+                      <EditIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton size="small" onClick={() => handleDeleteParty(party)} sx={{ color: '#ec4899' }}>
+                      <DeleteIcon fontSize="small" />
+                    </IconButton>
+                  </Box>
+                </Box>
+                <Box sx={{ mt: 1, display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 1.5, rowGap: 0.3, fontSize: '0.8rem' }}>
+                  <Typography variant="caption" color="text.secondary">Contact</Typography>
+                  <Typography variant="caption" sx={{ wordBreak: 'break-all' }}>{party.contactNo || '-'}</Typography>
+                  <Typography variant="caption" color="text.secondary">Email</Typography>
+                  <Typography variant="caption" sx={{ wordBreak: 'break-all' }}>{party.email || '-'}</Typography>
+                  <Typography variant="caption" color="text.secondary">Opening</Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                    <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                      ₹{hasBal ? Math.abs(Number(party.openingBalance)).toLocaleString('en-IN') : '0'}
+                    </Typography>
+                    {hasBal && (
+                      <Chip
+                        label={isDena ? 'Dena' : 'Lena'}
+                        size="small"
+                        sx={{
+                          height: 18,
+                          fontSize: '0.65rem',
+                          fontWeight: 700,
+                          bgcolor: isDena ? 'rgba(236, 72, 153, 0.15)' : 'rgba(16, 185, 129, 0.15)',
+                          color: isDena ? '#be185d' : '#047857',
+                        }}
+                      />
+                    )}
+                  </Box>
+                </Box>
+              </Box>
+            );
+          })}
+        </Box>
+
+        <TableContainer sx={{ display: { xs: 'none', sm: 'block' } }}>
           <Table>
             <TableHead>
               <TableRow sx={{ background: gradients.primary }}>
@@ -270,7 +335,6 @@ const PartyList = () => {
                 <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Party Name</TableCell>
                 <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Contact No</TableCell>
                 <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Email</TableCell>
-                <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Type</TableCell>
                 <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Opening Balance</TableCell>
                 <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Actions</TableCell>
               </TableRow>
@@ -284,17 +348,6 @@ const PartyList = () => {
                   <TableCell sx={{ fontWeight: 500 }}>{party.partyName}</TableCell>
                   <TableCell>{party.contactNo}</TableCell>
                   <TableCell>{party.email}</TableCell>
-                  <TableCell>
-                    <Chip
-                      label={party.type}
-                      size="small"
-                      sx={{
-                        bgcolor: party.type === 'Customer' ? 'rgba(219, 234, 254, 0.15)' : 'rgba(252, 231, 243, 0.15)',
-                        color: party.type === 'Customer' ? '#1e40af' : '#be185d',
-                        fontWeight: 600,
-                      }}
-                    />
-                  </TableCell>
                   <TableCell sx={{ fontWeight: 500 }}>
                     {party.openingBalance && Number(party.openingBalance) !== 0 ? (
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

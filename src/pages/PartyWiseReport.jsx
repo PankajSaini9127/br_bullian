@@ -465,7 +465,7 @@ const PartyWiseReport = () => {
           </Typography>
         </Box>
 
-        <Stack direction="row" spacing={1.5}>
+        <Stack direction="row" spacing={1.5} useFlexGap flexWrap="wrap">
           <Button
             variant="outlined"
             startIcon={<RefreshIcon />}
@@ -496,7 +496,7 @@ const PartyWiseReport = () => {
       {/* Summary KPI Cards */}
       <Grid container spacing={2} sx={{ mb: 3 }}>
         {/* Card 1: Total Lena */}
-        <Grid item xs={12} sm={6} md={2}>
+        <Grid size={{ xs: 12, sm: 6, md: 2 }}>
           <Card
             elevation={2}
             sx={{
@@ -519,7 +519,7 @@ const PartyWiseReport = () => {
         </Grid>
 
         {/* Card 2: Total Dena */}
-        <Grid item xs={12} sm={6} md={2}>
+        <Grid size={{ xs: 12, sm: 6, md: 2 }}>
           <Card
             elevation={2}
             sx={{
@@ -542,7 +542,7 @@ const PartyWiseReport = () => {
         </Grid>
 
         {/* Card 3: Net Cash Balance */}
-        <Grid item xs={12} sm={6} md={2}>
+        <Grid size={{ xs: 12, sm: 6, md: 2 }}>
           <Card
             elevation={2}
             sx={{
@@ -581,7 +581,7 @@ const PartyWiseReport = () => {
         </Grid>
 
         {/* Card 4: Kachi Fine */}
-        <Grid item xs={12} sm={6} md={2}>
+        <Grid size={{ xs: 12, sm: 6, md: 2 }}>
           <Card
             elevation={2}
             sx={{
@@ -604,7 +604,7 @@ const PartyWiseReport = () => {
         </Grid>
 
         {/* Card 5: Chorsa 999 Fine */}
-        <Grid item xs={12} sm={6} md={2}>
+        <Grid size={{ xs: 12, sm: 6, md: 2 }}>
           <Card
             elevation={2}
             sx={{
@@ -627,7 +627,7 @@ const PartyWiseReport = () => {
         </Grid>
 
         {/* Card 6: Pending Delivery */}
-        <Grid item xs={12} sm={6} md={2}>
+        <Grid size={{ xs: 12, sm: 6, md: 2 }}>
           <Card
             elevation={2}
             sx={{
@@ -667,7 +667,7 @@ const PartyWiseReport = () => {
       <Paper elevation={1} sx={{ p: 2, mb: 2, borderRadius: 2 }}>
         <Grid container spacing={2} alignItems="center">
           {/* Search Party */}
-          <Grid item xs={12} md={4}>
+          <Grid size={{ xs: 12, md: 4 }}>
             <TextField
               fullWidth
               size="small"
@@ -685,7 +685,7 @@ const PartyWiseReport = () => {
           </Grid>
 
           {/* Quick Filter Tabs */}
-          <Grid item xs={12} md={8}>
+          <Grid size={{ xs: 12, md: 8 }}>
             <Tabs
               value={filterTab}
               onChange={(e, val) => setFilterTab(val)}

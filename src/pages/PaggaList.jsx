@@ -188,7 +188,7 @@ const PaggaList = () => {
 
       {/* KPI Cards for Kachi Stock */}
       <Grid container spacing={2} sx={{ mb: 2.5 }}>
-        <Grid item xs={12} sm={4}>
+        <Grid size={{ xs: 12, sm: 4 }}>
           <Card
             sx={{
               borderRadius: 2.5,
@@ -208,7 +208,7 @@ const PaggaList = () => {
           </Card>
         </Grid>
 
-        <Grid item xs={12} sm={4}>
+        <Grid size={{ xs: 12, sm: 4 }}>
           <Card
             sx={{
               borderRadius: 2.5,
@@ -228,7 +228,7 @@ const PaggaList = () => {
           </Card>
         </Grid>
 
-        <Grid item xs={12} sm={4}>
+        <Grid size={{ xs: 12, sm: 4 }}>
           <Card
             sx={{
               borderRadius: 2.5,
@@ -286,7 +286,7 @@ const PaggaList = () => {
         {/* Search Section */}
         <Box sx={{ mb: 2.5 }}>
           <Grid container spacing={2} alignItems="center">
-            <Grid item xs={12} sm={9}>
+            <Grid size={{ xs: 12, sm: 9 }}>
               <TextField
                 fullWidth
                 label="Search (Pagga No, Party, Touch, Weight, Fine)"
@@ -297,7 +297,7 @@ const PaggaList = () => {
                 placeholder="Enter search term..."
               />
             </Grid>
-            <Grid item xs={12} sm={3}>
+            <Grid size={{ xs: 12, sm: 3 }}>
               <Button
                 fullWidth
                 variant="contained"

@@ -292,7 +292,7 @@ const InvoiceItemDetails = ({ onSave }) => {
         }}
       >
         <Grid container spacing={2}>
-          <Grid item xs={12} sm={6}>
+          <Grid size={{ xs: 12, sm: 6 }}>
             <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
               Total Net Weight
             </Typography>
@@ -306,7 +306,7 @@ const InvoiceItemDetails = ({ onSave }) => {
               {getTotalWeight()} g
             </Typography>
           </Grid>
-          <Grid item xs={12} sm={6}>
+          <Grid size={{ xs: 12, sm: 6 }}>
             <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
               Total Fine
             </Typography>
