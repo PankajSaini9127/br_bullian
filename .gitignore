@@ -9,6 +9,9 @@
 /coverage
 
 # production
+/build
+/dist
+/scratch
 
 # misc
 .DS_Store

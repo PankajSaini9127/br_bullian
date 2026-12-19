@@ -537,10 +537,11 @@ const NavBar = ({ children }) => {
         component="main"
         sx={{
           flexGrow: 1,
-          p: { xs: 1, sm: 2, md: 3 },
+          minWidth: 0,
+          p: { xs: 0.75, sm: 1.5, md: 3 },
           width: { xs: '100%', md: `calc(100% - ${drawerWidth}px)` },
-          mt: { xs: 7, md: 8 },
-          overflow: 'hidden',
+          mt: { xs: 7, sm: 8 },
+          overflowX: 'hidden',
         }}
       >
         {children}

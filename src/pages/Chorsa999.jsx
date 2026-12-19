@@ -64,6 +64,7 @@ import { gradients } from '../theme';
 import PakkiFormModal from '../components/Chorsa999/PakkiFormModal';
 import PakkiDeleteModal from '../components/Chorsa999/PakkiDeleteModal';
 import PakkiBhavcutModal from '../components/Chorsa999/PakkiBhavcutModal';
+import SaveConfirmDialog from '../components/SaveConfirmDialog';
 
 const Chorsa999 = () => {
   const theme = useTheme();
@@ -74,6 +75,8 @@ const Chorsa999 = () => {
   const [partySearchResults, setPartySearchResults] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingChorsa, setEditingChorsa] = useState(null);
+  const [confirmSavePayload, setConfirmSavePayload] = useState(null);
+  const [savingChorsa, setSavingChorsa] = useState(false);
   const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
   const [chorsaToDelete, setChorsaToDelete] = useState(null);
   const [tabValue, setTabValue] = useState('buy');
@@ -82,10 +85,17 @@ const Chorsa999 = () => {
     bankStock: 0, bankBuyWeight: 0, bankSellWeight: 0, bankInitialStock: 0,
     latestVerificationDate: null
   });
+  const getTodayDate = () => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
   const [loadingStock, setLoadingStock] = useState(false);
   const [searchPartyId, setSearchPartyId] = useState('');
-  const [filterStartDate, setFilterStartDate] = useState('');
-  const [filterEndDate, setFilterEndDate] = useState('');
+  const [filterStartDate, setFilterStartDate] = useState(() => getTodayDate());
+  const [filterEndDate, setFilterEndDate] = useState(() => getTodayDate());
   const [page, setPage] = useState(1);
   const limit = 10;
   const [totalPages, setTotalPages] = useState(1);
@@ -479,22 +489,7 @@ const Chorsa999 = () => {
         chorsaType: formData.chorsaType,
         skipSaudaCut: true,
       };
-
-      try {
-        if (editingChorsa) {
-          await pakkiService.updatePakki(editingChorsa._id || editingChorsa.id, chorsaData);
-          toast.success(`${pageTitle} updated as Metal ${formData.type === 'buy' ? 'Jama' : 'Leni'} (Sauda untouched)`);
-        } else {
-          await pakkiService.createPakki(chorsaData);
-          toast.success(`${pageTitle} added as Metal ${formData.type === 'buy' ? 'Jama' : 'Leni'} (Sauda untouched)`);
-        }
-        handleCloseModal();
-        fetchPakkiList();
-        fetchStock();
-      } catch (error) {
-        console.error('Error saving pakki as direct metal:', error);
-        toast.error(error.response?.data?.message || 'Failed to save pakki');
-      }
+      setConfirmSavePayload({ mode: 'direct_fine', data: chorsaData });
       return;
     }
 
@@ -534,20 +529,41 @@ const Chorsa999 = () => {
       closeSaudaId: targetCloseSaudaId,
     };
 
+    setConfirmSavePayload({ mode: 'sauda_cut', data: chorsaData });
+  };
+
+  const executeSaveChorsa = async () => {
+    if (!confirmSavePayload) return;
+    const { mode, data: chorsaData } = confirmSavePayload;
+    setSavingChorsa(true);
     try {
-      if (editingChorsa) {
-        await pakkiService.updatePakki(editingChorsa._id || editingChorsa.id, chorsaData);
-        toast.success('Pakki updated successfully');
+      if (mode === 'direct_fine') {
+        if (editingChorsa) {
+          await pakkiService.updatePakki(editingChorsa._id || editingChorsa.id, chorsaData);
+          toast.success(`${pageTitle} updated as Metal ${formData.type === 'buy' ? 'Jama' : 'Leni'} (Sauda untouched)`);
+        } else {
+          await pakkiService.createPakki(chorsaData);
+          toast.success(`${pageTitle} added as Metal ${formData.type === 'buy' ? 'Jama' : 'Leni'} (Sauda untouched)`);
+        }
       } else {
-        await pakkiService.createPakki(chorsaData);
-        toast.success('Pakki added successfully');
+        if (editingChorsa) {
+          await pakkiService.updatePakki(editingChorsa._id || editingChorsa.id, chorsaData);
+          toast.success('Pakki updated successfully');
+        } else {
+          await pakkiService.createPakki(chorsaData);
+          toast.success('Pakki added successfully');
+        }
       }
+      setConfirmSavePayload(null);
       handleCloseModal();
       fetchPakkiList();
       fetchStock();
     } catch (error) {
       console.error('Error saving pakki:', error);
-      toast.error('Failed to save pakki');
+      toast.error(error?.response?.data?.message || 'Failed to save pakki');
+      setConfirmSavePayload(null);
+    } finally {
+      setSavingChorsa(false);
     }
   };
 
@@ -901,10 +917,11 @@ const Chorsa999 = () => {
 
   const getFilteredList = () => {
     return chorsaList.filter((s) => {
+      const recordDate = s.date ? String(s.date).split('T')[0] : '';
       const matchesType = s.type === tabValue;
       const matchesParty = !searchPartyId || (s.partyId?._id === searchPartyId || s.partyId === searchPartyId);
-      const matchesStartDate = !filterStartDate || s.date >= filterStartDate;
-      const matchesEndDate = !filterEndDate || s.date <= filterEndDate;
+      const matchesStartDate = !filterStartDate || recordDate >= filterStartDate;
+      const matchesEndDate = !filterEndDate || recordDate <= filterEndDate;
       return matchesType && matchesParty && matchesStartDate && matchesEndDate;
     });
   };
@@ -1007,13 +1024,13 @@ const Chorsa999 = () => {
   };
 
   return (
-    <Container maxWidth="xl" sx={{ px: { xs: 1, sm: 2, md: 3 } }}>
-      <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
+    <Container maxWidth="xl" sx={{ px: { xs: 1, sm: 2, md: 3 }, py: { xs: 1, sm: 2 } }}>
+      <Box sx={{ mb: { xs: 2, sm: 3, md: 4 }, display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 2 } }}>
         <Typography
           variant="h4"
           sx={{
             fontWeight: 700,
-            fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' },
+            fontSize: { xs: '1.25rem', sm: '1.75rem', md: '2.125rem' },
             background: gradients.primary,
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
@@ -1032,7 +1049,7 @@ const Chorsa999 = () => {
           const StatCard = ({ title, value, subtitle, icon, color }) => (
             <Card
               sx={{
-                borderRadius: 3,
+                borderRadius: { xs: 2, sm: 3 },
                 background: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#fff',
                 borderTop: theme.palette.mode === 'dark' ? '1px solid rgba(255,255,255,0.05)' : 'none',
                 borderRight: theme.palette.mode === 'dark' ? '1px solid rgba(255,255,255,0.05)' : 'none',
@@ -1050,25 +1067,50 @@ const Chorsa999 = () => {
                 },
               }}
             >
-              <CardContent sx={{ p: { xs: 1.5, sm: 2, md: 2.5 } }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
+              <CardContent
+                sx={{
+                  p: { xs: 1, sm: 2, md: 2.5 },
+                  '&:last-child': { pb: { xs: 1, sm: 2, md: 2.5 } },
+                }}
+              >
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 0.5, mb: { xs: 0.5, sm: 1.25, md: 1.5 } }}>
                   <Typography
                     variant="subtitle2"
-                    sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.85rem', md: '0.9rem' } }}
+                    sx={{
+                      color: 'text.secondary',
+                      fontWeight: 600,
+                      fontSize: { xs: '0.62rem', sm: '0.82rem', md: '0.9rem' },
+                      lineHeight: 1.2,
+                    }}
                   >
                     {title}
                   </Typography>
-                  <Box sx={{ display: 'flex', alignItems: 'center', opacity: 0.8 }}>
-                    {React.cloneElement(icon, { sx: { color: color, fontSize: { xs: 20, sm: 24 } } })}
+                  <Box sx={{ display: 'flex', alignItems: 'center', opacity: 0.8, flexShrink: 0 }}>
+                    {React.cloneElement(icon, { sx: { color: color, fontSize: { xs: 15, sm: 22, md: 24 } } })}
                   </Box>
                 </Box>
                 <Typography
                   variant="h5"
-                  sx={{ fontWeight: 700, color: 'text.primary', mb: 0.5, fontSize: { xs: '1.05rem', sm: '1.25rem', md: '1.45rem' } }}
+                  sx={{
+                    fontWeight: 700,
+                    color: 'text.primary',
+                    mb: { xs: 0.25, sm: 0.5 },
+                    fontSize: { xs: '0.78rem', sm: '1.2rem', md: '1.45rem' },
+                    lineHeight: 1.2,
+                    wordBreak: 'break-word',
+                  }}
                 >
                   {loadingStock ? '...' : value}
                 </Typography>
-                <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 500, fontSize: '0.75rem' }}>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: 'text.secondary',
+                    fontWeight: 500,
+                    fontSize: { xs: '0.58rem', sm: '0.75rem' },
+                    lineHeight: 1.2,
+                  }}
+                >
                   {subtitle}
                 </Typography>
               </CardContent>
@@ -1076,8 +1118,8 @@ const Chorsa999 = () => {
           );
 
           return (
-            <Grid container spacing={3} sx={{ mt: 1 }}>
-              <Grid size={{ xs: 12, sm: 4 }}>
+            <Grid container spacing={{ xs: 1, sm: 2, md: 3 }} sx={{ width: '100%' }}>
+              <Grid size={{ xs: 4, sm: 4 }}>
                 <StatCard 
                   title="Total Buy"
                   value={`+${Number(buyW).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}g`}
@@ -1086,7 +1128,7 @@ const Chorsa999 = () => {
                   color="#10b981"
                 />
               </Grid>
-              <Grid size={{ xs: 12, sm: 4 }}>
+              <Grid size={{ xs: 4, sm: 4 }}>
                 <StatCard 
                   title={isBank ? "Total Sell" : "Total Sell + Badla"}
                   value={`-${Number(sellW).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}g`}
@@ -1095,7 +1137,7 @@ const Chorsa999 = () => {
                   color="#ef4444"
                 />
               </Grid>
-              <Grid size={{ xs: 12, sm: 4 }}>
+              <Grid size={{ xs: 4, sm: 4 }}>
                 <StatCard 
                   title={`Current ${pageTitle}`}
                   value={`${Number(netStock).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}g`}
@@ -1109,11 +1151,11 @@ const Chorsa999 = () => {
         })()}
       </Box>
 
-      <Box sx={{ mb: 3 }}>
+      <Box sx={{ mb: { xs: 2, sm: 3 } }}>
         <Paper
           elevation={3}
           sx={{
-            p: 3,
+            p: { xs: 1.5, sm: 2.5, md: 3 },
             borderRadius: 2,
             boxShadow: '0 8px 32px rgba(99, 102, 241, 0.15)',
             border: '1px solid', borderColor: 'divider',
@@ -1126,18 +1168,22 @@ const Chorsa999 = () => {
                 setPage(1);
               }}
               sx={{
+                minHeight: { xs: 40, sm: 48 },
                 '& .MuiTab-root': {
                   textTransform: 'none',
                   fontWeight: 600,
-                  fontSize: '1rem',
+                  fontSize: { xs: '0.85rem', sm: '1rem' },
+                  minHeight: { xs: 40, sm: 48 },
+                  py: { xs: 0.75, sm: 1.5 },
+                  px: { xs: 1.5, sm: 2 },
                 },
               }}
             >
               <Tab
                 value="buy"
                 label={
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <ShoppingCartIcon sx={{ color: '#6366f1' }} />
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 1 } }}>
+                    <ShoppingCartIcon sx={{ color: '#6366f1', fontSize: { xs: 18, sm: 22 } }} />
                     Buy
                   </Box>
                 }
@@ -1145,24 +1191,28 @@ const Chorsa999 = () => {
               <Tab
                 value="sell"
                 label={
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <SellIcon sx={{ color: '#ec4899' }} />
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 1 } }}>
+                    <SellIcon sx={{ color: '#ec4899', fontSize: { xs: 18, sm: 22 } }} />
                     Sell
                   </Box>
                 }
               />
             </Tabs>
 
-            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, gap: 2, mb: 2, mt: 2 }}>
-              <Typography variant="h6" sx={{ fontWeight: 600, color: 'text.primary' }}>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, gap: { xs: 1.25, sm: 2 }, mb: 2, mt: { xs: 1.5, sm: 2 } }}>
+              <Typography variant="h6" sx={{ fontWeight: 600, color: 'text.primary', fontSize: { xs: '0.95rem', sm: '1.15rem', md: '1.25rem' } }}>
                 {tabValue === 'buy' ? 'Buy' : 'Sell'} {pageTitle} List
               </Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                 <Button
                   variant="contained"
-                  startIcon={<PrintIcon />}
+                  startIcon={<PrintIcon sx={{ fontSize: { xs: 16, sm: 20 } }} />}
                   onClick={handlePrintAllChorsa}
                   sx={{
+                    flex: { xs: 1, sm: 'none' },
+                    fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                    px: { xs: 1.25, sm: 2 },
+                    py: { xs: 0.75, sm: 1 },
                     background: gradients.success,
                     boxShadow: '0 4px 12px rgba(16, 185, 129, 0.4)',
                     '&:hover': {
@@ -1174,9 +1224,13 @@ const Chorsa999 = () => {
                 </Button>
                 <Button
                   variant="contained"
-                  startIcon={<AddIcon />}
+                  startIcon={<AddIcon sx={{ fontSize: { xs: 16, sm: 20 } }} />}
                   onClick={handleOpenModal}
                   sx={{
+                    flex: { xs: 1.4, sm: 'none' },
+                    fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                    px: { xs: 1.25, sm: 2 },
+                    py: { xs: 0.75, sm: 1 },
                     background: gradients.primary,
                     boxShadow: '0 4px 12px rgba(99, 102, 241, 0.4)',
                     '&:hover': {
@@ -1190,7 +1244,7 @@ const Chorsa999 = () => {
             </Box>
 
             {/* Filters */}
-            <Grid container spacing={2} sx={{ mb: 2 }}>
+            <Grid container spacing={{ xs: 1.25, sm: 2 }} sx={{ mb: 2 }}>
               <Grid size={{ xs: 12, sm: 4 }}>
                 <Autocomplete
                   fullWidth
@@ -1225,7 +1279,10 @@ const Chorsa999 = () => {
                   label="Start Date"
                   type="date"
                   value={filterStartDate}
-                  onChange={(e) => setFilterStartDate(e.target.value)}
+                  onChange={(e) => {
+                    setFilterStartDate(e.target.value);
+                    setPage(1);
+                  }}
                   InputLabelProps={{ shrink: true }}
                 />
               </Grid>
@@ -1312,18 +1369,20 @@ const Chorsa999 = () => {
                           <Box
                             sx={{
                               background: `linear-gradient(135deg, ${cardColor}dd, ${cardColor}99)`,
-                              px: 2.5,
-                              py: 1.5,
+                              px: { xs: 1.5, sm: 2.5 },
+                              py: { xs: 1, sm: 1.5 },
                               display: 'flex',
                               justifyContent: 'space-between',
                               alignItems: 'center',
+                              flexWrap: 'wrap',
+                              gap: 1,
                             }}
                           >
                             <Box>
-                              <Typography variant="subtitle2" sx={{ color: '#fff', fontWeight: 700, fontSize: '0.9rem' }}>
+                              <Typography variant="subtitle2" sx={{ color: '#fff', fontWeight: 700, fontSize: { xs: '0.8rem', sm: '0.9rem' } }}>
                                 {isBuy ? '🛒 Purchase' : '💰 Sales'} — {categoryLabel}
                               </Typography>
-                              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.85)' }}>
+                              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.85)', fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>
                                 {group.saudas.length} sauda{group.saudas.length > 1 ? 's' : ''} pending
                               </Typography>
                             </Box>
@@ -1334,13 +1393,14 @@ const Chorsa999 = () => {
                                 background: 'rgba(255,255,255,0.25)',
                                 color: '#fff',
                                 fontWeight: 700,
+                                fontSize: { xs: '0.68rem', sm: '0.75rem' },
                                 backdropFilter: 'blur(4px)',
                               }}
                             />
                           </Box>
 
                           {/* Progress Bar */}
-                          <Box sx={{ px: 2.5, pt: 1.5 }}>
+                          <Box sx={{ px: { xs: 1.5, sm: 2.5 }, pt: 1.5 }}>
                             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
                               <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                                 Total: {group.totalQuantity} g
@@ -1392,8 +1452,8 @@ const Chorsa999 = () => {
                           {/* Sauda Detail Rows */}
                           <Collapse in={isExpanded}>
                             <Divider />
-                            <Box sx={{ px: 2, pb: 1.5 }}>
-                                  <Table size="small" sx={{ minWidth: { xs: 500, sm: '100%' } }}>
+                            <TableContainer sx={{ px: { xs: 1, sm: 2 }, pb: 1.5, overflowX: 'auto' }}>
+                                  <Table size="small" sx={{ minWidth: { xs: 440, sm: '100%' } }}>
                                 <TableHead>
                                   <TableRow>
                                     <TableCell sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '0.72rem', py: 0.5 }}>Sauda No</TableCell>
@@ -1428,7 +1488,7 @@ const Chorsa999 = () => {
                                   ))}
                                 </TableBody>
                               </Table>
-                            </Box>
+                            </TableContainer>
                           </Collapse>
                         </Paper>
                       </Grid>
@@ -1438,21 +1498,30 @@ const Chorsa999 = () => {
               </Box>
             )}
 
-            <Divider sx={{ my: 2 }} />
-            <TableContainer>
+            <Divider sx={{ my: { xs: 1.5, sm: 2 } }} />
+            <TableContainer sx={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
 
-              <Table sx={{ minWidth: { xs: 800, sm: '100%' } }}>
+              <Table
+                sx={{
+                  minWidth: { xs: 720, sm: '100%' },
+                  '& .MuiTableCell-root': {
+                    px: { xs: 1, sm: 2 },
+                    py: { xs: 0.75, sm: 1.5 },
+                    fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                  },
+                }}
+              >
                 <TableHead>
                   <TableRow sx={{ background: gradients.primary }}>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Sr No</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Invoice No</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Party Name</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Type</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Date</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Weight</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Pcs</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Amount (₹)</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600, width: '150px' }}>Actions</TableCell>
+                    <TableCell sx={{ color: '#fff', fontWeight: 600, whiteSpace: 'nowrap' }}>Sr No</TableCell>
+                    <TableCell sx={{ color: '#fff', fontWeight: 600, whiteSpace: 'nowrap' }}>Invoice No</TableCell>
+                    <TableCell sx={{ color: '#fff', fontWeight: 600, whiteSpace: 'nowrap' }}>Party Name</TableCell>
+                    <TableCell sx={{ color: '#fff', fontWeight: 600, whiteSpace: 'nowrap' }}>Type</TableCell>
+                    <TableCell sx={{ color: '#fff', fontWeight: 600, whiteSpace: 'nowrap' }}>Date</TableCell>
+                    <TableCell sx={{ color: '#fff', fontWeight: 600, whiteSpace: 'nowrap' }}>Weight</TableCell>
+                    <TableCell sx={{ color: '#fff', fontWeight: 600, whiteSpace: 'nowrap' }}>Pcs</TableCell>
+                    <TableCell sx={{ color: '#fff', fontWeight: 600, whiteSpace: 'nowrap' }}>Amount (₹)</TableCell>
+                    <TableCell sx={{ color: '#fff', fontWeight: 600, width: { xs: '130px', sm: '150px' }, whiteSpace: 'nowrap' }}>Actions</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -1507,57 +1576,59 @@ const Chorsa999 = () => {
                         })()}
                       </TableCell>
                       <TableCell>
+                        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'nowrap' }}>
                         <Tooltip title="Download PDF">
                           <IconButton
                             size="small"
                             onClick={() => handleDownloadPdf(chorsa)}
-                            sx={{ color: '#10b981', '&:hover': { background: 'rgba(16, 185, 129, 0.1)' } }}
+                            sx={{ color: '#10b981', p: { xs: 0.5, sm: 0.75 }, '&:hover': { background: 'rgba(16, 185, 129, 0.1)' } }}
                           >
-                            <DownloadIcon />
+                            <DownloadIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />
                           </IconButton>
                         </Tooltip>
                         <Tooltip title="Print Invoice">
                           <IconButton
                             size="small"
                             onClick={() => handlePrintChorsa(chorsa)}
-                            sx={{ color: '#3b82f6', '&:hover': { background: 'rgba(59, 130, 246, 0.1)' } }}
+                            sx={{ color: '#3b82f6', p: { xs: 0.5, sm: 0.75 }, '&:hover': { background: 'rgba(59, 130, 246, 0.1)' } }}
                           >
-                            <PrintIcon />
+                            <PrintIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />
                           </IconButton>
                         </Tooltip>
                         <Tooltip title="WhatsApp भेजें">
                           <IconButton
                             size="small"
                             onClick={() => handleSendWhatsAppChorsa(chorsa)}
-                            sx={{ color: '#25D366', '&:hover': { background: 'rgba(37, 211, 102, 0.12)' } }}
+                            sx={{ color: '#25D366', p: { xs: 0.5, sm: 0.75 }, '&:hover': { background: 'rgba(37, 211, 102, 0.12)' } }}
                           >
-                            <WhatsAppIcon />
+                            <WhatsAppIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />
                           </IconButton>
                         </Tooltip>
                         <Tooltip title="Edit">
                           <IconButton
                             size="small"
                             onClick={() => handleEditChorsa(chorsa)}
-                            sx={{ color: '#6366f1', '&:hover': { background: 'rgba(99, 102, 241, 0.1)' } }}
+                            sx={{ color: '#6366f1', p: { xs: 0.5, sm: 0.75 }, '&:hover': { background: 'rgba(99, 102, 241, 0.1)' } }}
                           >
-                            <EditIcon />
+                            <EditIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />
                           </IconButton>
                         </Tooltip>
                         <Tooltip title="Delete">
                           <IconButton
                             size="small"
                             onClick={() => handleDeleteChorsa(chorsa)}
-                            sx={{ color: '#ef4444', '&:hover': { background: 'rgba(239, 68, 68, 0.1)' } }}
+                            sx={{ color: '#ef4444', p: { xs: 0.5, sm: 0.75 }, '&:hover': { background: 'rgba(239, 68, 68, 0.1)' } }}
                           >
-                            <DeleteIcon />
+                            <DeleteIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />
                           </IconButton>
                         </Tooltip>
+                        </Box>
                       </TableCell>
                     </TableRow>
                   ))}
                   {chorsaList.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
+                      <TableCell colSpan={9} align="center" sx={{ py: 4 }}>
                         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                           No {tabValue === 'buy' ? 'buy' : 'sell'} {pageTitle} records found
                         </Typography>
@@ -1568,7 +1639,7 @@ const Chorsa999 = () => {
               </Table>
             </TableContainer>
             {totalPages > 1 && (
-              <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'center', mt: { xs: 2, sm: 3 } }}>
                 <Pagination
                   count={totalPages}
                   page={page}
@@ -1576,7 +1647,13 @@ const Chorsa999 = () => {
                     setPage(value);
                   }}
                   color="primary"
-                  size="large"
+                  sx={{
+                    '& .MuiPaginationItem-root': {
+                      fontSize: { xs: '0.75rem', sm: '0.9rem' },
+                      minWidth: { xs: 28, sm: 36 },
+                      height: { xs: 28, sm: 36 },
+                    },
+                  }}
                 />
               </Box>
             )}
@@ -1628,6 +1705,25 @@ const Chorsa999 = () => {
         handleSaveFullCloseSauda={handleSaveFullCloseSauda}
         hasPendingSauda={formPendingPakkiGroups.length > 0}
         pageTitle={pageTitle}
+      />
+
+      <SaveConfirmDialog
+        open={Boolean(confirmSavePayload)}
+        title={editingChorsa ? `Confirm Update ${pageTitle}` : `Confirm Save ${pageTitle}`}
+        confirmText={editingChorsa ? 'Confirm & Update' : 'Confirm & Save'}
+        loading={savingChorsa}
+        onClose={() => setConfirmSavePayload(null)}
+        onConfirm={executeSaveChorsa}
+        rows={confirmSavePayload ? [
+          { label: 'Party', value: formData.partyName || parties.find(p => p._id === formData.partyId)?.partyName || '-' },
+          { label: 'Type', value: formData.type === 'buy' ? 'Purchase (Buy)' : 'Sales (Sell)' },
+          { label: 'Category', value: pageTitle },
+          { label: 'Date', value: formData.date ? new Date(formData.date).toLocaleDateString('en-GB') : '-' },
+          { label: 'Weight', value: `${formData.weight || 0} g`, highlight: true },
+          formData.pcs ? { label: 'Pieces', value: String(formData.pcs) } : null,
+          { label: 'Mode', value: confirmSavePayload.mode === 'direct_fine' ? 'Direct Metal (Sauda Untouched)' : 'Sauda Cut' },
+          formData.isFullCloseSauda ? { label: 'Full Close Sauda', value: 'Yes' } : null,
+        ] : []}
       />
 
     </Container>

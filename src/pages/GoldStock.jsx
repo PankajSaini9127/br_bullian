@@ -155,9 +155,9 @@ const GoldStock = () => {
       </Box>
 
       {/* Main Stock KPI Highlights */}
-      <Grid container spacing={2.5} sx={{ mb: 3 }}>
+      <Grid container spacing={{ xs: 1.25, sm: 2, md: 2.5 }} sx={{ mb: 3 }}>
         {/* Card 1: Fine Gold Live Stock */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 6, sm: 6, md: 3 }}>
           <Card
             sx={{
               p: 2.5,
@@ -176,7 +176,7 @@ const GoldStock = () => {
               {round2(fine.currentBalance)} <Typography component="span" variant="h6">g</Typography>
             </Typography>
             <Divider sx={{ my: 1, borderColor: mc.border }} />
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'text.secondary' }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 0.5, fontSize: { xs: '0.68rem', sm: '0.75rem' }, color: 'text.secondary' }}>
               <span style={{ color: '#10b981', fontWeight: 600 }}>खरीद: +{round2(fine.totalPurchased)}g</span>
               <span style={{ color: goldAccent, fontWeight: 600 }}>पल्टाई: +{round2(fine.paltaReceived)}g</span>
               <span style={{ color: '#ef4444', fontWeight: 600 }}>बिक्री: -{round2(fine.totalSold)}g</span>
@@ -185,7 +185,7 @@ const GoldStock = () => {
         </Grid>
 
         {/* Card 2: Kacha Gold Gross Stock */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 6, sm: 6, md: 3 }}>
           <Card
             sx={{
               p: 2.5,
@@ -204,7 +204,7 @@ const GoldStock = () => {
               {round2(kacha.currentBalanceGross)} <Typography component="span" variant="h6">g</Typography>
             </Typography>
             <Divider sx={{ my: 1, borderColor: mc.border }} />
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'text.secondary' }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 0.5, fontSize: { xs: '0.68rem', sm: '0.75rem' }, color: 'text.secondary' }}>
               <span style={{ color: '#10b981', fontWeight: 600 }}>खरीद: +{round2(kacha.totalPurchasedGross)}g</span>
               <span style={{ color: goldAccent, fontWeight: 600 }}>पल्टाई भेजा: -{round2(kacha.sentToPaltaGross)}g</span>
               <span style={{ color: '#ef4444', fontWeight: 600 }}>बिक्री: -{round2(kacha.totalSoldGross)}g</span>
@@ -213,7 +213,7 @@ const GoldStock = () => {
         </Grid>
 
         {/* Card 3: Kacha Gold Fine Equivalent */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 6, sm: 6, md: 3 }}>
           <Card
             sx={{
               p: 2.5,
@@ -239,7 +239,7 @@ const GoldStock = () => {
         </Grid>
 
         {/* Card 4: Total Holding Fine */}
-        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+        <Grid size={{ xs: 6, sm: 6, md: 3 }}>
           <Card
             sx={{
               p: 2.5,

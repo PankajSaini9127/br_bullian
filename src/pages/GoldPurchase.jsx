@@ -46,8 +46,16 @@ import partyService from '../services/partyService';
 import { sendGoldDeliveryWhatsAppWithFallback } from '../utils/whatsappHelper';
 import { useThemeMode } from '../context/ThemeContext';
 import { gradients } from '../theme';
+import SaveConfirmDialog from '../components/SaveConfirmDialog';
 
 const round2 = (val) => Math.round((Number(val) || 0) * 100) / 100;
+const getTodayLocal = () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
 
 const GoldPurchase = () => {
   const { mode, modeColors: mc } = useThemeMode();
@@ -61,15 +69,15 @@ const GoldPurchase = () => {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [filterPartyId, setFilterPartyId] = useState('');
-  const [filterStartDate, setFilterStartDate] = useState('');
-  const [filterEndDate, setFilterEndDate] = useState('');
+  const [filterStartDate, setFilterStartDate] = useState(() => getTodayLocal());
+  const [filterEndDate, setFilterEndDate] = useState(() => getTodayLocal());
   const [summary, setSummary] = useState({ totalGrossWeight: 0, totalFineWeight: 0, totalAmount: 0 });
 
   // Add Bill View/Modal
   const [showAddForm, setShowAddForm] = useState(false);
   const [selectedParty, setSelectedParty] = useState(null);
   const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split('T')[0]);
-  const [goldType, setGoldType] = useState('kacha'); // 'kacha', 'fine', 'both'
+  const [goldType, setGoldType] = useState('fine'); // 'fine', 'kacha', 'both'
 
   // Direct Fine Gold
   const [fineWeight, setFineWeight] = useState('');
@@ -87,6 +95,7 @@ const GoldPurchase = () => {
 
   // Bhav Cut Modal States (Silver format)
   const [excessFineModalOpen, setExcessFineModalOpen] = useState(false);
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
   const [excessWeight, setExcessWeight] = useState('');
   const [excessRate, setExcessRate] = useState('');
   const [submittingInvoice, setSubmittingInvoice] = useState(false);
@@ -240,8 +249,8 @@ const GoldPurchase = () => {
       return;
     }
 
-    // If fully covered by pending saudas, directly cut saudas FIFO
-    await saveInvoiceWithBhavcut(null);
+    // If fully covered by pending saudas, show confirmation dialog before saving
+    setConfirmSaveOpen(true);
   };
 
   const saveInvoiceWithBhavcut = async (bhavcutData = null) => {
@@ -281,6 +290,7 @@ const GoldPurchase = () => {
       toast.dismiss(toastId);
       toast.success(res?.message || 'गोल्ड खरीद बिल सफलतापूर्वक बनाया गया!');
 
+      setConfirmSaveOpen(false);
       setExcessFineModalOpen(false);
       setShowAddForm(false);
       resetForm();
@@ -311,7 +321,7 @@ const GoldPurchase = () => {
 
   const resetForm = () => {
     setSelectedParty(null);
-    setGoldType('kacha');
+    setGoldType('fine');
     setFineWeight('');
     setKachaItems([
       { serialNo: 1, itemName: '', weight: '', purity: '', fine: '', remark: '' },
@@ -432,20 +442,20 @@ const GoldPurchase = () => {
 
       {/* CREATE NEW PURCHASE BILL FORM */}
       {showAddForm && (
-        <Paper elevation={0} sx={{ p: 3, mb: 4, borderRadius: 3, border: `1.5px solid ${isDark ? 'rgba(16, 185, 129, 0.4)' : '#10b981'}`, bgcolor: mc.background.paper }}>
+        <Paper elevation={0} sx={{ p: { xs: 1.5, sm: 3 }, mb: { xs: 2.5, sm: 4 }, borderRadius: 3, border: `1.5px solid ${isDark ? 'rgba(16, 185, 129, 0.4)' : '#10b981'}`, bgcolor: mc.background.paper }}>
           <form onSubmit={handleSubmitBill}>
-            <Typography variant="h6" sx={{ fontWeight: 700, color: isDark ? '#6ee7b7' : '#065f46', mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-              <ReceiptIcon /> नया गोल्ड खरीद बिल बनाएं (Inward Entry)
+            <Typography variant="h6" sx={{ fontWeight: 700, fontSize: { xs: '1rem', sm: '1.25rem' }, color: isDark ? '#6ee7b7' : '#065f46', mb: { xs: 1.5, sm: 2 }, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <ReceiptIcon fontSize="small" /> नया गोल्ड खरीद बिल बनाएं (Inward Entry)
             </Typography>
 
-            <Grid container spacing={2} sx={{ mb: 2 }}>
-              <Grid size={{ xs: 12, sm: 4 }}>
+            <Grid container spacing={{ xs: 1.25, sm: 2 }} sx={{ mb: 2 }}>
+              <Grid size={{ xs: 6, sm: 4 }}>
                 <Autocomplete
                   options={parties}
                   getOptionLabel={(p) => p.partyName || ''}
                   value={selectedParty}
                   onChange={(e, val) => setSelectedParty(val)}
-                  renderInput={(params) => <TextField {...params} label="पार्टी चुनें (Party) *" required size="small" />}
+                  renderInput={(params) => <TextField {...params} label="पार्टी (Party) *" required size="small" />}
                 />
               </Grid>
               <Grid size={{ xs: 6, sm: 3 }}>
@@ -453,35 +463,39 @@ const GoldPurchase = () => {
                   fullWidth
                   size="small"
                   type="date"
-                  label="बिल तारीख (Invoice Date) *"
+                  label="तारीख (Date) *"
                   value={invoiceDate}
                   onChange={(e) => setInvoiceDate(e.target.value)}
                   InputLabelProps={{ shrink: true }}
                   required
                 />
               </Grid>
-              <Grid size={{ xs: 6, sm: 5 }}>
+              <Grid size={{ xs: 12, sm: 5 }}>
                 <RadioGroup
                   row
                   value={goldType}
                   onChange={(e) => setGoldType(e.target.value)}
-                  sx={{ mt: 0.5 }}
+                  sx={{
+                    mt: { xs: 0, sm: 0.5 },
+                    justifyContent: { xs: 'space-between', sm: 'flex-start' },
+                    '& .MuiFormControlLabel-root': { mr: { xs: 0.5, sm: 2 } },
+                  }}
                 >
-                  <FormControlLabel value="kacha" control={<Radio color="success" size="small" />} label={<Typography variant="body2" sx={{ fontWeight: 600 }}>कच्चा सोना (Kacha)</Typography>} />
-                  <FormControlLabel value="fine" control={<Radio color="success" size="small" />} label={<Typography variant="body2" sx={{ fontWeight: 600 }}>फाइन सोना (Fine)</Typography>} />
-                  <FormControlLabel value="both" control={<Radio color="success" size="small" />} label={<Typography variant="body2" sx={{ fontWeight: 600 }}>दोनों (Both)</Typography>} />
+                  <FormControlLabel value="fine" control={<Radio color="success" size="small" />} label={<Typography variant="body2" sx={{ fontWeight: 600, fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>फाइन (Fine)</Typography>} />
+                  <FormControlLabel value="kacha" control={<Radio color="success" size="small" />} label={<Typography variant="body2" sx={{ fontWeight: 600, fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>कच्चा (Kacha)</Typography>} />
+                  <FormControlLabel value="both" control={<Radio color="success" size="small" />} label={<Typography variant="body2" sx={{ fontWeight: 600, fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>दोनों (Both)</Typography>} />
                 </RadioGroup>
               </Grid>
             </Grid>
 
             {/* Pending Saudas Banner */}
             {selectedParty && (
-              <Box sx={{ mb: 2.5, p: 1.5, bgcolor: goldBg, borderRadius: 2, border: `1px solid ${goldBorder}` }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 700, color: isDark ? '#fcd34d' : '#92400e', display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <CutIcon fontSize="small" /> पार्टी के पेंडिंग खरीद सौदे (Pending Purchase Saudas - Auto Cut FIFO):
+              <Box sx={{ mb: 2, p: { xs: 1.25, sm: 1.5 }, bgcolor: goldBg, borderRadius: 2, border: `1px solid ${goldBorder}` }}>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 0.5, mb: 1 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: { xs: '0.78rem', sm: '0.875rem' }, color: isDark ? '#fcd34d' : '#92400e', display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                    <CutIcon fontSize="small" /> पेंडिंग खरीद सौदे (Auto Cut FIFO):
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: goldAccent }}>
+                  <Typography variant="body2" sx={{ fontWeight: 800, fontSize: { xs: '0.8rem', sm: '0.875rem' }, color: goldAccent }}>
                     कुल पेंडिंग: {totalPendingPurchaseFine.toFixed(2)} g
                   </Typography>
                 </Box>
@@ -537,9 +551,9 @@ const GoldPurchase = () => {
             {/* KACHA GOLD MULTIPLE ITEMS ENTRY (If goldType is 'kacha' or 'both') */}
             {(goldType === 'kacha' || goldType === 'both') && (
               <Box sx={{ mb: 2.5 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
-                    कच्चा गोल्ड आइटम्स (Kacha Gold Items - Serial No, Weight, Purity, Auto Fine):
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 1 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: { xs: '0.8rem', sm: '0.875rem' }, color: 'text.primary' }}>
+                    कच्चा गोल्ड आइटम्स (Kacha Gold Items):
                   </Typography>
                   <Button
                     size="small"
@@ -548,12 +562,12 @@ const GoldPurchase = () => {
                     onClick={handleAddKachaRow}
                     sx={{ textTransform: 'none', fontWeight: 700, color: isDark ? '#6ee7b7' : '#059669', borderColor: isDark ? 'rgba(16, 185, 129, 0.4)' : '#10b981' }}
                   >
-                    + आइटम जोड़ें (Add Item)
+                    + आइटम जोड़ें
                   </Button>
                 </Box>
 
-                <TableContainer component={Paper} elevation={0} sx={{ border: `1px solid ${mc.border}`, borderRadius: 2, bgcolor: mc.background.paper }}>
-                  <Table size="small">
+                <TableContainer component={Paper} elevation={0} sx={{ border: `1px solid ${mc.border}`, borderRadius: 2, bgcolor: mc.background.paper, overflowX: 'auto' }}>
+                  <Table size="small" sx={{ minWidth: 720 }}>
                     <TableHead sx={{ bgcolor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc' }}>
                       <TableRow>
                         <TableCell sx={{ fontWeight: 700, width: 60, color: 'text.secondary' }} align="center">Sr No</TableCell>
@@ -630,28 +644,29 @@ const GoldPurchase = () => {
             )}
 
             {/* BILL TOTALS SECTION (NO RATE / BHAV ENTRY AS REQUESTED) */}
-            <Paper elevation={0} sx={{ p: 2, bgcolor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc', borderRadius: 2, border: `1px solid ${mc.border}`, mb: 2.5 }}>
-              <Grid container spacing={2} alignItems="center">
+            <Paper elevation={0} sx={{ p: { xs: 1.5, sm: 2 }, bgcolor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc', borderRadius: 2, border: `1px solid ${mc.border}`, mb: 2 }}>
+              <Grid container spacing={{ xs: 1.25, sm: 2 }} alignItems="center">
                 <Grid size={{ xs: 6, sm: 3 }}>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>कुल ग्रॉस वजन (Total Gross):</Typography>
-                  <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary' }}>{overallGross.toFixed(2)} g</Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>कुल ग्रॉस (Gross):</Typography>
+                  <Typography variant="h6" sx={{ fontWeight: 800, fontSize: { xs: '1rem', sm: '1.25rem' }, color: 'text.primary' }}>{overallGross.toFixed(2)} g</Typography>
                 </Grid>
                 <Grid size={{ xs: 6, sm: 3 }}>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>कुल फाइन सोना (Total Fine):</Typography>
-                  <Typography variant="h6" sx={{ fontWeight: 800, color: isDark ? '#4ade80' : '#16a34a' }}>{overallFine.toFixed(2)} g</Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>कुल फाइन (Fine):</Typography>
+                  <Typography variant="h6" sx={{ fontWeight: 800, fontSize: { xs: '1rem', sm: '1.25rem' }, color: isDark ? '#4ade80' : '#16a34a' }}>{overallFine.toFixed(2)} g</Typography>
                 </Grid>
                 <Grid size={{ xs: 6, sm: 3 }}>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>पेंडिंग सौदा कट (Sauda Cut):</Typography>
-                  <Typography variant="h6" sx={{ fontWeight: 800, color: goldAccent }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>सौदा कट (Sauda Cut):</Typography>
+                  <Typography variant="h6" sx={{ fontWeight: 800, fontSize: { xs: '1rem', sm: '1.25rem' }, color: goldAccent }}>
                     {Math.min(overallFine, totalPendingPurchaseFine).toFixed(2)} g
                   </Typography>
                 </Grid>
                 <Grid size={{ xs: 6, sm: 3 }}>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>अतिरिक्त फाइन (Excess Fine):</Typography>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>अतिरिक्त (Excess):</Typography>
                   <Typography
                     variant="h6"
                     sx={{
                       fontWeight: 800,
+                      fontSize: { xs: '1rem', sm: '1.25rem' },
                       color: (overallFine > totalPendingPurchaseFine) ? (isDark ? '#f87171' : '#dc2626') : 'text.secondary'
                     }}
                   >
@@ -672,12 +687,13 @@ const GoldPurchase = () => {
             </Paper>
 
             {/* Action Buttons */}
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
-              <Button onClick={() => setShowAddForm(false)}>रद्द करें</Button>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column-reverse', sm: 'row' }, justifyContent: 'flex-end', gap: 1.5 }}>
+              <Button fullWidth={false} onClick={() => setShowAddForm(false)} sx={{ width: { xs: '100%', sm: 'auto' } }}>रद्द करें</Button>
               <Button
                 type="submit"
                 variant="contained"
                 sx={{
+                  width: { xs: '100%', sm: 'auto' },
                   background: gradients.successDark || 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
                   color: '#fff',
                   fontWeight: 700,
@@ -696,19 +712,19 @@ const GoldPurchase = () => {
       )}
 
       {/* FILTER BAR FOR BILLS */}
-      <Paper elevation={0} sx={{ p: 2, mb: 3, borderRadius: 3, border: `1px solid ${mc.border}`, bgcolor: mc.background.paper }}>
-        <Grid container spacing={2} alignItems="center">
-          <Grid size={{ xs: 12, sm: 4 }}>
+      <Paper elevation={0} sx={{ p: { xs: 1.25, sm: 2 }, mb: { xs: 2, sm: 3 }, borderRadius: 3, border: `1px solid ${mc.border}`, bgcolor: mc.background.paper }}>
+        <Grid container spacing={{ xs: 1, sm: 2 }} alignItems="center">
+          <Grid size={{ xs: 4, sm: 4 }}>
             <Autocomplete
               size="small"
               options={parties}
               getOptionLabel={(p) => p.partyName || ''}
               value={parties.find(p => p._id === filterPartyId) || null}
               onChange={(e, val) => setFilterPartyId(val ? val._id : '')}
-              renderInput={(params) => <TextField {...params} label="Party से खोजें" />}
+              renderInput={(params) => <TextField {...params} label="Party" />}
             />
           </Grid>
-          <Grid size={{ xs: 6, sm: 3 }}>
+          <Grid size={{ xs: 4, sm: 3 }}>
             <TextField
               size="small"
               type="date"
@@ -719,7 +735,7 @@ const GoldPurchase = () => {
               fullWidth
             />
           </Grid>
-          <Grid size={{ xs: 6, sm: 3 }}>
+          <Grid size={{ xs: 4, sm: 3 }}>
             <TextField
               size="small"
               type="date"
@@ -733,38 +749,138 @@ const GoldPurchase = () => {
         </Grid>
       </Paper>
 
-      {/* SUMMARY STATS CARDS */}
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid size={{ xs: 12, sm: 4 }}>
-          <Paper elevation={0} sx={{ p: 2, borderRadius: 3, border: `1px solid ${mc.border}`, bgcolor: mc.background.paper }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>कुल खरीद ग्रॉस (Total Gross)</Typography>
-            <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.5, color: 'text.primary' }}>
-              {(Number(summary.totalGrossWeight) || 0).toFixed(2)} g
-            </Typography>
-          </Paper>
-        </Grid>
-        <Grid size={{ xs: 12, sm: 4 }}>
-          <Paper elevation={0} sx={{ p: 2, borderRadius: 3, border: `1px solid ${mc.border}`, bgcolor: mc.background.paper }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>कुल फाइन खरीद (Total Fine)</Typography>
-            <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.5, color: isDark ? '#4ade80' : '#16a34a' }}>
-              {(Number(summary.totalFineWeight) || 0).toFixed(2)} g
-            </Typography>
-          </Paper>
-        </Grid>
-        <Grid size={{ xs: 12, sm: 4 }}>
-          <Paper elevation={0} sx={{ p: 2, borderRadius: 3, border: `1px solid ${mc.border}`, bgcolor: mc.background.paper }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>कुल खरीद रकम (Total Amount)</Typography>
-            <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.5, color: goldAccent }}>
-              ₹{Math.round(Number(summary.totalAmount) || 0).toLocaleString('en-IN')}
-            </Typography>
-          </Paper>
-        </Grid>
-      </Grid>
+      {/* SUMMARY STATS CARDS - 3 cards in 1 row (responsive) */}
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gap: { xs: 1, sm: 2 },
+          mb: { xs: 2, sm: 3 },
+        }}
+      >
+        <Paper
+          elevation={0}
+          sx={{
+            p: { xs: 1, sm: 2 },
+            borderRadius: { xs: 2, sm: 3 },
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            border: `1px solid ${mc.border}`,
+            bgcolor: mc.background.paper,
+          }}
+        >
+          <Typography
+            variant="caption"
+            sx={{
+              color: 'text.secondary',
+              fontWeight: 600,
+              fontSize: { xs: '0.65rem', sm: '0.75rem' },
+              lineHeight: 1.2,
+              display: 'block',
+            }}
+          >
+            Total Gross (ग्रॉस)
+          </Typography>
+          <Typography
+            variant="h5"
+            sx={{
+              fontWeight: 800,
+              mt: 0.5,
+              color: 'text.primary',
+              fontSize: { xs: '0.95rem', sm: '1.5rem' },
+              lineHeight: 1.2,
+              wordBreak: 'break-word',
+            }}
+          >
+            {(Number(summary.totalGrossWeight) || 0).toFixed(2)} g
+          </Typography>
+        </Paper>
+        <Paper
+          elevation={0}
+          sx={{
+            p: { xs: 1, sm: 2 },
+            borderRadius: { xs: 2, sm: 3 },
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            border: `1px solid ${mc.border}`,
+            bgcolor: mc.background.paper,
+          }}
+        >
+          <Typography
+            variant="caption"
+            sx={{
+              color: 'text.secondary',
+              fontWeight: 600,
+              fontSize: { xs: '0.65rem', sm: '0.75rem' },
+              lineHeight: 1.2,
+              display: 'block',
+            }}
+          >
+            Total Fine (फाइन)
+          </Typography>
+          <Typography
+            variant="h5"
+            sx={{
+              fontWeight: 800,
+              mt: 0.5,
+              color: isDark ? '#4ade80' : '#16a34a',
+              fontSize: { xs: '0.95rem', sm: '1.5rem' },
+              lineHeight: 1.2,
+              wordBreak: 'break-word',
+            }}
+          >
+            {(Number(summary.totalFineWeight) || 0).toFixed(2)} g
+          </Typography>
+        </Paper>
+        <Paper
+          elevation={0}
+          sx={{
+            p: { xs: 1, sm: 2 },
+            borderRadius: { xs: 2, sm: 3 },
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            border: `1px solid ${mc.border}`,
+            bgcolor: mc.background.paper,
+          }}
+        >
+          <Typography
+            variant="caption"
+            sx={{
+              color: 'text.secondary',
+              fontWeight: 600,
+              fontSize: { xs: '0.65rem', sm: '0.75rem' },
+              lineHeight: 1.2,
+              display: 'block',
+            }}
+          >
+            Total Amount (रकम)
+          </Typography>
+          <Typography
+            variant="h5"
+            sx={{
+              fontWeight: 800,
+              mt: 0.5,
+              color: goldAccent,
+              fontSize: { xs: '0.95rem', sm: '1.5rem' },
+              lineHeight: 1.2,
+              wordBreak: 'break-word',
+            }}
+          >
+            ₹{Math.round(Number(summary.totalAmount) || 0).toLocaleString('en-IN')}
+          </Typography>
+        </Paper>
+      </Box>
 
       {/* INVOICES TABLE */}
       <Paper elevation={0} sx={{ borderRadius: 3, border: `1px solid ${mc.border}`, bgcolor: mc.background.paper, overflow: 'hidden' }}>
-        <TableContainer>
-          <Table size="small">
+        <TableContainer sx={{ overflowX: 'auto' }}>
+          <Table size="small" sx={{ minWidth: 850 }}>
             <TableHead sx={{ bgcolor: isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.08)' }}>
               <TableRow>
                 <TableCell sx={{ fontWeight: 700, color: isDark ? '#6ee7b7' : '#065f46' }}>बिल No (Bill No)</TableCell>
@@ -1129,6 +1245,22 @@ const GoldPurchase = () => {
           <Button onClick={() => setViewModalOpen(false)}>बंद करें</Button>
         </DialogActions>
       </Dialog>
+      <SaveConfirmDialog
+        open={confirmSaveOpen}
+        title="Confirm Save Gold Purchase Invoice"
+        confirmText="Confirm & Save"
+        loading={submittingInvoice}
+        onClose={() => setConfirmSaveOpen(false)}
+        onConfirm={() => saveInvoiceWithBhavcut(null)}
+        rows={[
+          { label: 'Party', value: selectedParty?.partyName || '-' },
+          { label: 'Date', value: invoiceDate ? new Date(invoiceDate).toLocaleDateString('en-GB') : '-' },
+          { label: 'Gold Type', value: goldType === 'kacha' ? 'Kacha Gold' : goldType === 'fine' ? 'Fine Gold' : 'Both (Kacha + Fine)' },
+          { label: 'Gross Weight', value: `${round2(overallGross).toFixed(2)} g` },
+          { label: 'Total Fine', value: `${round2(overallFine).toFixed(2)} g`, highlight: true },
+          billRemarks ? { label: 'Remarks', value: billRemarks } : null,
+        ]}
+      />
     </Container>
   );
 };

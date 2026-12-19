@@ -57,6 +57,7 @@ import saudaService from '../services/saudaService';
 import { roundOffFine, roundOffFineFormatted } from '../utils/roundOff';
 import { printSalesInvoiceBluetooth } from '../utils/thermalPrinter';
 import { gradients } from '../theme';
+import SaveConfirmDialog from '../components/SaveConfirmDialog';
 
 const SalesInvoice = () => {
   const [selectedPartyId, setSelectedPartyId] = useState('');
@@ -70,6 +71,8 @@ const SalesInvoice = () => {
   const [isFullCloseSauda, setIsFullCloseSauda] = useState(false);
   const [selectedCloseSaudaId, setSelectedCloseSaudaId] = useState('');
   const [excessFineModalOpen, setExcessFineModalOpen] = useState(false);
+  const [confirmSaveState, setConfirmSaveState] = useState(null);
+  const [savingSalesInvoice, setSavingSalesInvoice] = useState(false);
   const [isEditingExcess, setIsEditingExcess] = useState(false);
   const [excessWeight, setExcessWeight] = useState('');
   const [excessRate, setExcessRate] = useState('');
@@ -704,56 +707,25 @@ const SalesInvoice = () => {
         closeSaudaId: targetSaudaId,
       };
 
-      const createdRes = await salesInvoiceService.createSalesInvoice(salesInvoiceData);
-      const createdInvoice = createdRes?.data?.salesInvoice || createdRes?.salesInvoice || createdRes;
+      const totalWeight = availablePagga.reduce((sum, pagga) => {
+        if (checkedPagga[pagga._id]) return sum + (parseFloat(pagga.weight) || 0);
+        return sum;
+      }, 0);
 
-      // Refresh sales invoices list with filter params
-      const params = {
-        page,
-        limit,
-      };
-      if (filterStartDate) params.startDate = filterStartDate;
-      if (filterEndDate) params.endDate = filterEndDate;
-      if (filterPartyId) params.partyId = filterPartyId;
-
-      const response = await salesInvoiceService.getSalesInvoices(params);
-
-      // Handle response structure: response.salesInvoices and response.pagination
-      let salesInvoiceList = [];
-      if (response && Array.isArray(response.salesInvoices)) {
-        salesInvoiceList = response.salesInvoices;
-      } else if (Array.isArray(response)) {
-        salesInvoiceList = response;
-      } else if (response && Array.isArray(response.data)) {
-        salesInvoiceList = response.data;
-      }
-
-      setSalesInvoices(salesInvoiceList);
-
-      // Refetch available pagga list
-      const paggaResponse = await salesInvoiceService.getAvailablePagga();
-      setAvailablePagga(paggaResponse?.puggas || []);
-
-      if (createdInvoice) {
-        const fullParty = parties.find(p => String(p._id) === String(selectedPartyId));
-        if (!createdInvoice.partyId || typeof createdInvoice.partyId !== 'object') {
-          createdInvoice.partyId = fullParty || { _id: selectedPartyId, partyName: selectedPartyName };
-        }
-        const selectedPaggaObjects = availablePagga.filter(p => selectedPaggaIds.includes(String(p._id)));
-        if (!createdInvoice.paggaIds || createdInvoice.paggaIds.length === 0 || typeof createdInvoice.paggaIds[0] === 'string') {
-          createdInvoice.paggaIds = selectedPaggaObjects;
-        }
-      }
-
-      setSelectedPartyId('');
-      setSelectedPartyName('');
-      setInvoiceDate(today);
-      setCheckedPagga({});
-      setSelectAll(false);
-      setShowAddForm(false);
-      setFormError('');
       toast.dismiss(toastId);
-      toast.success('Sales invoice created successfully');
+      setConfirmSaveState({
+        type: 'create',
+        payload: salesInvoiceData,
+        selectedPaggaIds,
+        summary: {
+          partyName: selectedPartyName || parties.find(p => String(p._id) === String(selectedPartyId))?.partyName || '-',
+          invoiceDate,
+          paggaCount: selectedPaggaIds.length,
+          totalWeight,
+          totalFine,
+          isFullCloseSauda: Boolean(isFullCloseSauda),
+        },
+      });
     } catch (error) {
       console.error('Error creating sales invoice:', error);
       setFormError('Failed to save sales invoice. Please try again.');
@@ -1193,28 +1165,28 @@ const SalesInvoice = () => {
         closeSaudaId: targetSaudaId,
       };
 
-      await salesInvoiceService.updateSalesInvoiceDetails(editingInvoice._id || editingInvoice.id, invoiceData);
+      const editTotalWeight = editCurrentPagga.reduce((sum, item) => sum + (parseFloat(item.weight) || 0), 0);
+      const editTotalFine = editCurrentPagga.reduce((sum, item) => {
+        const w = parseFloat(item.weight) || 0;
+        const t = parseFloat(item.touch) || 0;
+        return sum + roundOffFine((w * t) / 100);
+      }, 0);
+      const editPartyObj = parties.find(p => String(p._id) === String(editPartyId));
 
-      // Refresh sales invoice list
-      const params = {
-        page,
-        limit,
-      };
-      if (filterStartDate) params.startDate = filterStartDate;
-      if (filterEndDate) params.endDate = filterEndDate;
-      if (filterPartyId) params.partyId = filterPartyId;
-
-      const response = await salesInvoiceService.getSalesInvoices(params);
-      setSalesInvoices(response?.salesInvoices || response || []);
-
-      setEditModalOpen(false);
-      setEditingInvoice(null);
-      setEditAvailablePagga([]);
-      setEditCurrentPagga([]);
-      setEditPartyId('');
-      setEditInvoiceDate('');
       toast.dismiss(toastId);
-      toast.success('Sales invoice updated successfully');
+      setConfirmSaveState({
+        type: 'update',
+        payload: invoiceData,
+        summary: {
+          invoiceNo: editingInvoice?.invoiceNo,
+          partyName: editPartyObj?.partyName || editingInvoice?.partyId?.partyName || '-',
+          invoiceDate: editInvoiceDate,
+          paggaCount: editCurrentPagga.length,
+          totalWeight: editTotalWeight,
+          totalFine: editTotalFine,
+          isFullCloseSauda: Boolean(isFullCloseSauda),
+        },
+      });
     } catch (error) {
       console.error('Error updating sales invoice:', error);
       toast.dismiss(toastId);
@@ -1222,19 +1194,80 @@ const SalesInvoice = () => {
     }
   };
 
+  const executeConfirmedSalesInvoiceSave = async () => {
+    if (!confirmSaveState) return;
+    const { type, payload } = confirmSaveState;
+    setSavingSalesInvoice(true);
+    const toastId = toast.loading(type === 'update' ? 'Updating sales invoice...' : 'Creating sales invoice...');
+    try {
+      if (type === 'update') {
+        await salesInvoiceService.updateSalesInvoiceDetails(editingInvoice._id || editingInvoice.id, payload);
+      } else {
+        await salesInvoiceService.createSalesInvoice(payload);
+      }
+
+      const params = { page, limit };
+      if (filterStartDate) params.startDate = filterStartDate;
+      if (filterEndDate) params.endDate = filterEndDate;
+      if (filterPartyId) params.partyId = filterPartyId;
+
+      const response = await salesInvoiceService.getSalesInvoices(params);
+      let salesInvoiceList = [];
+      if (response && Array.isArray(response.salesInvoices)) {
+        salesInvoiceList = response.salesInvoices;
+      } else if (Array.isArray(response)) {
+        salesInvoiceList = response;
+      } else if (response && Array.isArray(response.data)) {
+        salesInvoiceList = response.data;
+      }
+      setSalesInvoices(salesInvoiceList);
+
+      if (type === 'create') {
+        const paggaResponse = await salesInvoiceService.getAvailablePagga();
+        setAvailablePagga(paggaResponse?.puggas || []);
+        setSelectedPartyId('');
+        setSelectedPartyName('');
+        setInvoiceDate(today);
+        setCheckedPagga({});
+        setSelectAll(false);
+        setShowAddForm(false);
+        setFormError('');
+      } else {
+        setEditModalOpen(false);
+        setEditingInvoice(null);
+        setEditAvailablePagga([]);
+        setEditCurrentPagga([]);
+        setEditPartyId('');
+        setEditInvoiceDate('');
+      }
+
+      setConfirmSaveState(null);
+      toast.dismiss(toastId);
+      toast.success(type === 'update' ? 'Sales invoice updated successfully' : 'Sales invoice created successfully');
+    } catch (error) {
+      console.error('Error saving sales invoice:', error);
+      if (type === 'create') setFormError('Failed to save sales invoice. Please try again.');
+      toast.dismiss(toastId);
+      toast.error(type === 'update' ? 'Failed to update sales invoice' : 'Failed to create sales invoice');
+      setConfirmSaveState(null);
+    } finally {
+      setSavingSalesInvoice(false);
+    }
+  };
+
   return (
-    <Container maxWidth={false} sx={{ mt: 1, mb: 1, px: { xs: 1, sm: 2, md: 3 }, height: 'calc(100vh - 64px)', display: 'flex', flexDirection: 'column' }}>
+    <Container maxWidth={false} sx={{ mt: 1, mb: 1, px: { xs: 0.5, sm: 2, md: 3 }, height: { xs: 'auto', md: 'calc(100vh - 88px)' }, display: 'flex', flexDirection: 'column' }}>
       <Paper
         elevation={3}
         sx={{
-          p: { xs: 1.5, sm: 2, md: 2 },
+          p: { xs: 1.25, sm: 2, md: 2 },
           borderRadius: 2,
           boxShadow: '0 8px 32px rgba(99, 102, 241, 0.15)',
           border: '1px solid', borderColor: 'divider',
           display: 'flex',
           flexDirection: 'column',
           flex: 1,
-          overflow: 'hidden',
+          overflow: { xs: 'visible', md: 'hidden' },
         }}
       >
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, gap: 2, mb: 2 }}>
@@ -1618,7 +1651,7 @@ const SalesInvoice = () => {
                 size="small"
                 value={paggaSearchTerm}
                 onChange={(e) => setPaggaSearchTerm(e.target.value)}
-                sx={{ minWidth: 200 }}
+                sx={{ minWidth: { xs: 0, sm: 200 } }}
               />
             </Grid>
             <Grid size={{ xs: 12, md: 4 }}>
@@ -1654,7 +1687,7 @@ const SalesInvoice = () => {
                 value={filterDate}
                 onChange={(e) => setFilterDate(e.target.value)}
                 InputLabelProps={{ shrink: true }}
-                sx={{ minWidth: 200 }}
+                sx={{ minWidth: { xs: 0, sm: 200 } }}
               />
             </Grid>
           </Grid>
@@ -1843,7 +1876,7 @@ const SalesInvoice = () => {
                     size="small"
                     value={paggaSearchTerm}
                     onChange={(e) => setPaggaSearchTerm(e.target.value)}
-                    sx={{ minWidth: 200 }}
+                    sx={{ minWidth: { xs: 0, sm: 200 } }}
                   />
                 </Grid>
                 <Grid>
@@ -2823,6 +2856,23 @@ const SalesInvoice = () => {
           </Button>
         </DialogActions>
       </Dialog>
+      <SaveConfirmDialog
+        open={Boolean(confirmSaveState)}
+        title={confirmSaveState?.type === 'update' ? 'Confirm Update Sales Invoice' : 'Confirm Save Sales Invoice'}
+        confirmText={confirmSaveState?.type === 'update' ? 'Confirm & Update' : 'Confirm & Save'}
+        loading={savingSalesInvoice}
+        onClose={() => setConfirmSaveState(null)}
+        onConfirm={executeConfirmedSalesInvoiceSave}
+        rows={confirmSaveState ? [
+          confirmSaveState.summary.invoiceNo ? { label: 'Invoice No', value: confirmSaveState.summary.invoiceNo } : null,
+          { label: 'Party', value: confirmSaveState.summary.partyName },
+          { label: 'Date', value: confirmSaveState.summary.invoiceDate ? new Date(confirmSaveState.summary.invoiceDate).toLocaleDateString('en-GB') : '-' },
+          { label: 'Selected Paggas', value: String(confirmSaveState.summary.paggaCount) },
+          { label: 'Total Weight', value: `${Number(confirmSaveState.summary.totalWeight || 0).toFixed(2)} g` },
+          { label: 'Total Fine', value: `${Number(confirmSaveState.summary.totalFine || 0).toFixed(2)} g`, highlight: true },
+          confirmSaveState.summary.isFullCloseSauda ? { label: 'Full Close Sauda', value: 'Yes' } : null,
+        ] : []}
+      />
     </Container>
   );
 };

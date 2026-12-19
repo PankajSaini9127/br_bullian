@@ -7,9 +7,14 @@ export default defineConfig({
     port: 3000,
     open: true,
   },
+  esbuild: {
+    drop: ['debugger'],
+    pure: ['console.log'],
+  },
   build: {
     outDir: 'build',
-    chunkSizeWarningLimit: 600,
+    sourcemap: false,
+    chunkSizeWarningLimit: 700,
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -18,7 +23,6 @@ export default defineConfig({
             if (id.includes('jspdf') || id.includes('html2canvas') || id.includes('canvg') || id.includes('dompurify')) return 'pdf';
             if (id.includes('react-toastify')) return 'toastify';
             if (id.includes('axios')) return 'axios';
-            if (id.includes('qz-tray') || id.includes('react-thermal-printer')) return 'printer';
             return 'vendor';
           }
         },

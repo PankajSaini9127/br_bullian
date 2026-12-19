@@ -44,8 +44,12 @@ export const subscribeLoading = (listener) => {
 };
 
 // Attaches request/response interceptors to an axios instance so that every
-// request bumps the global loader and every response (success or error) clears it.
+// request bumps the global loader, enforces a default timeout, and handles 401 expiry.
 export const attachLoaderInterceptors = (instance) => {
+  if (!instance.defaults.timeout) {
+    instance.defaults.timeout = 30000;
+  }
+
   instance.interceptors.request.use(
     (config) => {
       startLoading(config.method || 'get');
@@ -64,6 +68,9 @@ export const attachLoaderInterceptors = (instance) => {
     },
     (error) => {
       stopLoading(error.config?.method || 'get');
+      if (error.response?.status === 401 && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+      }
       return Promise.reject(error);
     }
   );

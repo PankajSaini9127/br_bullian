@@ -382,7 +382,7 @@ const MetalPalta = () => {
 
   return (
     <Container maxWidth={false} sx={{ mt: 1, mb: 1, px: { xs: 1, sm: 2, md: 3 } }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 1.5, mb: 2 }}>
         <Typography
           variant="h5"
           sx={{
@@ -398,9 +398,9 @@ const MetalPalta = () => {
       </Box>
 
       {/* Stock Cards */}
-      <Grid container spacing={2} sx={{ mb: 3 }}>
+      <Grid container spacing={{ xs: 1.25, sm: 2 }} sx={{ mb: 3 }}>
         {/* Chorsa 999 Card */}
-        <Grid size={{ xs: 12, sm: 6 }}>
+        <Grid size={{ xs: 6, sm: 6 }}>
           <Card sx={{
             borderRadius: 3,
             background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
@@ -501,7 +501,7 @@ const MetalPalta = () => {
       {!showAddForm && (
         <>
           <Paper elevation={3} sx={{ p: 3, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 1.5, mb: 3 }}>
               <Typography variant="h6" sx={{ fontWeight: 600, color: 'text.primary' }}>
                 Metal Palta List
               </Typography>
@@ -625,7 +625,7 @@ const MetalPalta = () => {
       {showAddForm && (
         <>
           <Paper elevation={3} sx={{ p: { xs: 1.5, sm: 3 }, borderRadius: 2, border: '1px solid', borderColor: 'divider', mb: 2 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 1.5, mb: 2 }}>
               <Typography variant="h6" sx={{ fontWeight: 600, color: 'text.primary' }}>
                 {editId ? 'Edit Metal Palta' : 'Create Metal Palta'}
               </Typography>

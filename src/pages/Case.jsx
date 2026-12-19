@@ -70,12 +70,13 @@ const Case = () => {
 
   const limit = 15;
 
-  // Fetch parties
+  // Fetch default 10 parties
   useEffect(() => {
     const fetchParties = async () => {
       try {
-        const response = await partyService.getParties();
-        setParties(response?.data?.parties || []);
+        const response = await partyService.getParties({ limit: 10 });
+        const list = response?.parties || response?.data?.parties || [];
+        setParties(list.slice(0, 10));
       } catch (error) {
         console.error('Error fetching parties:', error);
       }
@@ -85,16 +86,19 @@ const Case = () => {
 
   // Search parties
   useEffect(() => {
+    const query = partySearchQuery.trim();
+    if (!query) {
+      setPartySearchResults([]);
+      return;
+    }
     const debounceTimer = setTimeout(async () => {
-      if (partySearchQuery) {
-        try {
-          const response = await partyService.searchParties(partySearchQuery);
-          setPartySearchResults(response?.data?.parties || []);
-        } catch (error) {
-          console.error('Error searching parties:', error);
-        }
+      try {
+        const response = await partyService.searchParties(query);
+        setPartySearchResults(response?.data?.parties || response?.parties || []);
+      } catch (error) {
+        console.error('Error searching parties:', error);
       }
-    }, 1000);
+    }, 300);
     return () => clearTimeout(debounceTimer);
   }, [partySearchQuery]);
 
@@ -369,7 +373,8 @@ const Case = () => {
               fullWidth
               sx={{ minWidth: { md: '200px' } }}
               size="small"
-              options={partySearchQuery ? partySearchResults : parties}
+              options={partySearchQuery.trim() ? partySearchResults : parties}
+              filterOptions={(options) => options}
               getOptionLabel={(option) => option.partyName || ''}
               isOptionEqualToValue={(option, value) => option?._id === value?._id}
               value={selectedParty}
@@ -382,6 +387,8 @@ const Case = () => {
               onInputChange={(event, newInputValue, reason) => {
                 if (reason === 'input') {
                   setPartySearchQuery(newInputValue);
+                } else if (reason === 'clear') {
+                  setPartySearchQuery('');
                 }
               }}
               renderInput={(params) => (

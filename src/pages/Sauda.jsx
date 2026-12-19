@@ -59,6 +59,7 @@ import metalPaltaService from '../services/metalPaltaService';
 import whatsappService from '../services/whatsappService';
 import { sendSaudaWhatsAppWithFallback } from '../utils/whatsappHelper';
 import { gradients } from '../theme';
+import SaveConfirmDialog from '../components/SaveConfirmDialog';
 
 const Sauda = () => {
   const [saudaList, setSaudaList] = useState([]);
@@ -84,7 +85,7 @@ const Sauda = () => {
     quantity: '',
     rate: '',
     saudaType: 'purchase',
-    saudaCategory: 'kachi',
+    saudaCategory: 'chorsa-999',
     isCrossCut: false,
     deliveredQuantity: '',
     selectedSourceSaudaIds: [],
@@ -92,6 +93,17 @@ const Sauda = () => {
 
   const [oppositePendingSaudas, setOppositePendingSaudas] = useState([]);
   const [loadingOppositeSaudas, setLoadingOppositeSaudas] = useState(false);
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
+  const [savingSauda, setSavingSauda] = useState(false);
+
+  // Edit mode: pending qty of the sauda being edited (qty - delivered - pehle ka cross)
+  const editPrevCross = Number(editingSauda?.crossQuantity) || 0;
+  const editPendingQty = editingSauda
+    ? Math.max(0, Math.round(((parseFloat(formData.quantity) || 0) - (parseFloat(formData.deliveredQuantity) || 0) - editPrevCross) * 100) / 100)
+    : 0;
+  const canCrossCutEdit = !!editingSauda &&
+    ['pending', 'partial', 'cross'].includes(editingSauda.status || 'pending') &&
+    editPendingQty > 0;
 
   // Fetch pending opposite saudas when partyId, saudaType or saudaCategory changes
   useEffect(() => {
@@ -248,7 +260,7 @@ const Sauda = () => {
       rate: '',
       amount: '',
       saudaType: tabValue,
-      saudaCategory: 'kachi',
+      saudaCategory: 'chorsa-999',
       deliveredQuantity: '',
       isCrossCut: false,
       selectedSourceSaudaIds: [],
@@ -256,18 +268,44 @@ const Sauda = () => {
   };
 
   const handleEditSauda = (sauda) => {
+    const resolvedPartyId = sauda.partyId?._id || (typeof sauda.partyId === 'string' ? sauda.partyId : '');
+    const resolvedPartyName =
+      sauda.partyId?.partyName ||
+      sauda.partyName ||
+      parties.find((p) => p._id === resolvedPartyId)?.partyName ||
+      '';
+
+    let formattedDate = '';
+    if (sauda.saudaDate) {
+      const parsedDate = new Date(sauda.saudaDate);
+      formattedDate = !isNaN(parsedDate.getTime())
+        ? parsedDate.toISOString().split('T')[0]
+        : String(sauda.saudaDate).split('T')[0];
+    }
+
+    const qtyNum = parseFloat(sauda.quantity);
+    const rateNum = parseFloat(sauda.rate);
+    const computedAmount =
+      sauda.totalAmount !== undefined && sauda.totalAmount !== null && sauda.totalAmount !== ''
+        ? sauda.totalAmount
+        : !isNaN(qtyNum) && !isNaN(rateNum)
+          ? (qtyNum * (rateNum / 1000)).toFixed(1)
+          : '';
+
+    setPartySearchQuery('');
     setEditingSauda(sauda);
     setFormData({
-      partyName: sauda.partyName,
-      partyId: sauda.partyId?._id || '',
-      saudaDate: sauda.saudaDate,
-      quantity: sauda.quantity,
-      rate: sauda.rate,
-      amount: sauda.totalAmount || '',
+      partyName: resolvedPartyName,
+      partyId: resolvedPartyId,
+      saudaDate: formattedDate,
+      quantity: sauda.quantity ?? '',
+      rate: sauda.rate ?? '',
+      amount: computedAmount,
       saudaType: sauda.saudaType || sauda.type || tabValue,
       saudaCategory: sauda.saudaCategory || 'kachi',
-      deliveredQuantity: sauda.deliveredQuantity || '',
-      isCrossCut: sauda.isCrosscut || false,
+      deliveredQuantity: sauda.delivered ?? sauda.deliveredQuantity ?? '',
+      isCrossCut: false,
+      crossQuantity: '',
       selectedSourceSaudaIds: [],
     });
     setModalOpen(true);
@@ -284,19 +322,31 @@ const Sauda = () => {
       rate: '',
       amount: '',
       saudaType: 'purchase',
-      saudaCategory: 'kachi',
+      saudaCategory: 'chorsa-999',
       deliveredQuantity: '',
       isCrossCut: false,
       selectedSourceSaudaIds: [],
     });
   };
 
-  const handleSaveSauda = async () => {
+  const handleSaveSauda = () => {
     if (!formData.partyId || !formData.saudaDate || !formData.quantity || formData.rate === '' || formData.rate === undefined || formData.rate === null) {
       toast.error('Please fill all required fields');
       return;
     }
 
+    if (editingSauda && formData.isCrossCut) {
+      const crossQtyNum = formData.crossQuantity === '' ? null : parseFloat(formData.crossQuantity);
+      if (crossQtyNum !== null && (isNaN(crossQtyNum) || crossQtyNum <= 0 || crossQtyNum > editPendingQty)) {
+        toast.error(`Cross qty 0 se zyada aur ${editPendingQty}g tak honi chahiye`);
+        return;
+      }
+    }
+
+    setConfirmSaveOpen(true);
+  };
+
+  const executeSaveSauda = async () => {
     const qty = parseFloat(formData.quantity) || 0;
     const rt = parseFloat(formData.rate) || 0;
     const totalAmount = (qty * (rt / 1000)).toFixed(1);
@@ -315,31 +365,43 @@ const Sauda = () => {
       selectedSourceSaudaIds: formData.isCrossCut ? formData.selectedSourceSaudaIds : [],
     };
 
+    setSavingSauda(true);
     try {
       if (editingSauda) {
         await saudaService.updateSauda(editingSauda._id, saudaData);
-        setSaudaList(saudaList.map((s) =>
-          s.id === editingSauda.id
-            ? { ...s, ...saudaData }
-            : s
-        ));
-        toast.success('Sauda updated successfully');
+        if (formData.isCrossCut) {
+          const cr = await saudaService.crossCutSauda(editingSauda._id, {
+            selectedSourceSaudaIds: formData.selectedSourceSaudaIds,
+            quantity: formData.crossQuantity === '' ? undefined : formData.crossQuantity,
+          });
+          const cc = cr?.data?.crosscut;
+          toast.success(cc
+            ? `Pending qty cross ho gayi (${cc.quantity}g): ${cc.creditDebitType === 'credit' ? 'Credit' : 'Debit'} ₹${Number(cc.amount).toLocaleString('en-IN')}`
+            : 'Cross cut ho gaya');
+        } else {
+          toast.success('Sauda updated successfully');
+        }
       } else {
         const response = await saudaService.addSauda(saudaData);
         setSaudaList([...saudaList, response]);
         toast.success('Sauda added successfully');
       }
+      setConfirmSaveOpen(false);
       handleCloseModal();
       fetchSaudaList();
     } catch (error) {
       console.error('Error saving sauda:', error);
-      toast.error('Failed to save sauda');
+      toast.error(error?.response?.data?.message || 'Failed to save sauda');
+      setConfirmSaveOpen(false);
+      fetchSaudaList();
+    } finally {
+      setSavingSauda(false);
     }
   };
 
   const handleCrossCutCheckboxChange = (e) => {
     const isChecked = e.target.checked;
-    setFormData(prev => ({ ...prev, isCrossCut: isChecked }));
+    setFormData(prev => ({ ...prev, isCrossCut: isChecked, crossQuantity: '', selectedSourceSaudaIds: [] }));
   };
 
   const handleDeleteSauda = (sauda) => {
@@ -798,8 +860,8 @@ const Sauda = () => {
             </Box>
 
             {/* Filters */}
-            <Grid container spacing={2} sx={{ mb: 2 }}>
-              <Grid size={{ xs: 12, sm: 3 }}>
+            <Grid container spacing={{ xs: 1, sm: 2 }} sx={{ mb: 2 }}>
+              <Grid size={{ xs: 6, sm: 3 }}>
                 <Autocomplete
                   fullWidth
                   options={partySearchQuery ? partySearchResults : parties}
@@ -1307,7 +1369,8 @@ const Sauda = () => {
                 }}
               />
             </Stack>
-            {/* Cross Cut Section */}
+            {/* Cross Cut Section (new sauda, ya edit me pending qty cross karne ke liye) */}
+            {(!editingSauda || canCrossCutEdit) && (
             <Box
               sx={{
                 p: 2,
@@ -1335,7 +1398,9 @@ const Sauda = () => {
                   label={
                     <Box>
                       <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
-                        Cross Cut ({formData.saudaType === 'purchase' ? 'Sales' : 'Purchase'} Saude Se Cross Karein)
+                        {editingSauda
+                          ? `Pending Qty Cross Karein (${editPendingQty} g) - ${formData.saudaType === 'purchase' ? 'Sales' : 'Purchase'} Saude Se`
+                          : `Cross Cut (${formData.saudaType === 'purchase' ? 'Sales' : 'Purchase'} Saude Se Cross Karein)`}
                       </Typography>
                       <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                         Opposite pending saude se settle / cross karein
@@ -1353,6 +1418,28 @@ const Sauda = () => {
                   />
                 )}
               </Box>
+
+              {/* Edit mode: kitni pending qty cross karni hai */}
+              {formData.isCrossCut && editingSauda && (
+                <Box sx={{ mt: 2 }}>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    label="Cross Qty (g)"
+                    name="crossQuantity"
+                    value={formData.crossQuantity}
+                    placeholder={`${editPendingQty}`}
+                    onChange={(e) => {
+                      const v = e.target.value.replace(/[^0-9.]/g, '');
+                      setFormData(prev => ({ ...prev, crossQuantity: v }));
+                    }}
+                    InputProps={{
+                      endAdornment: <InputAdornment position="end">g</InputAdornment>,
+                    }}
+                    helperText={`Pending: ${editPendingQty} g (Total ${formData.quantity || 0} - Delivered ${formData.deliveredQuantity || 0}${editPrevCross ? ` - Pehle ka cross ${editPrevCross}` : ''}). Khali chhodne par poori pending qty cross hogi.`}
+                  />
+                </Box>
+              )}
 
               {/* Show Available Pending Opposite Saudas when Cross Cut is checked */}
               {formData.isCrossCut && (
@@ -1485,6 +1572,7 @@ const Sauda = () => {
                 </Box>
               )}
             </Box>
+            )}
           </Stack>
         </DialogContent>
         <DialogActions sx={{ p: 4, pt: 2 }}>
@@ -1579,6 +1667,49 @@ const Sauda = () => {
           </Button>
         </DialogActions>
       </Dialog>
+      <SaveConfirmDialog
+        open={confirmSaveOpen}
+        title={editingSauda ? 'Confirm Update Silver Sauda' : 'Confirm Save Silver Sauda'}
+        confirmText={editingSauda ? 'Confirm & Update' : 'Confirm & Save'}
+        loading={savingSauda}
+        onClose={() => setConfirmSaveOpen(false)}
+        onConfirm={executeSaveSauda}
+        rows={(() => {
+          const qtyNum = parseFloat(formData.quantity) || 0;
+          const rtNum = parseFloat(formData.rate) || 0;
+          const amtNum = Math.round(qtyNum * (rtNum / 1000) * 10) / 10;
+          const selectedPartyObj =
+            parties.find((p) => p._id === formData.partyId) ||
+            partySearchResults.find((p) => p._id === formData.partyId);
+          const categoryLabel =
+            formData.saudaCategory === 'chorsa-999'
+              ? 'Chorsa 999'
+              : formData.saudaCategory === 'bank-9999'
+              ? 'Bank 9999'
+              : 'Kachi';
+          return [
+            { label: 'Party', value: formData.partyName || selectedPartyObj?.partyName || '-' },
+            { label: 'Sauda Type', value: formData.saudaType === 'purchase' ? 'Purchase' : 'Sales' },
+            { label: 'Category', value: categoryLabel },
+            { label: 'Date', value: formatDate(formData.saudaDate) },
+            { label: 'Quantity', value: `${formData.quantity} g (${(qtyNum / 1000).toFixed(3)} kg)` },
+            { label: 'Rate', value: `₹${Number(rtNum).toLocaleString('en-IN')} / kg` },
+            { label: 'Total Amount', value: `₹${amtNum.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`, highlight: true },
+            formData.deliveredQuantity !== '' && formData.deliveredQuantity !== undefined
+              ? { label: 'Delivered Qty', value: `${formData.deliveredQuantity} g` }
+              : null,
+            formData.isCrossCut
+              ? {
+                  label: 'Cross Cut',
+                  value: editingSauda
+                    ? `Yes (${formData.crossQuantity || editPendingQty} g)`
+                    : 'Yes',
+                  highlight: true,
+                }
+              : null,
+          ];
+        })()}
+      />
     </Container>
   );
 };

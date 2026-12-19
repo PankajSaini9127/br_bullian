@@ -35,7 +35,9 @@ import {
   FormControlLabel,
   FormLabel,
   CircularProgress,
-  Checkbox
+  Checkbox,
+  Tabs,
+  Tab
 } from '@mui/material';
 import {
   Add as AddIcon,
@@ -57,6 +59,7 @@ import whatsappService from '../services/whatsappService';
 import { sendSaudaWhatsAppWithFallback } from '../utils/whatsappHelper';
 import { useThemeMode } from '../context/ThemeContext';
 import { gradients } from '../theme';
+import SaveConfirmDialog from '../components/SaveConfirmDialog';
 
 const GoldSauda = () => {
   const { mode, modeColors: mc } = useThemeMode();
@@ -74,10 +77,10 @@ const GoldSauda = () => {
   const [loading, setLoading] = useState(false);
 
   // Pagination & Filters
+  const [tabValue, setTabValue] = useState('purchase');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [filterPartyId, setFilterPartyId] = useState('');
-  const [filterSaudaType, setFilterSaudaType] = useState('');
   const [filterGoldCategory, setFilterGoldCategory] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [filterStartDate, setFilterStartDate] = useState('');
@@ -104,6 +107,8 @@ const GoldSauda = () => {
   });
   const [oppositePendingSaudas, setOppositePendingSaudas] = useState([]);
   const [loadingOpposite, setLoadingOpposite] = useState(false);
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
+  const [savingSauda, setSavingSauda] = useState(false);
 
   // Fetch opposite pending saudas for cross cut
   useEffect(() => {
@@ -143,7 +148,7 @@ const GoldSauda = () => {
 
   useEffect(() => {
     fetchSaudas();
-  }, [page, filterPartyId, filterSaudaType, filterGoldCategory, filterStatus, filterStartDate, filterEndDate]);
+  }, [page, tabValue, filterPartyId, filterGoldCategory, filterStatus, filterStartDate, filterEndDate]);
 
   const fetchParties = async () => {
     try {
@@ -157,21 +162,25 @@ const GoldSauda = () => {
   const fetchSaudas = async () => {
     setLoading(true);
     try {
-      const params = {
-        page,
-        limit: 10,
+      const baseParams = {
         partyId: filterPartyId || undefined,
-        saudaType: filterSaudaType || undefined,
         goldCategory: filterGoldCategory || undefined,
         status: filterStatus || undefined,
         startDate: filterStartDate || undefined,
         endDate: filterEndDate || undefined
       };
-      const res = await goldService.getGoldSaudas(params);
-      if (res?.success) {
-        setSaudas(res.data?.saudas || []);
-        setSummary(res.data?.summary || summary);
-        setTotalPages(res.data?.pagination?.totalPages || 1);
+      const [listRes, summaryRes] = await Promise.all([
+        goldService.getGoldSaudas({ ...baseParams, page, limit: 10, saudaType: tabValue }),
+        goldService.getGoldSaudas({ ...baseParams, page: 1, limit: 1 })
+      ]);
+      if (listRes?.success) {
+        setSaudas(listRes.data?.saudas || []);
+        setTotalPages(listRes.data?.pagination?.totalPages || 1);
+      }
+      if (summaryRes?.success && summaryRes.data?.summary) {
+        setSummary(summaryRes.data.summary);
+      } else if (listRes?.success && listRes.data?.summary) {
+        setSummary(listRes.data.summary);
       }
     } catch (err) {
       toast.error('Failed to load gold saudas');
@@ -186,7 +195,7 @@ const GoldSauda = () => {
     setFormData({
       partyId: '',
       saudaDate: new Date().toISOString().split('T')[0],
-      saudaType: 'purchase',
+      saudaType: tabValue,
       goldCategory: 'fine',
       quantity: '',
       rate: '',
@@ -217,13 +226,17 @@ const GoldSauda = () => {
     setModalOpen(true);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = (e) => {
+    if (e && e.preventDefault) e.preventDefault();
     if (!formData.partyId || !formData.quantity || !formData.rate) {
       toast.error('Party, Quantity and Rate are required');
       return;
     }
+    setConfirmSaveOpen(true);
+  };
 
+  const executeSubmit = async () => {
+    setSavingSauda(true);
     try {
       if (editingId) {
         await goldService.updateGoldSauda(editingId, formData);
@@ -253,10 +266,14 @@ const GoldSauda = () => {
           toast.success('Gold sauda created successfully');
         }
       }
+      setConfirmSaveOpen(false);
       setModalOpen(false);
       fetchSaudas();
     } catch (err) {
+      setConfirmSaveOpen(false);
       toast.error(err?.response?.data?.message || 'Error saving gold sauda');
+    } finally {
+      setSavingSauda(false);
     }
   };
 
@@ -375,134 +392,291 @@ const GoldSauda = () => {
             '&:hover': { background: gradients.goldHover || 'linear-gradient(135deg, #d97706 0%, #b45309 100%)' }
           }}
         >
-          नया सौदा (New Sauda)
+          नया {tabValue === 'purchase' ? 'Purchase' : 'Sales'} सौदा
         </Button>
       </Box>
 
-      {/* Summary Cards */}
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid size={{ xs: 12, sm: 4 }}>
-          <Card
-            elevation={0}
+      {/* Summary Cards - 3 cards in 1 row (responsive) */}
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gap: { xs: 1, sm: 2 },
+          mb: { xs: 2, sm: 3 },
+        }}
+      >
+        <Card
+          elevation={0}
+          sx={{
+            p: { xs: 1, sm: 2 },
+            borderRadius: { xs: 2, sm: 3 },
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            bgcolor: isDark ? 'rgba(16, 185, 129, 0.08)' : '#f0fdf4',
+            border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.25)' : '#bbf7d0'}`,
+            borderLeft: { xs: '3px solid #16a34a', sm: '5px solid #16a34a' },
+            boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.04)',
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 1 }, mb: 0.5 }}>
+            <ShoppingCartIcon sx={{ color: isDark ? '#4ade80' : '#16a34a', fontSize: { xs: 15, sm: 20 }, flexShrink: 0 }} />
+            <Typography
+              variant="subtitle2"
+              sx={{
+                fontWeight: 700,
+                color: isDark ? '#86efac' : '#15803d',
+                fontSize: { xs: '0.68rem', sm: '0.875rem' },
+                lineHeight: 1.2,
+              }}
+            >
+              Purchase (खरीद)
+            </Typography>
+          </Box>
+          <Typography
+            variant="h5"
             sx={{
-              p: 2,
-              borderRadius: 3,
-              bgcolor: isDark ? 'rgba(16, 185, 129, 0.08)' : '#f0fdf4',
-              border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.25)' : '#bbf7d0'}`,
-              borderLeft: '5px solid #16a34a',
-              boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.04)'
+              fontWeight: 800,
+              color: isDark ? '#4ade80' : '#166534',
+              fontSize: { xs: '0.95rem', sm: '1.5rem' },
+              lineHeight: 1.2,
+              wordBreak: 'break-word',
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-              <ShoppingCartIcon sx={{ color: isDark ? '#4ade80' : '#16a34a', fontSize: 20 }} />
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: isDark ? '#86efac' : '#15803d' }}>
-                Purchase (खरीद पेंडिंग)
-              </Typography>
-            </Box>
-            <Typography variant="h5" sx={{ fontWeight: 800, color: isDark ? '#4ade80' : '#166534' }}>
-              {(summary.purchase.remaining || 0).toFixed(2)} g
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              कुल: {(summary.purchase.totalQuantity || 0).toFixed(2)}g | प्राप्त: {(summary.purchase.delivered || 0).toFixed(2)}g
-            </Typography>
-          </Card>
-        </Grid>
+            {(summary.purchase.remaining || 0).toFixed(2)} g
+          </Typography>
+          <Typography
+            variant="caption"
+            sx={{
+              color: 'text.secondary',
+              fontSize: { xs: '0.62rem', sm: '0.75rem' },
+              lineHeight: 1.25,
+              mt: 0.5,
+              display: 'block',
+            }}
+          >
+            कुल: {(summary.purchase.totalQuantity || 0).toFixed(2)}g | प्राप्त: {(summary.purchase.delivered || 0).toFixed(2)}g
+          </Typography>
+        </Card>
 
-        <Grid size={{ xs: 12, sm: 4 }}>
-          <Card
-            elevation={0}
+        <Card
+          elevation={0}
+          sx={{
+            p: { xs: 1, sm: 2 },
+            borderRadius: { xs: 2, sm: 3 },
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            bgcolor: isDark ? 'rgba(239, 68, 68, 0.08)' : '#fef2f2',
+            border: `1px solid ${isDark ? 'rgba(239, 68, 68, 0.25)' : '#fecaca'}`,
+            borderLeft: { xs: '3px solid #dc2626', sm: '5px solid #dc2626' },
+            boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.04)',
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 1 }, mb: 0.5 }}>
+            <SellIcon sx={{ color: isDark ? '#f87171' : '#dc2626', fontSize: { xs: 15, sm: 20 }, flexShrink: 0 }} />
+            <Typography
+              variant="subtitle2"
+              sx={{
+                fontWeight: 700,
+                color: isDark ? '#fca5a5' : '#b91c1c',
+                fontSize: { xs: '0.68rem', sm: '0.875rem' },
+                lineHeight: 1.2,
+              }}
+            >
+              Sales (बिक्री)
+            </Typography>
+          </Box>
+          <Typography
+            variant="h5"
             sx={{
-              p: 2,
-              borderRadius: 3,
-              bgcolor: isDark ? 'rgba(239, 68, 68, 0.08)' : '#fef2f2',
-              border: `1px solid ${isDark ? 'rgba(239, 68, 68, 0.25)' : '#fecaca'}`,
-              borderLeft: '5px solid #dc2626',
-              boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.04)'
+              fontWeight: 800,
+              color: isDark ? '#f87171' : '#991b1b',
+              fontSize: { xs: '0.95rem', sm: '1.5rem' },
+              lineHeight: 1.2,
+              wordBreak: 'break-word',
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-              <SellIcon sx={{ color: isDark ? '#f87171' : '#dc2626', fontSize: 20 }} />
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: isDark ? '#fca5a5' : '#b91c1c' }}>
-                Sales (बिक्री पेंडिंग)
-              </Typography>
-            </Box>
-            <Typography variant="h5" sx={{ fontWeight: 800, color: isDark ? '#f87171' : '#991b1b' }}>
-              {(summary.sales.remaining || 0).toFixed(2)} g
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              कुल: {(summary.sales.totalQuantity || 0).toFixed(2)}g | डिलीवर: {(summary.sales.delivered || 0).toFixed(2)}g
-            </Typography>
-          </Card>
-        </Grid>
+            {(summary.sales.remaining || 0).toFixed(2)} g
+          </Typography>
+          <Typography
+            variant="caption"
+            sx={{
+              color: 'text.secondary',
+              fontSize: { xs: '0.62rem', sm: '0.75rem' },
+              lineHeight: 1.25,
+              mt: 0.5,
+              display: 'block',
+            }}
+          >
+            कुल: {(summary.sales.totalQuantity || 0).toFixed(2)}g | डिलीवर: {(summary.sales.delivered || 0).toFixed(2)}g
+          </Typography>
+        </Card>
 
-        <Grid size={{ xs: 12, sm: 4 }}>
-          <Card
-            elevation={0}
-            sx={{
-              p: 2,
-              borderRadius: 3,
-              bgcolor: goldBg,
-              border: `1px solid ${goldBorder}`,
-              borderLeft: `5px solid ${goldAccent}`,
-              boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.04)'
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-              <span style={{ fontSize: 18 }}>⚖️</span>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: isDark ? '#fcd34d' : '#92400e' }}>
-                Net Position (नेट स्थिति)
-              </Typography>
-            </Box>
-            <Typography variant="h5" sx={{ fontWeight: 800, color: summary.netPending > 0 ? (isDark ? '#4ade80' : '#15803d') : (summary.netPending < 0 ? (isDark ? '#f87171' : '#b91c1c') : 'text.primary') }}>
+        <Card
+          elevation={0}
+          sx={{
+            p: { xs: 1, sm: 2 },
+            borderRadius: { xs: 2, sm: 3 },
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            bgcolor: goldBg,
+            border: `1px solid ${goldBorder}`,
+            borderLeft: { xs: `3px solid ${goldAccent}`, sm: `5px solid ${goldAccent}` },
+            boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.04)',
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 1 }, mb: 0.5 }}>
+            <Box component="span" sx={{ fontSize: { xs: 14, sm: 18 }, lineHeight: 1 }}>⚖️</Box>
+            <Typography
+              variant="subtitle2"
+              sx={{
+                fontWeight: 700,
+                color: isDark ? '#fcd34d' : '#92400e',
+                fontSize: { xs: '0.68rem', sm: '0.875rem' },
+                lineHeight: 1.2,
+              }}
+            >
+              Net Position
+            </Typography>
+          </Box>
+          <Box>
+            <Typography
+              variant="h5"
+              sx={{
+                fontWeight: 800,
+                fontSize: { xs: '0.95rem', sm: '1.5rem' },
+                lineHeight: 1.2,
+                color: summary.netPending > 0 ? (isDark ? '#4ade80' : '#15803d') : (summary.netPending < 0 ? (isDark ? '#f87171' : '#b91c1c') : 'text.primary'),
+              }}
+            >
               {Math.abs(summary.netPending || 0).toFixed(2)} g
-              <Typography component="span" variant="body2" sx={{ ml: 1, fontWeight: 700 }}>
-                {summary.netPending > 0 ? '(खरीद ज्यादा / Net Lena)' : (summary.netPending < 0 ? '(बिक्री ज्यादा / Net Dena)' : '(बराबर)')}
-              </Typography>
             </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              Purchase Pending - Sales Pending
+            <Typography
+              variant="caption"
+              sx={{
+                fontWeight: 700,
+                fontSize: { xs: '0.62rem', sm: '0.78rem' },
+                color: summary.netPending > 0 ? (isDark ? '#4ade80' : '#15803d') : (summary.netPending < 0 ? (isDark ? '#f87171' : '#b91c1c') : 'text.secondary'),
+                display: 'block',
+                lineHeight: 1.2,
+              }}
+            >
+              {summary.netPending > 0 ? '(Net Lena)' : (summary.netPending < 0 ? '(Net Dena)' : '(बराबर)')}
             </Typography>
-          </Card>
-        </Grid>
-      </Grid>
+          </Box>
+          <Typography
+            variant="caption"
+            sx={{
+              color: 'text.secondary',
+              fontSize: { xs: '0.6rem', sm: '0.75rem' },
+              lineHeight: 1.25,
+              mt: 0.5,
+              display: 'block',
+            }}
+          >
+            Purchase - Sales
+          </Typography>
+        </Card>
+      </Box>
 
-      {/* Filters Bar */}
-      <Paper elevation={0} sx={{ p: 2, mb: 3, borderRadius: 3, border: `1px solid ${mc.border}`, bgcolor: mc.background.paper }}>
-        <Grid container spacing={1.5} alignItems="center">
-          <Grid size={{ xs: 12, sm: 3 }}>
+      {/* Purchase / Sales Tabs (same as Silver Sauda) */}
+      <Paper
+        elevation={0}
+        sx={{
+          mb: 2,
+          borderRadius: 3,
+          border: `1px solid ${mc.border}`,
+          bgcolor: mc.background.paper,
+          overflow: 'hidden',
+        }}
+      >
+        <Tabs
+          value={tabValue}
+          onChange={(e, newValue) => {
+            setTabValue(newValue);
+            setPage(1);
+          }}
+          variant="fullWidth"
+          sx={{
+            '& .MuiTab-root': {
+              textTransform: 'none',
+              fontWeight: 700,
+              fontSize: { xs: '0.88rem', sm: '1rem' },
+              minHeight: { xs: 48, sm: 54 },
+            },
+            '& .Mui-selected': {
+              color: `${goldAccent} !important`,
+            },
+            '& .MuiTabs-indicator': {
+              backgroundColor: goldAccent,
+              height: 3,
+            },
+          }}
+        >
+          <Tab
+            value="purchase"
+            icon={<ShoppingCartIcon fontSize="small" />}
+            iconPosition="start"
+            label="Purchase Sauda (खरीद)"
+          />
+          <Tab
+            value="sales"
+            icon={<SellIcon fontSize="small" />}
+            iconPosition="start"
+            label="Sales Sauda (बिक्री)"
+          />
+        </Tabs>
+      </Paper>
+
+      {/* Filters Bar - 2 rows on mobile, 1 row on desktop */}
+      <Paper elevation={0} sx={{ p: { xs: 1.25, sm: 2 }, mb: { xs: 2, sm: 3 }, borderRadius: 3, border: `1px solid ${mc.border}`, bgcolor: mc.background.paper }}>
+        <Grid container spacing={{ xs: 1, sm: 1.5 }} alignItems="center">
+          <Grid size={{ xs: 4, md: 4 }}>
             <Autocomplete
               size="small"
               options={parties}
               getOptionLabel={(p) => p.partyName || ''}
               value={parties.find(p => p._id === filterPartyId) || null}
-              onChange={(e, val) => setFilterPartyId(val ? val._id : '')}
+              onChange={(e, val) => {
+                setFilterPartyId(val ? val._id : '');
+                setPage(1);
+              }}
               renderInput={(params) => <TextField {...params} label="Party फ़िल्टर" />}
             />
           </Grid>
-          <Grid size={{ xs: 6, sm: 2 }}>
-            <FormControl size="small" fullWidth>
-              <InputLabel>Type</InputLabel>
-              <Select value={filterSaudaType} label="Type" onChange={(e) => setFilterSaudaType(e.target.value)}>
-                <MenuItem value="">सभी (All)</MenuItem>
-                <MenuItem value="purchase">Purchase (खरीद)</MenuItem>
-                <MenuItem value="sales">Sales (बिक्री)</MenuItem>
-              </Select>
-            </FormControl>
-          </Grid>
-          <Grid size={{ xs: 6, sm: 2 }}>
+          <Grid size={{ xs: 4, md: 2 }}>
             <FormControl size="small" fullWidth>
               <InputLabel>Category</InputLabel>
-              <Select value={filterGoldCategory} label="Category" onChange={(e) => setFilterGoldCategory(e.target.value)}>
+              <Select
+                value={filterGoldCategory}
+                label="Category"
+                onChange={(e) => {
+                  setFilterGoldCategory(e.target.value);
+                  setPage(1);
+                }}
+              >
                 <MenuItem value="">सभी (All)</MenuItem>
                 <MenuItem value="fine">Fine (फाइन)</MenuItem>
                 <MenuItem value="kacha">Kacha (कच्चा)</MenuItem>
               </Select>
             </FormControl>
           </Grid>
-          <Grid size={{ xs: 6, sm: 2 }}>
+          <Grid size={{ xs: 4, md: 2 }}>
             <FormControl size="small" fullWidth>
               <InputLabel>Status</InputLabel>
-              <Select value={filterStatus} label="Status" onChange={(e) => setFilterStatus(e.target.value)}>
+              <Select
+                value={filterStatus}
+                label="Status"
+                onChange={(e) => {
+                  setFilterStatus(e.target.value);
+                  setPage(1);
+                }}
+              >
                 <MenuItem value="">सभी (All)</MenuItem>
                 <MenuItem value="pending">Pending</MenuItem>
                 <MenuItem value="partial">Partial</MenuItem>
@@ -510,24 +684,30 @@ const GoldSauda = () => {
               </Select>
             </FormControl>
           </Grid>
-          <Grid size={{ xs: 6, sm: 1.5 }}>
+          <Grid size={{ xs: 6, md: 2 }}>
             <TextField
               size="small"
               type="date"
               label="From"
               value={filterStartDate}
-              onChange={(e) => setFilterStartDate(e.target.value)}
+              onChange={(e) => {
+                setFilterStartDate(e.target.value);
+                setPage(1);
+              }}
               InputLabelProps={{ shrink: true }}
               fullWidth
             />
           </Grid>
-          <Grid size={{ xs: 6, sm: 1.5 }}>
+          <Grid size={{ xs: 6, md: 2 }}>
             <TextField
               size="small"
               type="date"
               label="To"
               value={filterEndDate}
-              onChange={(e) => setFilterEndDate(e.target.value)}
+              onChange={(e) => {
+                setFilterEndDate(e.target.value);
+                setPage(1);
+              }}
               InputLabelProps={{ shrink: true }}
               fullWidth
             />
@@ -537,8 +717,8 @@ const GoldSauda = () => {
 
       {/* Table */}
       <Paper elevation={0} sx={{ borderRadius: 3, border: `1px solid ${mc.border}`, bgcolor: mc.background.paper, overflow: 'hidden' }}>
-        <TableContainer>
-          <Table size="small">
+        <TableContainer sx={{ overflowX: 'auto' }}>
+          <Table size="small" sx={{ minWidth: 850 }}>
             <TableHead sx={{ bgcolor: isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.08)' }}>
               <TableRow>
                 <TableCell sx={{ fontWeight: 700, color: isDark ? '#fbbf24' : '#92400e' }}>सौदा No</TableCell>
@@ -1047,6 +1227,36 @@ const GoldSauda = () => {
           </Button>
         </DialogActions>
       </Dialog>
+      <SaveConfirmDialog
+        open={confirmSaveOpen}
+        title={editingId ? 'Confirm Update Gold Sauda' : 'Confirm Save Gold Sauda'}
+        confirmText={editingId ? 'Confirm & Update' : 'Confirm & Save'}
+        loading={savingSauda}
+        onClose={() => setConfirmSaveOpen(false)}
+        onConfirm={executeSubmit}
+        rows={(() => {
+          const partyObj = parties.find((p) => p._id === formData.partyId);
+          const prevCross = Number(editingSauda?.crossQuantity) || 0;
+          const crossQty = Math.max(0, (parseFloat(formData.quantity) || 0) - (parseFloat(formData.crossDelivered) || 0) - prevCross);
+          return [
+            { label: 'Party', value: partyObj?.partyName || editingSauda?.partyId?.partyName || '-' },
+            { label: 'Sauda Type', value: formData.saudaType === 'purchase' ? 'Purchase' : 'Sales' },
+            { label: 'Category', value: formData.goldCategory === 'kacha' ? 'Kacha Gold' : 'Fine Gold' },
+            { label: 'Date', value: formData.saudaDate ? new Date(formData.saudaDate).toLocaleDateString('en-GB') : '-' },
+            { label: 'Quantity', value: `${formData.quantity} g` },
+            { label: 'Rate', value: `₹${Number(formData.rate || 0).toLocaleString('en-IN')} / ${formData.ratePer || 10}g` },
+            { label: 'Est. Amount', value: `₹${calcTotalAmount().toLocaleString('en-IN')}`, highlight: true },
+            formData.isCrossCut
+              ? {
+                  label: 'Cross Cut',
+                  value: editingId ? `Yes (${crossQty.toFixed(2)} g)` : 'Yes',
+                  highlight: true,
+                }
+              : null,
+            formData.remarks ? { label: 'Remarks', value: formData.remarks } : null,
+          ];
+        })()}
+      />
     </Container>
   );
 };

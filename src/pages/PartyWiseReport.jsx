@@ -86,26 +86,31 @@ const PartyWiseReport = () => {
         return (p.payment?.lena || 0) > 0 || (p.payment?.dena || 0) > 0;
       }
       if (filterTab === 2) {
-        // Fine Pending (Kachi or Chorsa Net Fine != 0)
+        // Fine Pending (Kachi, Chorsa, Bank or Gold Net Fine != 0)
         return (
           Math.abs(p.fine?.kachi?.netFine || 0) > 0.001 ||
           Math.abs(p.fine?.chorsa999?.netFine || 0) > 0.001 ||
-          Math.abs(p.fine?.bank9999?.netFine || 0) > 0.001
+          Math.abs(p.fine?.bank9999?.netFine || 0) > 0.001 ||
+          Math.abs(p.fine?.goldFine?.netFine || 0) > 0.001
         );
       }
       if (filterTab === 3) {
-        // Only Lena (Payment Lena > 0 or Kachi Leni > 0 or Chorsa Leni > 0)
+        // Only Lena (Payment Lena > 0 or Kachi/Chorsa/Bank/Gold Leni > 0)
         const isPaymentLena = p.payment?.status === 'lena';
         const isKachiLeni = p.fine?.kachi?.status === 'leni';
         const isChorsaLeni = p.fine?.chorsa999?.status === 'leni';
-        return isPaymentLena || isKachiLeni || isChorsaLeni;
+        const isBankLeni = p.fine?.bank9999?.status === 'leni';
+        const isGoldLeni = p.fine?.goldFine?.status === 'leni';
+        return isPaymentLena || isKachiLeni || isChorsaLeni || isBankLeni || isGoldLeni;
       }
       if (filterTab === 4) {
-        // Only Dena (Payment Dena > 0 or Kachi Deni/Jama > 0 or Chorsa Deni/Jama > 0)
+        // Only Dena (Payment Dena > 0 or Kachi/Chorsa/Bank/Gold Deni/Jama > 0)
         const isPaymentDena = p.payment?.status === 'dena';
         const isKachiDeni = p.fine?.kachi?.status === 'deni';
         const isChorsaDeni = p.fine?.chorsa999?.status === 'deni';
-        return isPaymentDena || isKachiDeni || isChorsaDeni;
+        const isBankDeni = p.fine?.bank9999?.status === 'deni';
+        const isGoldDeni = p.fine?.goldFine?.status === 'deni';
+        return isPaymentDena || isKachiDeni || isChorsaDeni || isBankDeni || isGoldDeni;
       }
       if (filterTab === 5) {
         // Pending Delivery (Purchase or Sales > 0)
@@ -228,8 +233,9 @@ const PartyWiseReport = () => {
             : '-';
 
         const pDel = p.pendingDelivery;
+        const delStatus = pDel?.status || pDel?.deliveryStatus;
         const delText = pDel && pDel.hasPending
-          ? `${pDel.absNetQty.toFixed(2)}g ${pDel.deliveryStatus === 'leni' ? 'लेनी' : 'देनी'}${pDel.netAvgRate > 0 ? ` @ ₹${pDel.netAvgRate}` : ''}`
+          ? `${pDel.absNetQty.toFixed(2)}g ${delStatus === 'leni' ? 'लेनी' : (delStatus === 'deni' ? 'देनी' : 'बराबर')}${pDel.netAvgRate > 0 ? ` @ ₹${pDel.netAvgRate}` : ''}`
           : '-';
 
         return `
@@ -905,28 +911,31 @@ const PartyWiseReport = () => {
 
                       {/* Pending Delivery */}
                       <TableCell sx={{ textAlign: 'center' }}>
-                        {p.pendingDelivery?.hasPending ? (
-                          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.3 }}>
-                            <Chip
-                              icon={<DeliveryIcon sx={{ fontSize: '13px !important' }} />}
-                              size="small"
-                              label={`${p.pendingDelivery.absNetQty.toFixed(2)}g ${p.pendingDelivery.deliveryStatus === 'leni' ? 'लेनी' : 'देनी'}${p.pendingDelivery.netAvgRate > 0 ? ` @ ₹${p.pendingDelivery.netAvgRate}` : ''}`}
-                              sx={{
-                                fontWeight: 700,
-                                fontSize: '0.73rem',
-                                bgcolor: p.pendingDelivery.deliveryStatus === 'leni' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                                color: p.pendingDelivery.deliveryStatus === 'leni' ? '#047857' : '#b91c1c',
-                              }}
-                            />
-                            {(p.pendingDelivery.purchaseQty > 0 || p.pendingDelivery.salesQty > 0) && (
-                              <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontSize: '0.68rem', lineHeight: 1.1 }}>
-                                {p.pendingDelivery.purchaseQty > 0 && `खरीद: ${p.pendingDelivery.purchaseQty.toFixed(1)}g @ ₹${p.pendingDelivery.purchaseAvgRate}`}
-                                {p.pendingDelivery.purchaseQty > 0 && p.pendingDelivery.salesQty > 0 && ' | '}
-                                {p.pendingDelivery.salesQty > 0 && `बिक्री: ${p.pendingDelivery.salesQty.toFixed(1)}g @ ₹${p.pendingDelivery.salesAvgRate}`}
-                              </Typography>
-                            )}
-                          </Box>
-                        ) : (
+                        {p.pendingDelivery?.hasPending ? (() => {
+                          const delStatus = p.pendingDelivery.status || p.pendingDelivery.deliveryStatus;
+                          return (
+                            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.3 }}>
+                              <Chip
+                                icon={<DeliveryIcon sx={{ fontSize: '13px !important' }} />}
+                                size="small"
+                                label={`${p.pendingDelivery.absNetQty.toFixed(2)}g ${delStatus === 'leni' ? 'लेनी' : (delStatus === 'deni' ? 'देनी' : 'बराबर')}${p.pendingDelivery.netAvgRate > 0 ? ` @ ₹${p.pendingDelivery.netAvgRate}` : ''}`}
+                                sx={{
+                                  fontWeight: 700,
+                                  fontSize: '0.73rem',
+                                  bgcolor: delStatus === 'leni' ? 'rgba(16, 185, 129, 0.15)' : delStatus === 'deni' ? 'rgba(239, 68, 68, 0.15)' : '#e2e8f0',
+                                  color: delStatus === 'leni' ? '#047857' : delStatus === 'deni' ? '#b91c1c' : '#475569',
+                                }}
+                              />
+                              {(p.pendingDelivery.purchaseQty > 0 || p.pendingDelivery.salesQty > 0) && (
+                                <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontSize: '0.68rem', lineHeight: 1.1 }}>
+                                  {p.pendingDelivery.purchaseQty > 0 && `खरीद: ${p.pendingDelivery.purchaseQty.toFixed(1)}g @ ₹${p.pendingDelivery.purchaseAvgRate}`}
+                                  {p.pendingDelivery.purchaseQty > 0 && p.pendingDelivery.salesQty > 0 && ' | '}
+                                  {p.pendingDelivery.salesQty > 0 && `बिक्री: ${p.pendingDelivery.salesQty.toFixed(1)}g @ ₹${p.pendingDelivery.salesAvgRate}`}
+                                </Typography>
+                              )}
+                            </Box>
+                          );
+                        })() : (
                           <span style={{ color: '#94a3b8' }}>-</span>
                         )}
                       </TableCell>
@@ -949,7 +958,7 @@ const PartyWiseReport = () => {
                           </Tooltip>
 
                           {p.pendingDelivery?.hasPending && (
-                            <Tooltip title={`बाकी डिलीवरी WhatsApp पर भेजें (${p.pendingDelivery.absNetQty.toFixed(2)}g ${p.pendingDelivery.deliveryStatus === 'leni' ? 'लेनी' : 'देनी'})`}>
+                            <Tooltip title={`बाकी डिलीवरी WhatsApp पर भेजें (${p.pendingDelivery.absNetQty.toFixed(2)}g ${(p.pendingDelivery.status || p.pendingDelivery.deliveryStatus) === 'leni' ? 'लेनी' : 'देनी'})`}>
                               <IconButton
                                 size="small"
                                 onClick={() => handleSendPendingDeliveryWhatsApp(p)}

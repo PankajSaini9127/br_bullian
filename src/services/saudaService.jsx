@@ -131,6 +131,16 @@ async function closeSaudaOrAdjust(id, data) {
   }
 }
 
+async function crossCutSauda(id, data) {
+  try {
+    const response = await apiInstance.post(`/sauda/${id}/crosscut`, data);
+    return response.data;
+  } catch (error) {
+    console.error('Error cross cutting sauda:', error.response?.data || error.message);
+    throw error;
+  }
+}
+
 // Show the BR logo loader while requests are in flight
 attachLoaderInterceptors(apiInstance);
 
@@ -144,5 +154,6 @@ export default {
   getPartyPendingKachiSaudas,
   getOppositePendingSaudas,
   closeSaudaOrAdjust,
+  crossCutSauda,
 };
 

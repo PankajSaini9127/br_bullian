@@ -435,8 +435,8 @@ const GoldPalta = () => {
       </Box>
 
       {/* KPI Summary Cards */}
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
+      <Grid container spacing={{ xs: 1.25, sm: 2 }} sx={{ mb: 3 }}>
+        <Grid size={{ xs: 6, sm: 4, md: 2.4 }}>
           <Card
             elevation={0}
             sx={{
@@ -460,7 +460,7 @@ const GoldPalta = () => {
           </Card>
         </Grid>
 
-        <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
+        <Grid size={{ xs: 6, sm: 4, md: 2.4 }}>
           <Card
             elevation={0}
             sx={{
@@ -484,7 +484,7 @@ const GoldPalta = () => {
           </Card>
         </Grid>
 
-        <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
+        <Grid size={{ xs: 6, sm: 4, md: 2.4 }}>
           <Card
             elevation={0}
             sx={{
@@ -508,7 +508,7 @@ const GoldPalta = () => {
           </Card>
         </Grid>
 
-        <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
+        <Grid size={{ xs: 6, sm: 4, md: 2.4 }}>
           <Card
             elevation={0}
             sx={{
@@ -532,7 +532,7 @@ const GoldPalta = () => {
           </Card>
         </Grid>
 
-        <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
+        <Grid size={{ xs: 6, sm: 4, md: 2.4 }}>
           <Card
             elevation={0}
             sx={{

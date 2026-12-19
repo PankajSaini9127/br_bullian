@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
 import {
   Container,
   Paper,
@@ -34,7 +33,6 @@ const Login = () => {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const handleChange = (e) => {
@@ -125,12 +123,6 @@ const Login = () => {
             {error && (
               <Alert severity="error" sx={{ width: '100%', mb: 2 }}>
                 {error}
-              </Alert>
-            )}
-
-            {success && (
-              <Alert severity="success" sx={{ width: '100%', mb: 2 }}>
-                Login successful! Welcome back.
               </Alert>
             )}
 
@@ -233,12 +225,6 @@ const Login = () => {
               >
                 {loading ? <CircularProgress size={24} color="inherit" /> : 'Sign In'}
               </Button>
-              <Divider sx={{ my: 1.5, borderColor: 'divider', borderWidth: 1 }} />
-              <Box sx={{ textAlign: 'center' }}>
-                <Link href="#" variant="body2" sx={{ color: '#6366f1', fontWeight: 600, '&:hover': { color: '#ec4899' } }}>
-                  Forgot password?
-                </Link>
-              </Box>
             </Box>
           </Paper>
           <Typography variant="body2" color="text.secondary" align="center" sx={{ mt: { xs: 2, sm: 3 } }}>

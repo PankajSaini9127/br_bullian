@@ -27,6 +27,8 @@ import {
   Pagination,
   Card,
   CardContent,
+  Collapse,
+  Divider,
 } from '@mui/material';
 import {
   Inventory as InventoryIcon,
@@ -430,14 +432,34 @@ const StockVerification = () => {
     </Card>
   );
 
+  const cashDiff = caseVerified.physicalBalance
+    ? Math.trunc(parseFloat(caseVerified.physicalBalance) - cashBookData.netCash)
+    : null;
+  const chorsaDiffVal = verifiedChorsa999.weight
+    ? parseFloat(verifiedChorsa999.weight) - chorsa999Stock.netWeight
+    : null;
+  const bankDiffVal = verifiedBank9999.weight
+    ? parseFloat(verifiedBank9999.weight) - bank9999Stock.netWeight
+    : null;
+
   return (
-    <Container maxWidth={false} sx={{ mt: 1, mb: 1, px: { xs: 1, sm: 2, md: 3 } }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+    <Container maxWidth={false} sx={{ mt: 1, mb: 2, px: { xs: 1, sm: 2, md: 3 } }}>
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: { xs: 'row', sm: 'row' },
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 1.5,
+          mb: 2,
+        }}
+      >
         <Typography
           variant="h5"
           sx={{
             fontWeight: 700,
-            fontSize: { xs: '1.25rem', sm: '1.5rem' },
+            fontSize: { xs: '1.15rem', sm: '1.5rem' },
             background: gradients.primary,
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
@@ -452,32 +474,297 @@ const StockVerification = () => {
           value={verificationDate}
           onChange={(e) => setVerificationDate(e.target.value)}
           InputLabelProps={{ shrink: true }}
+          sx={{
+            width: { xs: '100%', sm: 'auto' },
+            minWidth: { sm: 170 },
+          }}
         />
       </Box>
 
-      <Paper sx={{ borderRadius: 2, p: { xs: 1.5, sm: 2, md: 3 }, mb: 2 }}>
-        <Tabs value={tabValue} onChange={(e, v) => setTabValue(v)} sx={{ mb: 3 }}>
-          <Tab icon={<InventoryIcon />} label="Verify Stock & Cash" />
-          <Tab icon={<ListIcon />} label="Verification History" />
+      <Paper sx={{ borderRadius: 2, p: { xs: 1.25, sm: 2, md: 3 }, mb: 2 }}>
+        <Tabs
+          value={tabValue}
+          onChange={(e, v) => setTabValue(v)}
+          variant="fullWidth"
+          sx={{
+            mb: { xs: 2, sm: 3 },
+            borderBottom: 1,
+            borderColor: 'divider',
+            minHeight: { xs: 44, sm: 52 },
+            '& .MuiTab-root': {
+              minHeight: { xs: 44, sm: 52 },
+              fontSize: { xs: '0.78rem', sm: '0.9rem' },
+              fontWeight: 600,
+              textTransform: 'none',
+              px: { xs: 1, sm: 2 },
+            },
+          }}
+        >
+          <Tab icon={<InventoryIcon fontSize="small" />} iconPosition="start" label="Verify Stock & Cash" />
+          <Tab icon={<ListIcon fontSize="small" />} iconPosition="start" label="Verification History" />
         </Tabs>
 
         {tabValue === 0 && (
           <Box>
             {editId && (
-              <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                 <Chip label="Editing existing verification" color="warning" size="small" />
                 <Button size="small" onClick={handleCancelEdit} sx={{ color: '#ef4444' }}>Cancel Edit</Button>
               </Box>
             )}
 
-            <Grid container spacing={3}>
+            {/* Mobile Card View (xs, sm) */}
+            <Stack spacing={2} sx={{ display: { xs: 'flex', md: 'none' } }}>
+              {/* Cash Balance Card */}
+              <Card variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
+                <Box
+                  sx={{
+                    background: 'linear-gradient(135deg, #0891b2 0%, #0e7490 100%)',
+                    px: 1.5,
+                    py: 1,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
+                  <Typography variant="subtitle1" sx={{ color: '#fff', fontWeight: 700, fontSize: '0.95rem' }}>
+                    Cash Balance
+                  </Typography>
+                  <Chip
+                    label={cashDiff !== null ? `Diff: ₹${cashDiff.toLocaleString('en-IN')}` : 'Diff: -'}
+                    size="small"
+                    sx={{
+                      bgcolor: 'rgba(255,255,255,0.2)',
+                      color: '#fff',
+                      fontWeight: 700,
+                      fontSize: '0.72rem',
+                      height: 22,
+                    }}
+                  />
+                </Box>
+                <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
+                  <Grid container spacing={1} sx={{ mb: 1.5, p: 1, borderRadius: 1.5, bgcolor: mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f0f9ff' }}>
+                    <Grid size={{ xs: 4 }}>
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem' }}>
+                        System In
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.8rem' }}>
+                        ₹{Math.trunc(cashBookData.totalIncoming).toLocaleString('en-IN')}
+                      </Typography>
+                    </Grid>
+                    <Grid size={{ xs: 4 }}>
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem' }}>
+                        System Out
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.8rem' }}>
+                        ₹{Math.trunc(cashBookData.totalOutgoing).toLocaleString('en-IN')}
+                      </Typography>
+                    </Grid>
+                    <Grid size={{ xs: 4 }}>
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem' }}>
+                        Net Cash
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.8rem', color: '#0891b2' }}>
+                        ₹{Math.trunc(cashBookData.netCash).toLocaleString('en-IN')}
+                      </Typography>
+                    </Grid>
+                  </Grid>
+                  <Grid container spacing={1.25}>
+                    <Grid size={{ xs: 6 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        type="number"
+                        label="Physical Cash (₹)"
+                        placeholder="Cash Balance"
+                        value={caseVerified.physicalBalance}
+                        onChange={(e) => setCaseVerified(prev => ({ ...prev, physicalBalance: e.target.value }))}
+                      />
+                    </Grid>
+                    <Grid size={{ xs: 6 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        label="Remark"
+                        placeholder="Remark"
+                        value={caseVerified.remark}
+                        onChange={(e) => setCaseVerified(prev => ({ ...prev, remark: e.target.value }))}
+                      />
+                    </Grid>
+                  </Grid>
+                </CardContent>
+              </Card>
+
+              {/* Chorsa 999 Stock Card */}
+              <Card variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
+                <Box
+                  sx={{
+                    background: gradients.primary,
+                    px: 1.5,
+                    py: 1,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
+                  <Typography variant="subtitle1" sx={{ color: '#fff', fontWeight: 700, fontSize: '0.95rem' }}>
+                    Chorsa 999 Stock
+                  </Typography>
+                  <Chip
+                    label={chorsaDiffVal !== null ? `Diff: ${chorsaDiffVal > 0 ? '+' : ''}${chorsaDiffVal.toFixed(1)}g` : 'Diff: -'}
+                    size="small"
+                    sx={{
+                      bgcolor: 'rgba(255,255,255,0.2)',
+                      color: '#fff',
+                      fontWeight: 700,
+                      fontSize: '0.72rem',
+                      height: 22,
+                    }}
+                  />
+                </Box>
+                <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
+                  <Grid container spacing={1} sx={{ mb: 1.5, p: 1, borderRadius: 1.5, bgcolor: mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#eef2ff' }}>
+                    <Grid size={{ xs: 4 }}>
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem' }}>
+                        System Buy
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem' }}>
+                        {chorsa999Stock.buyWeight.toFixed(1)}g
+                      </Typography>
+                    </Grid>
+                    <Grid size={{ xs: 4 }}>
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem' }}>
+                        System Sell
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem' }}>
+                        {chorsa999Stock.sellWeight.toFixed(1)}g
+                      </Typography>
+                    </Grid>
+                    <Grid size={{ xs: 4 }}>
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem' }}>
+                        Net Stock
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.82rem', color: '#6366f1' }}>
+                        {chorsa999Stock.netWeight.toFixed(1)}g
+                      </Typography>
+                    </Grid>
+                  </Grid>
+                  <Grid container spacing={1.25}>
+                    <Grid size={{ xs: 6 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        type="number"
+                        label="Physical Weight (g)"
+                        placeholder="Weight"
+                        value={verifiedChorsa999.weight}
+                        onChange={(e) => setVerifiedChorsa999(prev => ({ ...prev, weight: e.target.value }))}
+                      />
+                    </Grid>
+                    <Grid size={{ xs: 6 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        label="Remark"
+                        placeholder="Remark"
+                        value={verifiedChorsa999.remark}
+                        onChange={(e) => setVerifiedChorsa999(prev => ({ ...prev, remark: e.target.value }))}
+                      />
+                    </Grid>
+                  </Grid>
+                </CardContent>
+              </Card>
+
+              {/* Bank 9999 Stock Card */}
+              <Card variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
+                <Box
+                  sx={{
+                    background: 'linear-gradient(135deg, #ec4899 0%, #db2777 100%)',
+                    px: 1.5,
+                    py: 1,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
+                  <Typography variant="subtitle1" sx={{ color: '#fff', fontWeight: 700, fontSize: '0.95rem' }}>
+                    Bank 9999 Stock
+                  </Typography>
+                  <Chip
+                    label={bankDiffVal !== null ? `Diff: ${bankDiffVal > 0 ? '+' : ''}${bankDiffVal.toFixed(1)}g` : 'Diff: -'}
+                    size="small"
+                    sx={{
+                      bgcolor: 'rgba(255,255,255,0.2)',
+                      color: '#fff',
+                      fontWeight: 700,
+                      fontSize: '0.72rem',
+                      height: 22,
+                    }}
+                  />
+                </Box>
+                <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
+                  <Grid container spacing={1} sx={{ mb: 1.5, p: 1, borderRadius: 1.5, bgcolor: mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fdf2f8' }}>
+                    <Grid size={{ xs: 4 }}>
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem' }}>
+                        System Buy
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem' }}>
+                        {bank9999Stock.buyWeight.toFixed(1)}g
+                      </Typography>
+                    </Grid>
+                    <Grid size={{ xs: 4 }}>
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem' }}>
+                        System Sell
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem' }}>
+                        {bank9999Stock.sellWeight.toFixed(1)}g
+                      </Typography>
+                    </Grid>
+                    <Grid size={{ xs: 4 }}>
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem' }}>
+                        Net Stock
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.82rem', color: '#db2777' }}>
+                        {bank9999Stock.netWeight.toFixed(1)}g
+                      </Typography>
+                    </Grid>
+                  </Grid>
+                  <Grid container spacing={1.25}>
+                    <Grid size={{ xs: 6 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        type="number"
+                        label="Physical Weight (g)"
+                        placeholder="Weight"
+                        value={verifiedBank9999.weight}
+                        onChange={(e) => setVerifiedBank9999(prev => ({ ...prev, weight: e.target.value }))}
+                      />
+                    </Grid>
+                    <Grid size={{ xs: 6 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        label="Remark"
+                        placeholder="Remark"
+                        value={verifiedBank9999.remark}
+                        onChange={(e) => setVerifiedBank9999(prev => ({ ...prev, remark: e.target.value }))}
+                      />
+                    </Grid>
+                  </Grid>
+                </CardContent>
+              </Card>
+            </Stack>
+
+            {/* Desktop Table View (md+) */}
+            <Grid container spacing={3} sx={{ display: { xs: 'none', md: 'flex' } }}>
               <Grid size={{ xs: 12 }}>
                 {/* Cash Balance Section */}
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 1.5, color: 'text.primary' }}>
                   Cash Balance
                 </Typography>
                 <TableContainer component={Paper} elevation={1} sx={{ mb: 4, border: '1px solid', borderColor: 'divider' }}>
-                  <Table size="small" sx={{ minWidth: { xs: 800, sm: '100%' } }}>
+                  <Table size="small">
                     <TableHead>
                       <TableRow sx={{ background: 'linear-gradient(135deg, #0891b2 0%, #0e7490 100%)' }}>
                         <TableCell sx={{ color: '#fff', fontWeight: 600 }}>System Buy (In)</TableCell>
@@ -527,7 +814,7 @@ const StockVerification = () => {
                   Chorsa 999 Stock
                 </Typography>
                 <TableContainer component={Paper} elevation={1} sx={{ mb: 4, border: '1px solid', borderColor: 'divider' }}>
-                  <Table size="small" sx={{ minWidth: { xs: 800, sm: '100%' } }}>
+                  <Table size="small">
                     <TableHead>
                       <TableRow sx={{ background: gradients.primary }}>
                         <TableCell sx={{ color: '#fff', fontWeight: 600 }}>System Buy</TableCell>
@@ -577,7 +864,7 @@ const StockVerification = () => {
                   Bank 9999 Stock
                 </Typography>
                 <TableContainer component={Paper} elevation={1} sx={{ mb: 3, border: '1px solid', borderColor: 'divider' }}>
-                  <Table size="small" sx={{ minWidth: { xs: 800, sm: '100%' } }}>
+                  <Table size="small">
                     <TableHead>
                       <TableRow sx={{ background: 'linear-gradient(135deg, #ec4899 0%, #db2777 100%)' }}>
                         <TableCell sx={{ color: '#fff', fontWeight: 600 }}>System Buy</TableCell>
@@ -625,12 +912,20 @@ const StockVerification = () => {
             </Grid>
 
             {/* Bottom Actions Row */}
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2, mt: 4 }}>
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: { xs: 'column-reverse', sm: 'row' },
+                justifyContent: 'flex-end',
+                gap: { xs: 1.25, sm: 2 },
+                mt: { xs: 2.5, sm: 4 },
+              }}
+            >
               <Button
                 variant="outlined"
                 startIcon={<ResetIcon />}
                 onClick={handlePreFillSystemValues}
-                sx={{ borderRadius: 2 }}
+                sx={{ borderRadius: 2, width: { xs: '100%', sm: 'auto' } }}
               >
                 Reset to Live System Values
               </Button>
@@ -644,6 +939,7 @@ const StockVerification = () => {
                   '&:hover': { background: gradients.successDarkHover },
                   px: 4,
                   borderRadius: 2,
+                  width: { xs: '100%', sm: 'auto' },
                 }}
               >
                 {editId ? 'Update Verification' : 'Save Verification'}
@@ -654,7 +950,171 @@ const StockVerification = () => {
 
         {tabValue === 1 && (
           <Box>
-            <TableContainer component={Paper} elevation={1} sx={{ border: '1px solid', borderColor: 'divider' }}>
+            {/* Mobile Card List View (xs, sm) */}
+            <Stack spacing={1.5} sx={{ display: { xs: 'flex', md: 'none' } }}>
+              {verifications.map((v, index) => {
+                const chorsaDiff = (v.chorsa999?.physicalWeight || 0) - (v.chorsa999?.systemWeight || 0);
+                const bankDiff = (v.bank9999?.physicalWeight || 0) - (v.bank9999?.systemWeight || 0);
+                const cashHistDiff = (v.cash?.physicalBalance || v.physicalBalance || 0) - (v.cash?.systemNet || 0);
+                const isExpanded = !!expandedRows[v._id];
+
+                return (
+                  <Card key={v._id} variant="outlined" sx={{ borderRadius: 2 }}>
+                    <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                        <Stack direction="row" spacing={1} alignItems="center">
+                          <Chip label={`#${(page - 1) * limit + index + 1}`} size="small" color="primary" sx={{ height: 22, fontWeight: 700, fontSize: '0.72rem' }} />
+                          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                            {v.date ? new Date(v.date).toLocaleDateString('en-GB') : '-'}
+                          </Typography>
+                        </Stack>
+                        <Stack direction="row" spacing={0.5} alignItems="center">
+                          <IconButton size="small" onClick={() => handleEdit(v)} sx={{ color: '#6366f1' }}>
+                            <EditIcon fontSize="small" />
+                          </IconButton>
+                          <IconButton size="small" onClick={() => handleDeleteClick(v._id)} sx={{ color: '#ef4444' }}>
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                          <IconButton size="small" onClick={() => toggleRow(v._id)} sx={{ color: isExpanded ? '#6366f1' : 'text.secondary' }}>
+                            {isExpanded ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
+                          </IconButton>
+                        </Stack>
+                      </Box>
+
+                      <Grid container spacing={1} sx={{ p: 1, borderRadius: 1.5, bgcolor: mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f8fafc' }}>
+                        <Grid size={{ xs: 4 }}>
+                          <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.66rem' }}>
+                            Cash (₹)
+                          </Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.78rem' }}>
+                            ₹{Math.trunc(v.physicalBalance || 0).toLocaleString('en-IN')}
+                          </Typography>
+                        </Grid>
+                        <Grid size={{ xs: 4 }}>
+                          <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.66rem' }}>
+                            Chorsa 999
+                          </Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.78rem' }}>
+                            {(v.chorsa999?.physicalWeight || 0).toFixed(1)}g
+                          </Typography>
+                          {chorsaDiff !== 0 && (
+                            <Chip
+                              label={`${chorsaDiff > 0 ? '+' : ''}${chorsaDiff.toFixed(1)}`}
+                              size="small"
+                              color={chorsaDiff > 0 ? 'info' : 'error'}
+                              sx={{ height: 16, fontSize: '0.62rem', fontWeight: 600, mt: 0.25 }}
+                            />
+                          )}
+                        </Grid>
+                        <Grid size={{ xs: 4 }}>
+                          <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.66rem' }}>
+                            Bank 9999
+                          </Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.78rem' }}>
+                            {(v.bank9999?.physicalWeight || 0).toFixed(1)}g
+                          </Typography>
+                          {bankDiff !== 0 && (
+                            <Chip
+                              label={`${bankDiff > 0 ? '+' : ''}${bankDiff.toFixed(1)}`}
+                              size="small"
+                              color={bankDiff > 0 ? 'info' : 'error'}
+                              sx={{ height: 16, fontSize: '0.62rem', fontWeight: 600, mt: 0.25 }}
+                            />
+                          )}
+                        </Grid>
+                      </Grid>
+
+                      {v.remark && (
+                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+                          <strong>Remark:</strong> {v.remark}
+                        </Typography>
+                      )}
+
+                      <Collapse in={isExpanded}>
+                        <Divider sx={{ my: 1.25 }} />
+                        <Typography variant="caption" sx={{ fontWeight: 700, color: '#6366f1', display: 'block', mb: 1 }}>
+                          Verification Stock & Cash Breakdown
+                        </Typography>
+                        <Stack spacing={1}>
+                          {/* Cash Breakdown */}
+                          <Box sx={{ p: 1, borderRadius: 1.5, border: '1px solid', borderColor: 'divider', borderLeft: '3px solid #0891b2' }}>
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                              <Typography variant="caption" sx={{ fontWeight: 700 }}>Cash Balance</Typography>
+                              <Typography variant="caption" sx={{ fontWeight: 700, color: cashHistDiff >= 0 ? '#10b981' : '#ef4444' }}>
+                                Diff: ₹{Math.trunc(cashHistDiff).toLocaleString('en-IN')}
+                              </Typography>
+                            </Box>
+                            <Typography variant="caption" color="text.secondary" display="block">
+                              In: ₹{Math.trunc(v.cash?.systemIn || 0).toLocaleString('en-IN')} | Out: ₹{Math.trunc(v.cash?.systemOut || 0).toLocaleString('en-IN')}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary" display="block">
+                              Net: <strong>₹{Math.trunc(v.cash?.systemNet || 0).toLocaleString('en-IN')}</strong> | Physical: <strong>₹{Math.trunc(v.cash?.physicalBalance || v.physicalBalance || 0).toLocaleString('en-IN')}</strong>
+                            </Typography>
+                            {(v.cash?.remark || v.remark) && (
+                              <Typography variant="caption" color="text.secondary" display="block">
+                                Remark: {v.cash?.remark || v.remark}
+                              </Typography>
+                            )}
+                          </Box>
+
+                          {/* Chorsa Breakdown */}
+                          <Box sx={{ p: 1, borderRadius: 1.5, border: '1px solid', borderColor: 'divider', borderLeft: '3px solid #6366f1' }}>
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                              <Typography variant="caption" sx={{ fontWeight: 700 }}>Chorsa 999</Typography>
+                              <Typography variant="caption" sx={{ fontWeight: 700, color: chorsaDiff >= 0 ? '#6366f1' : '#ef4444' }}>
+                                Diff: {chorsaDiff > 0 ? '+' : ''}{chorsaDiff.toFixed(1)}g
+                              </Typography>
+                            </Box>
+                            <Typography variant="caption" color="text.secondary" display="block">
+                              Buy: {(v.chorsa999?.systemBuy || 0).toFixed(1)}g | Sell: {(v.chorsa999?.systemSell || 0).toFixed(1)}g
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary" display="block">
+                              Net: <strong>{(v.chorsa999?.systemWeight || 0).toFixed(1)}g</strong> | Physical: <strong>{(v.chorsa999?.physicalWeight || 0).toFixed(1)}g</strong>
+                            </Typography>
+                            {v.chorsa999?.remark && (
+                              <Typography variant="caption" color="text.secondary" display="block">
+                                Remark: {v.chorsa999.remark}
+                              </Typography>
+                            )}
+                          </Box>
+
+                          {/* Bank Breakdown */}
+                          <Box sx={{ p: 1, borderRadius: 1.5, border: '1px solid', borderColor: 'divider', borderLeft: '3px solid #ec4899' }}>
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                              <Typography variant="caption" sx={{ fontWeight: 700 }}>Bank 9999</Typography>
+                              <Typography variant="caption" sx={{ fontWeight: 700, color: bankDiff >= 0 ? '#ec4899' : '#ef4444' }}>
+                                Diff: {bankDiff > 0 ? '+' : ''}{bankDiff.toFixed(1)}g
+                              </Typography>
+                            </Box>
+                            <Typography variant="caption" color="text.secondary" display="block">
+                              Buy: {(v.bank9999?.systemBuy || 0).toFixed(1)}g | Sell: {(v.bank9999?.systemSell || 0).toFixed(1)}g
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary" display="block">
+                              Net: <strong>{(v.bank9999?.systemWeight || 0).toFixed(1)}g</strong> | Physical: <strong>{(v.bank9999?.physicalWeight || 0).toFixed(1)}g</strong>
+                            </Typography>
+                            {v.bank9999?.remark && (
+                              <Typography variant="caption" color="text.secondary" display="block">
+                                Remark: {v.bank9999.remark}
+                              </Typography>
+                            )}
+                          </Box>
+                        </Stack>
+                      </Collapse>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+              {verifications.length === 0 && (
+                <Paper variant="outlined" sx={{ p: 3, textAlign: 'center', borderRadius: 2 }}>
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                    No verifications found
+                  </Typography>
+                </Paper>
+              )}
+            </Stack>
+
+            {/* Desktop Table View (md+) */}
+            <TableContainer component={Paper} elevation={1} sx={{ display: { xs: 'none', md: 'block' }, border: '1px solid', borderColor: 'divider' }}>
               <Table size="small">
                 <TableHead>
                   <TableRow sx={{ background: gradients.primary }}>
@@ -735,7 +1195,7 @@ const StockVerification = () => {
                                   Verification Stock & Cash Breakdown
                                 </Typography>
                                 <TableContainer component={Paper} variant="outlined">
-                                  <Table size="small" sx={{ minWidth: { xs: 800, sm: '100%' } }}>
+                                  <Table size="small">
                                     <TableHead>
                                       <TableRow sx={{ backgroundColor: 'action.selected' }}>
                                         <TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Asset</TableCell>
@@ -816,6 +1276,7 @@ const StockVerification = () => {
                   page={page}
                   onChange={(e, value) => setPage(value)}
                   color="primary"
+                  size="small"
                 />
               </Box>
             )}
@@ -823,7 +1284,7 @@ const StockVerification = () => {
         )}
       </Paper>
 
-      <Dialog open={deleteConfirmOpen} onClose={() => setDeleteConfirmOpen(false)}>
+      <Dialog open={deleteConfirmOpen} onClose={() => setDeleteConfirmOpen(false)} fullWidth maxWidth="xs">
         <DialogTitle>Confirm Delete</DialogTitle>
         <DialogContent>
           <Typography>Are you sure you want to delete this verification record?</Typography>

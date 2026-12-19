@@ -1,10 +1,11 @@
 import axios from 'axios';
+import { attachLoaderInterceptors } from '../utils/loader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 
-const apiInstance = axios.create({
+const apiInstance = attachLoaderInterceptors(axios.create({
   baseURL: `${API_URL}/gold`,
-});
+}));
 
 apiInstance.interceptors.request.use(
   (config) => {

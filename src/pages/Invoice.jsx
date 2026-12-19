@@ -60,6 +60,7 @@ import saudaService from '../services/saudaService';
 import { printInvoiceThermal, printInvoiceBluetooth, isBluetoothSupported } from '../utils/thermalPrinter';
 import { roundOffFine, roundOffFineFormatted } from '../utils/roundOff';
 import { gradients } from '../theme';
+import SaveConfirmDialog from '../components/SaveConfirmDialog';
 
 const Invoice = () => {
   const [invoices, setInvoices] = useState([]);
@@ -67,6 +68,8 @@ const Invoice = () => {
   const [selectedPartyName, setSelectedPartyName] = useState('');
   const [partySaudaSummary, setPartySaudaSummary] = useState(null);
   const [excessFineModalOpen, setExcessFineModalOpen] = useState(false);
+  const [confirmSaveState, setConfirmSaveState] = useState(null);
+  const [savingInvoice, setSavingInvoice] = useState(false);
   const [isEditingExcess, setIsEditingExcess] = useState(false);
   const [excessWeight, setExcessWeight] = useState('');
   const [excessRate, setExcessRate] = useState('');
@@ -435,16 +438,21 @@ const Invoice = () => {
         isFullCloseSauda: Boolean(isFullCloseSauda),
         closeSaudaId: selectedCloseSaudaId || null,
       };
-      await invoiceService.updateInvoiceDetails(editingInvoice._id || editingInvoice.id, invoiceData);
-      const params = { page, limit };
-      if (filterStartDate) params.startDate = filterStartDate;
-      if (filterEndDate) params.endDate = filterEndDate;
-      if (filterPartyId) params.partyId = filterPartyId;
-      const response = await invoiceService.getInvoices(params);
-      setInvoices(response?.invoices || response || []);
-      handleBackToList();
+      const newTotalWeight = filledPaggaItems.reduce((sum, item) => sum + (parseFloat(item.weight) || 0), 0);
       toast.dismiss(toastId);
-      toast.success('Invoice updated successfully!');
+      setConfirmSaveState({
+        type: 'update',
+        payload: invoiceData,
+        summary: {
+          partyName: selectedPartyName || editingInvoice?.partyId?.partyName || '-',
+          invoiceNo: editingInvoice.invoiceNo,
+          invoiceDate,
+          paggaCount: filledPaggaItems.length,
+          totalWeight: newTotalWeight,
+          totalFine: newTotalFine,
+          isFullCloseSauda: Boolean(isFullCloseSauda),
+        },
+      });
     } catch (error) {
       console.error('Error updating invoice:', error);
       toast.dismiss(toastId);
@@ -900,8 +908,39 @@ const Invoice = () => {
         isFullCloseSauda: Boolean(isFullCloseSauda),
         closeSaudaId: targetSaudaId,
       };
-      const createdRes = await invoiceService.createInvoice(invoiceData);
-      const createdInvoice = createdRes?.data?.invoice || createdRes?.invoice || createdRes;
+      const totalWeight = filledPaggaItems.reduce((sum, item) => sum + (parseFloat(item.weight) || 0), 0);
+      toast.dismiss(toastId);
+      setConfirmSaveState({
+        type: 'create',
+        payload: invoiceData,
+        summary: {
+          partyName: selectedPartyName || parties.find(p => p._id === selectedPartyId)?.partyName || '-',
+          invoiceDate,
+          paggaCount: filledPaggaItems.length,
+          totalWeight,
+          totalFine,
+          isFullCloseSauda: Boolean(isFullCloseSauda),
+        },
+      });
+    } catch (error) {
+      console.error('Error saving invoice:', error);
+      setFormError('Failed to save invoice. Please try again.');
+      toast.dismiss(toastId);
+      toast.error('Failed to save invoice');
+    }
+  };
+
+  const executeConfirmedInvoiceSave = async () => {
+    if (!confirmSaveState) return;
+    const { type, payload } = confirmSaveState;
+    setSavingInvoice(true);
+    const toastId = toast.loading(type === 'update' ? 'Updating invoice...' : 'Saving invoice...');
+    try {
+      if (type === 'update') {
+        await invoiceService.updateInvoiceDetails(editingInvoice._id || editingInvoice.id, payload);
+      } else {
+        await invoiceService.createInvoice(payload);
+      }
       const params = { page, limit };
       if (filterStartDate) params.startDate = filterStartDate;
       if (filterEndDate) params.endDate = filterEndDate;
@@ -916,14 +955,18 @@ const Invoice = () => {
         invoiceList = response.data;
       }
       setInvoices(invoiceList);
+      setConfirmSaveState(null);
       handleBackToList();
       toast.dismiss(toastId);
-      toast.success('Invoice created successfully');
+      toast.success(type === 'update' ? 'Invoice updated successfully!' : 'Invoice created successfully');
     } catch (error) {
       console.error('Error saving invoice:', error);
-      setFormError('Failed to save invoice. Please try again.');
+      setFormError(type === 'update' ? 'Failed to update invoice. Please try again.' : 'Failed to save invoice. Please try again.');
       toast.dismiss(toastId);
-      toast.error('Failed to save invoice');
+      toast.error(type === 'update' ? 'Failed to update invoice. Please try again.' : 'Failed to save invoice');
+      setConfirmSaveState(null);
+    } finally {
+      setSavingInvoice(false);
     }
   };
 
@@ -2442,6 +2485,23 @@ const Invoice = () => {
           </Button>
         </DialogActions>
       </Dialog>
+      <SaveConfirmDialog
+        open={Boolean(confirmSaveState)}
+        title={confirmSaveState?.type === 'update' ? 'Confirm Update Purchase Invoice' : 'Confirm Save Purchase Invoice'}
+        confirmText={confirmSaveState?.type === 'update' ? 'Confirm & Update' : 'Confirm & Save'}
+        loading={savingInvoice}
+        onClose={() => setConfirmSaveState(null)}
+        onConfirm={executeConfirmedInvoiceSave}
+        rows={confirmSaveState ? [
+          confirmSaveState.summary.invoiceNo ? { label: 'Invoice No', value: confirmSaveState.summary.invoiceNo } : null,
+          { label: 'Party', value: confirmSaveState.summary.partyName },
+          { label: 'Date', value: confirmSaveState.summary.invoiceDate ? new Date(confirmSaveState.summary.invoiceDate).toLocaleDateString('en-GB') : '-' },
+          { label: 'Total Paggas', value: String(confirmSaveState.summary.paggaCount) },
+          { label: 'Total Weight', value: `${Number(confirmSaveState.summary.totalWeight || 0).toFixed(2)} g` },
+          { label: 'Total Fine', value: `${Number(confirmSaveState.summary.totalFine || 0).toFixed(2)} g`, highlight: true },
+          confirmSaveState.summary.isFullCloseSauda ? { label: 'Full Close Sauda', value: 'Yes' } : null,
+        ] : []}
+      />
     </Container>
   );
 };

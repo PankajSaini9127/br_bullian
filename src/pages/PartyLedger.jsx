@@ -58,13 +58,31 @@ import { openWhatsAppPaymentReminder, sendPaymentReminder, sendLedgerPdfWhatsApp
 import { gradients } from '../theme';
 import { useLocation } from 'react-router-dom';
 
+const formatLocalDate = (date) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+const getDefaultLast7Days = () => {
+  const today = new Date();
+  const start = new Date();
+  start.setDate(today.getDate() - 6);
+  return {
+    startDate: formatLocalDate(start),
+    endDate: formatLocalDate(today),
+  };
+};
+
 const PartyLedger = () => {
+  const defaultRange = useMemo(() => getDefaultLast7Days(), []);
   const [selectedParty, setSelectedParty] = useState(null);
   const [parties, setParties] = useState([]);
   const [partySearchQuery, setPartySearchQuery] = useState('');
   const [partySearchResults, setPartySearchResults] = useState([]);
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [startDate, setStartDate] = useState(defaultRange.startDate);
+  const [endDate, setEndDate] = useState(defaultRange.endDate);
   const [ledgerData, setLedgerData] = useState(null);
   const [expandedRows, setExpandedRows] = useState({});
   const [activeTab, setActiveTab] = useState(0);
@@ -756,17 +774,49 @@ const PartyLedger = () => {
   };
 
   return (
-    <Container maxWidth="xl" sx={{ py: { xs: 2, md: 4 }, px: { xs: 1, sm: 2, md: 3 } }}>
-      <Paper elevation={3} sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
-        <Typography variant="h4" sx={{ mb: 4, fontWeight: 700, fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' }, color: '#6366f1' }}>
+    <Container maxWidth="xl" sx={{ py: { xs: 1.5, md: 4 }, px: { xs: 1, sm: 2, md: 3 } }}>
+      <Paper elevation={3} sx={{ p: { xs: 1.5, sm: 3, md: 4 } }}>
+        <Typography variant="h4" sx={{ mb: { xs: 2, md: 3 }, fontWeight: 700, fontSize: { xs: '1.35rem', sm: '2rem', md: '2.125rem' }, color: '#6366f1' }}>
           Party Ledger
         </Typography>
 
-        <Grid container spacing={2} sx={{ mb: 4 }} alignItems="center">
-          <Grid size={{ xs: 12, md: 3 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: { xs: 'column', lg: 'row' },
+            alignItems: { xs: 'stretch', lg: 'center' },
+            gap: { xs: 1.25, lg: 1.5 },
+            mb: { xs: 2.5, md: 4 },
+          }}
+        >
+          {/* Filter Row: Party dropdown, From Date, To Date, Fetch & Clear in ONE row on mobile & desktop */}
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'row',
+              flexWrap: 'nowrap',
+              alignItems: 'center',
+              gap: { xs: 0.75, sm: 1.25, md: 1.5 },
+              flex: { lg: 1 },
+              overflowX: { xs: 'auto', lg: 'visible' },
+              py: { xs: 0.5, lg: 0 },
+              '&::-webkit-scrollbar': { height: 4 },
+              '&::-webkit-scrollbar-thumb': { bgcolor: 'rgba(99, 102, 241, 0.3)', borderRadius: 2 },
+            }}
+          >
             <Autocomplete
-              fullWidth
-              sx={{ minWidth: { md: '200px' } }}
+              size="small"
+              sx={{
+                flex: { xs: '1 0 120px', sm: '1.5 1 180px', md: '2 1 220px' },
+                minWidth: { xs: 120, sm: 170 },
+                '& .MuiInputBase-root': {
+                  height: { xs: 38, md: 44 },
+                  fontSize: { xs: '0.78rem', sm: '0.875rem' },
+                },
+                '& .MuiInputLabel-root': {
+                  fontSize: { xs: '0.78rem', sm: '0.875rem' },
+                },
+              }}
               options={partySearchQuery ? partySearchResults : parties}
               getOptionLabel={(option) => option.partyName || ''}
               isOptionEqualToValue={(option, value) => option?._id === value?._id}
@@ -788,46 +838,69 @@ const PartyLedger = () => {
                 />
               )}
             />
-          </Grid>
-          <Grid size={{ xs: 6, md: 2 }}>
             <TextField
-              fullWidth
+              size="small"
               label="From Date"
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               InputLabelProps={{ shrink: true }}
+              sx={{
+                flex: { xs: '0 0 112px', sm: '1 1 140px', md: '1 1 150px' },
+                minWidth: { xs: 112, sm: 135 },
+                '& .MuiInputBase-root': {
+                  height: { xs: 38, md: 44 },
+                  fontSize: { xs: '0.72rem', sm: '0.85rem' },
+                },
+                '& .MuiInputBase-input': {
+                  px: { xs: 0.75, sm: 1.25 },
+                },
+                '& .MuiInputLabel-root': {
+                  fontSize: { xs: '0.74rem', sm: '0.875rem' },
+                },
+              }}
             />
-          </Grid>
-          <Grid size={{ xs: 6, md: 2 }}>
             <TextField
-              fullWidth
+              size="small"
               label="To Date"
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
               InputLabelProps={{ shrink: true }}
+              sx={{
+                flex: { xs: '0 0 112px', sm: '1 1 140px', md: '1 1 150px' },
+                minWidth: { xs: 112, sm: 135 },
+                '& .MuiInputBase-root': {
+                  height: { xs: 38, md: 44 },
+                  fontSize: { xs: '0.72rem', sm: '0.85rem' },
+                },
+                '& .MuiInputBase-input': {
+                  px: { xs: 0.75, sm: 1.25 },
+                },
+                '& .MuiInputLabel-root': {
+                  fontSize: { xs: '0.74rem', sm: '0.875rem' },
+                },
+              }}
             />
-          </Grid>
-          <Grid size={{ xs: 6, sm: 4, md: 1.2 }}>
             <Button
-              fullWidth
               variant="contained"
               onClick={handleFetchLedger}
               disabled={!selectedParty}
               sx={{
-                height: '56px',
+                flex: '0 0 auto',
+                height: { xs: 38, md: 44 },
+                px: { xs: 1.25, sm: 2.5 },
+                minWidth: { xs: 56, sm: 80 },
+                fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                whiteSpace: 'nowrap',
                 background: gradients.primary,
                 fontWeight: 600,
               }}
             >
               Fetch
             </Button>
-          </Grid>
-          {(startDate || endDate) && (
-            <Grid size={{ xs: 6, sm: 4, md: 1 }}>
+            {(startDate || endDate) && (
               <Button
-                fullWidth
                 variant="outlined"
                 onClick={() => {
                   setStartDate('');
@@ -847,83 +920,98 @@ const PartyLedger = () => {
                   }
                 }}
                 sx={{
-                  height: '56px',
+                  flex: '0 0 auto',
+                  height: { xs: 38, md: 44 },
+                  px: { xs: 1, sm: 2 },
+                  minWidth: { xs: 50, sm: 70 },
+                  whiteSpace: 'nowrap',
                   borderColor: '#6366f1',
                   color: '#6366f1',
                   fontWeight: 600,
-                  fontSize: '0.8rem',
+                  fontSize: { xs: '0.75rem', sm: '0.82rem' },
                 }}
               >
                 Clear
               </Button>
-            </Grid>
-          )}
+            )}
+          </Box>
+
+          {/* Action Buttons Row */}
           {ledgerData && (
-            <>
-              <Grid size={{ xs: 6, sm: 2, md: 1.2 }}>
-                <Tooltip title="Print Ledger">
-                  <Button
-                    fullWidth
-                    variant="contained"
-                    onClick={handlePrint}
-                    sx={{
-                      height: '56px',
-                      background: gradients.success,
-                    }}
-                  >
-                    <PrintIcon />
-                  </Button>
-                </Tooltip>
-              </Grid>
-              <Grid size={{ xs: 6, sm: 2, md: 1.4 }}>
-                <Tooltip title="WhatsApp Payment Reminder (Text) भेजें">
-                  <Button
-                    fullWidth
-                    variant="contained"
-                    onClick={handleSendWhatsAppReminder}
-                    sx={{
-                      height: '56px',
-                      bgcolor: '#25D366',
-                      '&:hover': { bgcolor: '#128C7E' },
-                      color: '#fff',
-                      fontWeight: 700,
-                    }}
-                  >
-                    <WhatsAppIcon />
-                  </Button>
-                </Tooltip>
-              </Grid>
-              <Grid size={{ xs: 6, sm: 2, md: 1.6 }}>
-                <Tooltip title="WhatsApp पर लेजर PDF भेजें (party_leadger_pdf)">
-                  <Button
-                    fullWidth
-                    variant="contained"
-                    onClick={handleSendLedgerPdfWhatsApp}
-                    sx={{
-                      height: '56px',
-                      background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
-                      '&:hover': { background: 'linear-gradient(135deg, #047857 0%, #059669 100%)' },
-                      color: '#fff',
-                      fontWeight: 700,
-                      gap: 0.5,
-                    }}
-                  >
-                    <WhatsAppIcon fontSize="small" />
-                    <PdfIcon fontSize="small" />
-                  </Button>
-                </Tooltip>
-              </Grid>
-            </>
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: 'row',
+                flexWrap: 'nowrap',
+                alignItems: 'center',
+                gap: { xs: 1, sm: 1.25 },
+                flexShrink: 0,
+              }}
+            >
+              <Tooltip title="Print Ledger">
+                <Button
+                  variant="contained"
+                  onClick={handlePrint}
+                  sx={{
+                    flex: { xs: 1, lg: '0 0 auto' },
+                    height: { xs: 38, md: 44 },
+                    minWidth: { xs: 0, lg: 52 },
+                    px: { xs: 1.5, lg: 2 },
+                    background: gradients.success,
+                  }}
+                >
+                  <PrintIcon fontSize="small" />
+                </Button>
+              </Tooltip>
+              <Tooltip title="WhatsApp Payment Reminder (Text) भेजें">
+                <Button
+                  variant="contained"
+                  onClick={handleSendWhatsAppReminder}
+                  sx={{
+                    flex: { xs: 1, lg: '0 0 auto' },
+                    height: { xs: 38, md: 44 },
+                    minWidth: { xs: 0, lg: 52 },
+                    px: { xs: 1.5, lg: 2 },
+                    bgcolor: '#25D366',
+                    '&:hover': { bgcolor: '#128C7E' },
+                    color: '#fff',
+                    fontWeight: 700,
+                  }}
+                >
+                  <WhatsAppIcon fontSize="small" />
+                </Button>
+              </Tooltip>
+              <Tooltip title="WhatsApp पर लेजर PDF भेजें (party_leadger_pdf)">
+                <Button
+                  variant="contained"
+                  onClick={handleSendLedgerPdfWhatsApp}
+                  sx={{
+                    flex: { xs: 1, lg: '0 0 auto' },
+                    height: { xs: 38, md: 44 },
+                    minWidth: { xs: 0, lg: 68 },
+                    px: { xs: 1.5, lg: 2 },
+                    background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                    '&:hover': { background: 'linear-gradient(135deg, #047857 0%, #059669 100%)' },
+                    color: '#fff',
+                    fontWeight: 700,
+                    gap: 0.5,
+                  }}
+                >
+                  <WhatsAppIcon fontSize="small" />
+                  <PdfIcon fontSize="small" />
+                </Button>
+              </Tooltip>
+            </Box>
           )}
-        </Grid>
+        </Box>
 
         {ledgerData && (
           <Box sx={{ mb: 3 }}>
-            <Typography variant="h6" sx={{ mb: 1.5, fontWeight: 600, color: '#475569', display: 'flex', alignItems: 'center', gap: 1 }}>
-              <ScaleIcon sx={{ color: '#f59e0b' }} />
+            <Typography variant="h6" sx={{ mb: 1.5, fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' }, color: '#475569', display: 'flex', alignItems: 'center', gap: 1 }}>
+              <ScaleIcon sx={{ color: '#f59e0b', fontSize: { xs: '1.2rem', sm: '1.5rem' } }} />
               Bina Bhav Fine (Metal) Status
             </Typography>
-            <Grid container spacing={2}>
+            <Grid container spacing={{ xs: 1.25, sm: 2 }}>
               {[
                 { key: 'kachi', label: 'Kachi Fine (कच्ची पग्गा)', data: fineSummary?.kachi, color: '#f59e0b' },
                 { key: 'chorsa999', label: 'Chorsa 999 (चौरसा)', data: fineSummary?.chorsa999, color: '#6366f1' },
@@ -937,10 +1025,13 @@ const PartyLedger = () => {
                 const isLeni = net < -0.001;
                 const netColor = isJama ? '#10b981' : isLeni ? '#ef4444' : '#64748b';
                 return (
-                  <Grid size={{ xs: 12, sm: 6, md: 3 }} key={cat.key}>
+                  <Grid size={{ xs: 6, sm: 6, md: 3 }} key={cat.key}>
                     <Card
                       variant="outlined"
                       sx={{
+                        height: '100%',
+                        display: 'flex',
+                        flexDirection: 'column',
                         borderRadius: 2,
                         borderColor: cat.isGold ? '#fde047' : (isJama ? '#a7f3d0' : isLeni ? '#fecaca' : '#e2e8f0'),
                         bgcolor: cat.isGold
@@ -948,27 +1039,35 @@ const PartyLedger = () => {
                           : (isJama ? 'rgba(16, 185, 129, 0.04)' : isLeni ? 'rgba(239, 68, 68, 0.04)' : '#fafafa'),
                       }}
                     >
-                      <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
-                          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#334155' }}>
+                      <CardContent
+                        sx={{
+                          p: { xs: 1.25, sm: 2 },
+                          '&:last-child': { pb: { xs: 1.25, sm: 2 } },
+                          display: 'flex',
+                          flexDirection: 'column',
+                          flexGrow: 1,
+                        }}
+                      >
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 0.5, mb: 1 }}>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#334155', fontSize: { xs: '0.75rem', sm: '0.875rem' }, lineHeight: 1.25 }}>
                             {cat.label}
                           </Typography>
                           <Chip
                             label={isJama ? 'Jama (Deni Hai)' : isLeni ? 'Leni (Leni Hai)' : 'Nill'}
                             size="small"
                             sx={{
-                              fontSize: '0.72rem',
+                              fontSize: { xs: '0.64rem', sm: '0.72rem' },
                               fontWeight: 700,
-                              height: 22,
+                              height: { xs: 20, sm: 22 },
                               bgcolor: isJama ? 'rgba(16, 185, 129, 0.15)' : isLeni ? 'rgba(239, 68, 68, 0.15)' : '#e2e8f0',
                               color: netColor,
                             }}
                           />
                         </Box>
-                        <Typography variant="h5" sx={{ fontWeight: 700, color: netColor, mb: 0.5 }}>
-                          {Math.abs(net).toFixed(3)} <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>g</span>
+                        <Typography variant="h5" sx={{ fontWeight: 700, color: netColor, mb: 0.5, fontSize: { xs: '1.15rem', sm: '1.5rem' } }}>
+                          {Math.abs(net).toFixed(3)} <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>g</span>
                         </Typography>
-                        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: { xs: 1, sm: 1.5 }, fontSize: { xs: '0.68rem', sm: '0.75rem' }, lineHeight: 1.35 }}>
                           Jama: {jama.toFixed(3)}g | Leni: {leni.toFixed(3)}g
                         </Typography>
                         <Button
@@ -977,10 +1076,12 @@ const PartyLedger = () => {
                           fullWidth
                           onClick={() => handleOpenBhavCutModal(null, cat.key)}
                           sx={{
+                            mt: 'auto',
                             textTransform: 'none',
                             fontWeight: 600,
-                            fontSize: '0.78rem',
-                            py: 0.4,
+                            fontSize: { xs: '0.7rem', sm: '0.78rem' },
+                            py: { xs: 0.35, sm: 0.4 },
+                            px: { xs: 0.5, sm: 1.5 },
                             borderColor: cat.isGold ? '#d97706' : undefined,
                             color: cat.isGold ? '#b45309' : undefined,
                             '&:hover': {
@@ -1002,7 +1103,13 @@ const PartyLedger = () => {
 
         {ledgerData && (
           <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
-            <Tabs value={activeTab} onChange={(e, val) => setActiveTab(val)}>
+            <Tabs
+              value={activeTab}
+              onChange={(e, val) => setActiveTab(val)}
+              variant="scrollable"
+              scrollButtons="auto"
+              allowScrollButtonsMobile
+            >
               <Tab
                 label={
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -1046,7 +1153,7 @@ const PartyLedger = () => {
           </Box>
         )}
 
-        {ledgerData && activeTab === 0 && entries.length > 0 && (
+        {ledgerData && activeTab === 0 && (entries.length > 0 || rawOpening > 0) && (
           <TableContainer component={Paper} elevation={1}>
             <Table>
               <TableHead>
@@ -1054,8 +1161,8 @@ const PartyLedger = () => {
                   <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Date</TableCell>
                   <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Description</TableCell>
                   <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Fine (g)</TableCell>
-                  <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Debit</TableCell>
-                  <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Credit</TableCell>
+                  <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Debit (Aaya)</TableCell>
+                  <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Credit (Gya)</TableCell>
                   <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Balance</TableCell>
                   <TableCell sx={{ color: '#fff', fontWeight: 600, width: 50 }}></TableCell>
                 </TableRow>
@@ -1169,7 +1276,7 @@ const PartyLedger = () => {
                                       const buyPrice = isSourceBuy ? detail.sourceRate : detail.targetRate;
                                       const sellPrice = isSourceBuy ? detail.targetRate : detail.sourceRate;
                                       return (
-                                        <Grid size={{ xs: 4 }} key={i}>
+                                        <Grid size={{ xs: 12, sm: 6, md: 4 }} key={i}>
                                           <Box sx={{ p: 2, background: 'background.paper', borderRadius: 1, border: '1px solid', borderColor: 'divider', height: '100%' }}>
                                             <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>Source: {detail.sourceSaudaNo} ({detail.sourceSaudaType})</Typography>
                                             <Grid container spacing={1}>
@@ -1370,17 +1477,17 @@ const PartyLedger = () => {
                   )}
 
                   {/* Overall Grand Total Pending Delivery Summary Card - Silver */}
-                  <Grid container spacing={2} sx={{ mb: 2.5 }}>
-                    <Grid size={{ xs: 12, sm: 4 }}>
-                      <Card elevation={1} sx={{ borderLeft: '4px solid #2563eb', bgcolor: '#f0f7ff' }}>
-                        <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
-                          <Typography variant="caption" sx={{ color: '#1e40af', fontWeight: 700, textTransform: 'uppercase' }}>
+                  <Grid container spacing={{ xs: 1.25, sm: 2 }} sx={{ mb: 2.5 }}>
+                    <Grid size={{ xs: 6, sm: 4 }}>
+                      <Card elevation={1} sx={{ height: '100%', borderLeft: '4px solid #2563eb', bgcolor: '#f0f7ff' }}>
+                        <CardContent sx={{ py: { xs: 1.25, sm: 1.5 }, px: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 1.5 } } }}>
+                          <Typography variant="caption" sx={{ color: '#1e40af', fontWeight: 700, textTransform: 'uppercase', fontSize: { xs: '0.66rem', sm: '0.75rem' }, display: 'block', lineHeight: 1.3 }}>
                             कुल खरीद बाकी (Purchase Pending)
                           </Typography>
-                          <Typography variant="h6" sx={{ fontWeight: 700, color: '#1d4ed8' }}>
+                          <Typography variant="h6" sx={{ fontWeight: 700, color: '#1d4ed8', fontSize: { xs: '1.05rem', sm: '1.25rem' }, mt: 0.25 }}>
                             {(pendingSummary?.pQty ?? 0).toFixed(1)} <Typography component="span" variant="body2" sx={{ fontWeight: 500 }}>g</Typography>
                           </Typography>
-                          <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5, fontSize: '0.8rem', color: '#475569' }}>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5, mt: 0.5, fontSize: { xs: '0.72rem', sm: '0.8rem' }, color: '#475569' }}>
                             <span>Avg भाव: <strong>₹{(pendingSummary?.pAvg ?? 0).toLocaleString('en-IN')}</strong></span>
                             <span>मूल्य: <strong>₹{(pendingSummary?.pAmt ?? 0).toLocaleString('en-IN')}</strong></span>
                           </Box>
@@ -1388,16 +1495,16 @@ const PartyLedger = () => {
                       </Card>
                     </Grid>
 
-                    <Grid size={{ xs: 12, sm: 4 }}>
-                      <Card elevation={1} sx={{ borderLeft: '4px solid #ea580c', bgcolor: '#fff7ed' }}>
-                        <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
-                          <Typography variant="caption" sx={{ color: '#9a3412', fontWeight: 700, textTransform: 'uppercase' }}>
+                    <Grid size={{ xs: 6, sm: 4 }}>
+                      <Card elevation={1} sx={{ height: '100%', borderLeft: '4px solid #ea580c', bgcolor: '#fff7ed' }}>
+                        <CardContent sx={{ py: { xs: 1.25, sm: 1.5 }, px: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 1.5 } } }}>
+                          <Typography variant="caption" sx={{ color: '#9a3412', fontWeight: 700, textTransform: 'uppercase', fontSize: { xs: '0.66rem', sm: '0.75rem' }, display: 'block', lineHeight: 1.3 }}>
                             कुल बिक्री बाकी (Sales Pending)
                           </Typography>
-                          <Typography variant="h6" sx={{ fontWeight: 700, color: '#c2410c' }}>
+                          <Typography variant="h6" sx={{ fontWeight: 700, color: '#c2410c', fontSize: { xs: '1.05rem', sm: '1.25rem' }, mt: 0.25 }}>
                             {(pendingSummary?.sQty ?? 0).toFixed(1)} <Typography component="span" variant="body2" sx={{ fontWeight: 500 }}>g</Typography>
                           </Typography>
-                          <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5, fontSize: '0.8rem', color: '#475569' }}>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5, mt: 0.5, fontSize: { xs: '0.72rem', sm: '0.8rem' }, color: '#475569' }}>
                             <span>Avg भाव: <strong>₹{(pendingSummary?.sAvg ?? 0).toLocaleString('en-IN')}</strong></span>
                             <span>मूल्य: <strong>₹{(pendingSummary?.sAmt ?? 0).toLocaleString('en-IN')}</strong></span>
                           </Box>
@@ -1407,26 +1514,32 @@ const PartyLedger = () => {
 
                     <Grid size={{ xs: 12, sm: 4 }}>
                       <Card elevation={1} sx={{ 
+                        height: '100%',
                         borderLeft: `4px solid ${pendingSummary?.isNetLeni ? '#2563eb' : (pendingSummary?.isNetDeni ? '#dc2626' : '#10b981')}`, 
                         bgcolor: pendingSummary?.isNetLeni ? '#eff6ff' : (pendingSummary?.isNetDeni ? '#fef2f2' : '#f0fdf4')
                       }}>
-                        <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
+                        <CardContent sx={{ py: { xs: 1.25, sm: 1.5 }, px: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 1.5 } } }}>
                           <Typography variant="caption" sx={{ 
                             color: pendingSummary?.isNetLeni ? '#1e40af' : (pendingSummary?.isNetDeni ? '#991b1b' : '#166534'), 
                             fontWeight: 700, 
-                            textTransform: 'uppercase' 
+                            textTransform: 'uppercase',
+                            fontSize: { xs: '0.68rem', sm: '0.75rem' },
+                            display: 'block',
+                            lineHeight: 1.3,
                           }}>
                             नेट बाकी डिलीवरी (Net Pending)
                           </Typography>
                           <Typography variant="h6" sx={{ 
                             fontWeight: 700, 
+                            fontSize: { xs: '1.05rem', sm: '1.25rem' },
+                            mt: 0.25,
                             color: pendingSummary?.isNetLeni ? '#1d4ed8' : (pendingSummary?.isNetDeni ? '#b91c1c' : '#15803d')
                           }}>
                             {(pendingSummary?.absNet ?? 0).toFixed(1)} <Typography component="span" variant="body2" sx={{ fontWeight: 700 }}>
                               {pendingSummary?.isNetLeni ? 'g लेनी' : (pendingSummary?.isNetDeni ? 'g देनी' : 'g (बराबर)')}
                             </Typography>
                           </Typography>
-                          <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5, fontSize: '0.8rem', color: '#475569' }}>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5, mt: 0.5, fontSize: { xs: '0.74rem', sm: '0.8rem' }, color: '#475569' }}>
                             <span>Avg भाव: <strong>{pendingSummary?.netAvg ? `₹${(pendingSummary.netAvg ?? 0).toLocaleString('en-IN')}` : '-'}</strong></span>
                             <span>{pendingSummary?.isNetLeni ? 'चांदी लेनी है' : (pendingSummary?.isNetDeni ? 'चांदी देनी है' : 'हिसाब चुकता')}</span>
                           </Box>
@@ -1471,7 +1584,7 @@ const PartyLedger = () => {
                         elevation={2} 
                         sx={{ 
                           mb: 3, 
-                          p: 2.5, 
+                          p: { xs: 1.5, sm: 2.5 }, 
                           borderRadius: 2, 
                           border: `1px solid ${cat.color}40`,
                           background: 'rgba(255,255,255,0.9)'
@@ -1493,17 +1606,17 @@ const PartyLedger = () => {
                         </Box>
 
                         {/* Stat Cards for this category */}
-                        <Grid container spacing={2} sx={{ mb: 2.5 }}>
-                          <Grid size={{ xs: 12, sm: 4 }}>
-                            <Card elevation={1} sx={{ borderLeft: `4px solid #2563eb`, bgcolor: '#f0f7ff' }}>
-                              <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
-                                <Typography variant="caption" sx={{ color: '#1e40af', fontWeight: 600, textTransform: 'uppercase' }}>
+                        <Grid container spacing={{ xs: 1.25, sm: 2 }} sx={{ mb: 2.5 }}>
+                          <Grid size={{ xs: 6, sm: 4 }}>
+                            <Card elevation={1} sx={{ height: '100%', borderLeft: `4px solid #2563eb`, bgcolor: '#f0f7ff' }}>
+                              <CardContent sx={{ py: { xs: 1.25, sm: 1.5 }, px: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 1.5 } } }}>
+                                <Typography variant="caption" sx={{ color: '#1e40af', fontWeight: 600, textTransform: 'uppercase', fontSize: { xs: '0.66rem', sm: '0.75rem' }, display: 'block', lineHeight: 1.3 }}>
                                   चांदी लेनी (Purchase Pending)
                                 </Typography>
-                                <Typography variant="h6" sx={{ fontWeight: 700, color: '#1d4ed8' }}>
+                                <Typography variant="h6" sx={{ fontWeight: 700, color: '#1d4ed8', fontSize: { xs: '1.05rem', sm: '1.25rem' }, mt: 0.25 }}>
                                   {(cat?.pQty ?? 0).toFixed(1)} <Typography component="span" variant="body2" sx={{ fontWeight: 500 }}>g</Typography>
                                 </Typography>
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5, fontSize: '0.8rem', color: '#475569' }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5, mt: 0.5, fontSize: { xs: '0.72rem', sm: '0.8rem' }, color: '#475569' }}>
                                   <span>Avg भाव: <strong>₹{(cat?.pAvg ?? 0).toLocaleString('en-IN')}</strong></span>
                                   <span>कुल: <strong>₹{(cat?.pAmt ?? 0).toLocaleString('en-IN')}</strong></span>
                                 </Box>
@@ -1511,16 +1624,16 @@ const PartyLedger = () => {
                             </Card>
                           </Grid>
 
-                          <Grid size={{ xs: 12, sm: 4 }}>
-                            <Card elevation={1} sx={{ borderLeft: `4px solid #ea580c`, bgcolor: '#fff7ed' }}>
-                              <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
-                                <Typography variant="caption" sx={{ color: '#9a3412', fontWeight: 600, textTransform: 'uppercase' }}>
+                          <Grid size={{ xs: 6, sm: 4 }}>
+                            <Card elevation={1} sx={{ height: '100%', borderLeft: `4px solid #ea580c`, bgcolor: '#fff7ed' }}>
+                              <CardContent sx={{ py: { xs: 1.25, sm: 1.5 }, px: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 1.5 } } }}>
+                                <Typography variant="caption" sx={{ color: '#9a3412', fontWeight: 600, textTransform: 'uppercase', fontSize: { xs: '0.66rem', sm: '0.75rem' }, display: 'block', lineHeight: 1.3 }}>
                                   चांदी देनी (Sales Pending)
                                 </Typography>
-                                <Typography variant="h6" sx={{ fontWeight: 700, color: '#c2410c' }}>
+                                <Typography variant="h6" sx={{ fontWeight: 700, color: '#c2410c', fontSize: { xs: '1.05rem', sm: '1.25rem' }, mt: 0.25 }}>
                                   {(cat?.sQty ?? 0).toFixed(1)} <Typography component="span" variant="body2" sx={{ fontWeight: 500 }}>g</Typography>
                                 </Typography>
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5, fontSize: '0.8rem', color: '#475569' }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5, mt: 0.5, fontSize: { xs: '0.72rem', sm: '0.8rem' }, color: '#475569' }}>
                                   <span>Avg भाव: <strong>₹{(cat?.sAvg ?? 0).toLocaleString('en-IN')}</strong></span>
                                   <span>कुल: <strong>₹{(cat?.sAmt ?? 0).toLocaleString('en-IN')}</strong></span>
                                 </Box>
@@ -1530,26 +1643,32 @@ const PartyLedger = () => {
 
                           <Grid size={{ xs: 12, sm: 4 }}>
                             <Card elevation={1} sx={{ 
+                              height: '100%',
                               borderLeft: `4px solid ${cat?.isNetLeni ? '#2563eb' : (cat?.isNetDeni ? '#dc2626' : '#10b981')}`, 
                               bgcolor: cat?.isNetLeni ? '#eff6ff' : (cat?.isNetDeni ? '#fef2f2' : '#f0fdf4')
                             }}>
-                              <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
+                              <CardContent sx={{ py: { xs: 1.25, sm: 1.5 }, px: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 1.5 } } }}>
                                 <Typography variant="caption" sx={{ 
                                   color: cat?.isNetLeni ? '#1e40af' : (cat?.isNetDeni ? '#991b1b' : '#166534'), 
                                   fontWeight: 600, 
-                                  textTransform: 'uppercase' 
+                                  textTransform: 'uppercase',
+                                  fontSize: { xs: '0.68rem', sm: '0.75rem' },
+                                  display: 'block',
+                                  lineHeight: 1.3,
                                 }}>
                                   कुल बाकी चांदी (Net Pending)
                                 </Typography>
                                 <Typography variant="h6" sx={{ 
                                   fontWeight: 700, 
+                                  fontSize: { xs: '1.05rem', sm: '1.25rem' },
+                                  mt: 0.25,
                                   color: cat?.isNetLeni ? '#1d4ed8' : (cat?.isNetDeni ? '#b91c1c' : '#15803d')
                                 }}>
                                   {(cat?.absNet ?? 0).toFixed(1)} <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>
                                     {cat?.isNetLeni ? 'g लेनी' : (cat?.isNetDeni ? 'g देनी' : 'g (बराबर)')}
                                   </Typography>
                                 </Typography>
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5, fontSize: '0.8rem', color: '#475569' }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5, mt: 0.5, fontSize: { xs: '0.74rem', sm: '0.8rem' }, color: '#475569' }}>
                                   <span>Net Avg भाव: <strong>{cat?.netAvg ? `₹${(cat.netAvg ?? 0).toLocaleString('en-IN')}` : '-'}</strong></span>
                                   <span>{cat?.isNetLeni ? 'Purchase Side' : (cat?.isNetDeni ? 'Sales Side' : 'बराबर')}</span>
                                 </Box>
@@ -1649,17 +1768,17 @@ const PartyLedger = () => {
                   </Typography>
 
                   {/* Overall Grand Total Pending Delivery Summary Card - Gold */}
-                  <Grid container spacing={2} sx={{ mb: 2.5 }}>
-                    <Grid size={{ xs: 12, sm: 4 }}>
-                      <Card elevation={1} sx={{ borderLeft: '4px solid #d97706', bgcolor: '#fffbeb' }}>
-                        <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
-                          <Typography variant="caption" sx={{ color: '#92400e', fontWeight: 700, textTransform: 'uppercase' }}>
+                  <Grid container spacing={{ xs: 1.25, sm: 2 }} sx={{ mb: 2.5 }}>
+                    <Grid size={{ xs: 6, sm: 4 }}>
+                      <Card elevation={1} sx={{ height: '100%', borderLeft: '4px solid #d97706', bgcolor: '#fffbeb' }}>
+                        <CardContent sx={{ py: { xs: 1.25, sm: 1.5 }, px: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 1.5 } } }}>
+                          <Typography variant="caption" sx={{ color: '#92400e', fontWeight: 700, textTransform: 'uppercase', fontSize: { xs: '0.66rem', sm: '0.75rem' }, display: 'block', lineHeight: 1.3 }}>
                             कुल सोना खरीद बाकी (Gold Buy Pending)
                           </Typography>
-                          <Typography variant="h6" sx={{ fontWeight: 700, color: '#b45309' }}>
+                          <Typography variant="h6" sx={{ fontWeight: 700, color: '#b45309', fontSize: { xs: '1.05rem', sm: '1.25rem' }, mt: 0.25 }}>
                             {(goldPendingSummary?.pQty ?? 0).toFixed(2)} <Typography component="span" variant="body2" sx={{ fontWeight: 500 }}>g</Typography>
                           </Typography>
-                          <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5, fontSize: '0.8rem', color: '#475569' }}>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5, mt: 0.5, fontSize: { xs: '0.72rem', sm: '0.8rem' }, color: '#475569' }}>
                             <span>Avg भाव: <strong>₹{(goldPendingSummary?.pAvg ?? 0).toLocaleString('en-IN')}/10g</strong></span>
                             <span>मूल्य: <strong>₹{(goldPendingSummary?.pAmt ?? 0).toLocaleString('en-IN')}</strong></span>
                           </Box>
@@ -1667,16 +1786,16 @@ const PartyLedger = () => {
                       </Card>
                     </Grid>
 
-                    <Grid size={{ xs: 12, sm: 4 }}>
-                      <Card elevation={1} sx={{ borderLeft: '4px solid #ea580c', bgcolor: '#fff7ed' }}>
-                        <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
-                          <Typography variant="caption" sx={{ color: '#9a3412', fontWeight: 700, textTransform: 'uppercase' }}>
+                    <Grid size={{ xs: 6, sm: 4 }}>
+                      <Card elevation={1} sx={{ height: '100%', borderLeft: '4px solid #ea580c', bgcolor: '#fff7ed' }}>
+                        <CardContent sx={{ py: { xs: 1.25, sm: 1.5 }, px: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 1.5 } } }}>
+                          <Typography variant="caption" sx={{ color: '#9a3412', fontWeight: 700, textTransform: 'uppercase', fontSize: { xs: '0.66rem', sm: '0.75rem' }, display: 'block', lineHeight: 1.3 }}>
                             कुल सोना बिक्री बाकी (Gold Sale Pending)
                           </Typography>
-                          <Typography variant="h6" sx={{ fontWeight: 700, color: '#c2410c' }}>
+                          <Typography variant="h6" sx={{ fontWeight: 700, color: '#c2410c', fontSize: { xs: '1.05rem', sm: '1.25rem' }, mt: 0.25 }}>
                             {(goldPendingSummary?.sQty ?? 0).toFixed(2)} <Typography component="span" variant="body2" sx={{ fontWeight: 500 }}>g</Typography>
                           </Typography>
-                          <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5, fontSize: '0.8rem', color: '#475569' }}>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5, mt: 0.5, fontSize: { xs: '0.72rem', sm: '0.8rem' }, color: '#475569' }}>
                             <span>Avg भाव: <strong>₹{(goldPendingSummary?.sAvg ?? 0).toLocaleString('en-IN')}/10g</strong></span>
                             <span>मूल्य: <strong>₹{(goldPendingSummary?.sAmt ?? 0).toLocaleString('en-IN')}</strong></span>
                           </Box>
@@ -1686,26 +1805,32 @@ const PartyLedger = () => {
 
                     <Grid size={{ xs: 12, sm: 4 }}>
                       <Card elevation={1} sx={{ 
+                        height: '100%',
                         borderLeft: `4px solid ${goldPendingSummary?.isNetLeni ? '#2563eb' : (goldPendingSummary?.isNetDeni ? '#dc2626' : '#10b981')}`, 
                         bgcolor: goldPendingSummary?.isNetLeni ? '#eff6ff' : (goldPendingSummary?.isNetDeni ? '#fef2f2' : '#f0fdf4')
                       }}>
-                        <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
+                        <CardContent sx={{ py: { xs: 1.25, sm: 1.5 }, px: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 1.5 } } }}>
                           <Typography variant="caption" sx={{ 
                             color: goldPendingSummary?.isNetLeni ? '#1e40af' : (goldPendingSummary?.isNetDeni ? '#991b1b' : '#166534'), 
                             fontWeight: 700, 
-                            textTransform: 'uppercase' 
+                            textTransform: 'uppercase',
+                            fontSize: { xs: '0.68rem', sm: '0.75rem' },
+                            display: 'block',
+                            lineHeight: 1.3,
                           }}>
                             नेट बाकी सोना (Net Pending Gold)
                           </Typography>
                           <Typography variant="h6" sx={{ 
                             fontWeight: 700, 
+                            fontSize: { xs: '1.05rem', sm: '1.25rem' },
+                            mt: 0.25,
                             color: goldPendingSummary?.isNetLeni ? '#1d4ed8' : (goldPendingSummary?.isNetDeni ? '#b91c1c' : '#15803d')
                           }}>
                             {(goldPendingSummary?.absNet ?? 0).toFixed(2)} <Typography component="span" variant="body2" sx={{ fontWeight: 700 }}>
                               {goldPendingSummary?.isNetLeni ? 'g लेना है' : (goldPendingSummary?.isNetDeni ? 'g देना है' : 'g (बराबर)')}
                             </Typography>
                           </Typography>
-                          <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5, fontSize: '0.8rem', color: '#475569' }}>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5, mt: 0.5, fontSize: { xs: '0.74rem', sm: '0.8rem' }, color: '#475569' }}>
                             <span>Avg भाव: <strong>{goldPendingSummary?.netAvg ? `₹${(goldPendingSummary.netAvg ?? 0).toLocaleString('en-IN')}/10g` : '-'}</strong></span>
                             <span>{goldPendingSummary?.isNetLeni ? 'सोना लेना है' : (goldPendingSummary?.isNetDeni ? 'सोना देना है' : 'हिसाब चुकता')}</span>
                           </Box>
@@ -1723,7 +1848,7 @@ const PartyLedger = () => {
                         elevation={2} 
                         sx={{ 
                           mb: 3, 
-                          p: 2.5, 
+                          p: { xs: 1.5, sm: 2.5 }, 
                           borderRadius: 2, 
                           border: `1px solid ${cat.color || '#eab308'}40`,
                           background: 'rgba(255,255,255,0.95)'
@@ -1744,17 +1869,17 @@ const PartyLedger = () => {
                         </Box>
 
                         {/* Stat Cards for this category */}
-                        <Grid container spacing={2} sx={{ mb: 2.5 }}>
-                          <Grid size={{ xs: 12, sm: 4 }}>
-                            <Card elevation={1} sx={{ borderLeft: `4px solid #2563eb`, bgcolor: '#f0f7ff' }}>
-                              <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
-                                <Typography variant="caption" sx={{ color: '#1e40af', fontWeight: 600, textTransform: 'uppercase' }}>
+                        <Grid container spacing={{ xs: 1.25, sm: 2 }} sx={{ mb: 2.5 }}>
+                          <Grid size={{ xs: 6, sm: 4 }}>
+                            <Card elevation={1} sx={{ height: '100%', borderLeft: `4px solid #2563eb`, bgcolor: '#f0f7ff' }}>
+                              <CardContent sx={{ py: { xs: 1.25, sm: 1.5 }, px: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 1.5 } } }}>
+                                <Typography variant="caption" sx={{ color: '#1e40af', fontWeight: 600, textTransform: 'uppercase', fontSize: { xs: '0.66rem', sm: '0.75rem' }, display: 'block', lineHeight: 1.3 }}>
                                   सोना लेना (Purchase Pending)
                                 </Typography>
-                                <Typography variant="h6" sx={{ fontWeight: 700, color: '#1d4ed8' }}>
+                                <Typography variant="h6" sx={{ fontWeight: 700, color: '#1d4ed8', fontSize: { xs: '1.05rem', sm: '1.25rem' }, mt: 0.25 }}>
                                   {(cat?.pQty ?? 0).toFixed(2)} <Typography component="span" variant="body2" sx={{ fontWeight: 500 }}>g</Typography>
                                 </Typography>
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5, fontSize: '0.8rem', color: '#475569' }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5, mt: 0.5, fontSize: { xs: '0.72rem', sm: '0.8rem' }, color: '#475569' }}>
                                   <span>Avg भाव: <strong>₹{(cat?.pAvg ?? 0).toLocaleString('en-IN')}/10g</strong></span>
                                   <span>कुल: <strong>₹{(cat?.pAmt ?? 0).toLocaleString('en-IN')}</strong></span>
                                 </Box>
@@ -1762,16 +1887,16 @@ const PartyLedger = () => {
                             </Card>
                           </Grid>
 
-                          <Grid size={{ xs: 12, sm: 4 }}>
-                            <Card elevation={1} sx={{ borderLeft: `4px solid #ea580c`, bgcolor: '#fff7ed' }}>
-                              <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
-                                <Typography variant="caption" sx={{ color: '#9a3412', fontWeight: 600, textTransform: 'uppercase' }}>
+                          <Grid size={{ xs: 6, sm: 4 }}>
+                            <Card elevation={1} sx={{ height: '100%', borderLeft: `4px solid #ea580c`, bgcolor: '#fff7ed' }}>
+                              <CardContent sx={{ py: { xs: 1.25, sm: 1.5 }, px: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 1.5 } } }}>
+                                <Typography variant="caption" sx={{ color: '#9a3412', fontWeight: 600, textTransform: 'uppercase', fontSize: { xs: '0.66rem', sm: '0.75rem' }, display: 'block', lineHeight: 1.3 }}>
                                   सोना देना (Sales Pending)
                                 </Typography>
-                                <Typography variant="h6" sx={{ fontWeight: 700, color: '#c2410c' }}>
+                                <Typography variant="h6" sx={{ fontWeight: 700, color: '#c2410c', fontSize: { xs: '1.05rem', sm: '1.25rem' }, mt: 0.25 }}>
                                   {(cat?.sQty ?? 0).toFixed(2)} <Typography component="span" variant="body2" sx={{ fontWeight: 500 }}>g</Typography>
                                 </Typography>
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5, fontSize: '0.8rem', color: '#475569' }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5, mt: 0.5, fontSize: { xs: '0.72rem', sm: '0.8rem' }, color: '#475569' }}>
                                   <span>Avg भाव: <strong>₹{(cat?.sAvg ?? 0).toLocaleString('en-IN')}/10g</strong></span>
                                   <span>कुल: <strong>₹{(cat?.sAmt ?? 0).toLocaleString('en-IN')}</strong></span>
                                 </Box>
@@ -1781,26 +1906,32 @@ const PartyLedger = () => {
 
                           <Grid size={{ xs: 12, sm: 4 }}>
                             <Card elevation={1} sx={{ 
+                              height: '100%',
                               borderLeft: `4px solid ${cat?.isNetLeni ? '#2563eb' : (cat?.isNetDeni ? '#dc2626' : '#10b981')}`, 
                               bgcolor: cat?.isNetLeni ? '#eff6ff' : (cat?.isNetDeni ? '#fef2f2' : '#f0fdf4')
                             }}>
-                              <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
+                              <CardContent sx={{ py: { xs: 1.25, sm: 1.5 }, px: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 1.5 } } }}>
                                 <Typography variant="caption" sx={{ 
                                   color: cat?.isNetLeni ? '#1e40af' : (cat?.isNetDeni ? '#991b1b' : '#166534'), 
                                   fontWeight: 600, 
-                                  textTransform: 'uppercase' 
+                                  textTransform: 'uppercase',
+                                  fontSize: { xs: '0.68rem', sm: '0.75rem' },
+                                  display: 'block',
+                                  lineHeight: 1.3,
                                 }}>
                                   कुल बाकी सोना (Net Pending)
                                 </Typography>
                                 <Typography variant="h6" sx={{ 
                                   fontWeight: 700, 
+                                  fontSize: { xs: '1.05rem', sm: '1.25rem' },
+                                  mt: 0.25,
                                   color: cat?.isNetLeni ? '#1d4ed8' : (cat?.isNetDeni ? '#b91c1c' : '#15803d')
                                 }}>
                                   {(cat?.absNet ?? 0).toFixed(2)} <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>
                                     {cat?.isNetLeni ? 'g लेना है' : (cat?.isNetDeni ? 'g देना है' : 'g (बराबर)')}
                                   </Typography>
                                 </Typography>
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5, fontSize: '0.8rem', color: '#475569' }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5, mt: 0.5, fontSize: { xs: '0.74rem', sm: '0.8rem' }, color: '#475569' }}>
                                   <span>Net Avg: <strong>{cat?.netAvg ? `₹${(cat.netAvg ?? 0).toLocaleString('en-IN')}/10g` : '-'}</strong></span>
                                   <span>{cat?.isNetLeni ? 'खरीद पक्ष (Buy)' : (cat?.isNetDeni ? 'बिक्री पक्ष (Sell)' : 'बराबर')}</span>
                                 </Box>
@@ -1890,12 +2021,12 @@ const PartyLedger = () => {
           )}
 
           {ledgerData && activeTab === 0 && (
-            <Box sx={{ mt: 4, p: 3, background: 'rgba(99, 102, 241, 0.04)', borderRadius: 2 }}>
+            <Box sx={{ mt: 4, p: { xs: 2, sm: 3 }, background: 'rgba(99, 102, 241, 0.04)', borderRadius: 2 }}>
               <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: '#6366f1' }}>
                 Closing Balance
               </Typography>
               <Grid container spacing={2} alignItems="center">
-                <Grid size={{ xs: 12, sm: 7 }}>
+                <Grid size={{ xs: 12, sm: 6, md: 7 }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary' }}>Balance</Typography>
                   <Typography variant="h6" sx={{ fontWeight: 700, color: (totalDebit - totalCredit) < 0 ? '#ef4444' : '#10b981' }}>{(() => {
                           const bal = Math.trunc(totalDebit - totalCredit);
@@ -2040,68 +2171,68 @@ const PartyLedger = () => {
           {ledgerData && activeTab === 2 && (
             <Box sx={{ mt: 2 }}>
               {/* Summary Header Cards */}
-              <Grid container spacing={2} sx={{ mb: 3 }}>
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                  <Card elevation={1} sx={{ borderLeft: '4px solid #6366f1', bgcolor: '#f8fafc' }}>
-                    <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
-                      <Typography variant="caption" sx={{ color: '#475569', fontWeight: 700, textTransform: 'uppercase' }}>
+              <Grid container spacing={{ xs: 1.25, sm: 2 }} sx={{ mb: 3 }}>
+                <Grid size={{ xs: 6, sm: 6, md: 3 }}>
+                  <Card elevation={1} sx={{ height: '100%', borderLeft: '4px solid #6366f1', bgcolor: '#f8fafc' }}>
+                    <CardContent sx={{ py: { xs: 1.25, sm: 1.5 }, px: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 1.5 } } }}>
+                      <Typography variant="caption" sx={{ color: '#475569', fontWeight: 700, textTransform: 'uppercase', fontSize: { xs: '0.66rem', sm: '0.75rem' }, display: 'block', lineHeight: 1.3 }}>
                         Opening Gold Balance (शुरुआती सोना)
                       </Typography>
-                      <Typography variant="h6" sx={{ fontWeight: 700, color: '#334155' }}>
-                        {(Math.abs(Number(party?.openingGoldBalance || 0))).toFixed(3)} <span style={{ fontSize: '0.85rem' }}>g</span>
+                      <Typography variant="h6" sx={{ fontWeight: 700, color: '#334155', fontSize: { xs: '1.05rem', sm: '1.25rem' }, mt: 0.25 }}>
+                        {(Math.abs(Number(party?.openingGoldBalance || 0))).toFixed(3)} <span style={{ fontSize: '0.8rem' }}>g</span>
                       </Typography>
-                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>
                         {party?.openingGoldBalanceType === 'dena' ? 'Dena (पार्टी को देना)' : 'Lena (पार्टी से लेना)'}
                       </Typography>
                     </CardContent>
                   </Card>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                  <Card elevation={1} sx={{ borderLeft: '4px solid #10b981', bgcolor: '#f0fdf4' }}>
-                    <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
-                      <Typography variant="caption" sx={{ color: '#166534', fontWeight: 700, textTransform: 'uppercase' }}>
+                <Grid size={{ xs: 6, sm: 6, md: 3 }}>
+                  <Card elevation={1} sx={{ height: '100%', borderLeft: '4px solid #10b981', bgcolor: '#f0fdf4' }}>
+                    <CardContent sx={{ py: { xs: 1.25, sm: 1.5 }, px: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 1.5 } } }}>
+                      <Typography variant="caption" sx={{ color: '#166534', fontWeight: 700, textTransform: 'uppercase', fontSize: { xs: '0.66rem', sm: '0.75rem' }, display: 'block', lineHeight: 1.3 }}>
                         Total Gold Inward / Buy (कुल आवक फाइन)
                       </Typography>
-                      <Typography variant="h6" sx={{ fontWeight: 700, color: '#15803d' }}>
-                        {(summary?.totalGoldPurchaseFine || 0).toFixed(3)} <span style={{ fontSize: '0.85rem' }}>g</span>
+                      <Typography variant="h6" sx={{ fontWeight: 700, color: '#15803d', fontSize: { xs: '1.05rem', sm: '1.25rem' }, mt: 0.25 }}>
+                        {(summary?.totalGoldPurchaseFine || 0).toFixed(3)} <span style={{ fontSize: '0.8rem' }}>g</span>
                       </Typography>
-                      <Typography variant="caption" sx={{ color: '#166534', fontWeight: 500 }}>
+                      <Typography variant="caption" sx={{ color: '#166534', fontWeight: 500, fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>
                         Gross: {(summary?.totalGoldPurchaseGross || 0).toFixed(3)} g
                       </Typography>
                     </CardContent>
                   </Card>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                  <Card elevation={1} sx={{ borderLeft: '4px solid #ea580c', bgcolor: '#fff7ed' }}>
-                    <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
-                      <Typography variant="caption" sx={{ color: '#9a3412', fontWeight: 700, textTransform: 'uppercase' }}>
+                <Grid size={{ xs: 6, sm: 6, md: 3 }}>
+                  <Card elevation={1} sx={{ height: '100%', borderLeft: '4px solid #ea580c', bgcolor: '#fff7ed' }}>
+                    <CardContent sx={{ py: { xs: 1.25, sm: 1.5 }, px: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 1.5 } } }}>
+                      <Typography variant="caption" sx={{ color: '#9a3412', fontWeight: 700, textTransform: 'uppercase', fontSize: { xs: '0.66rem', sm: '0.75rem' }, display: 'block', lineHeight: 1.3 }}>
                         Total Gold Outward / Sale (कुल जावक फाइन)
                       </Typography>
-                      <Typography variant="h6" sx={{ fontWeight: 700, color: '#c2410c' }}>
-                        {(summary?.totalGoldSalesFine || 0).toFixed(3)} <span style={{ fontSize: '0.85rem' }}>g</span>
+                      <Typography variant="h6" sx={{ fontWeight: 700, color: '#c2410c', fontSize: { xs: '1.05rem', sm: '1.25rem' }, mt: 0.25 }}>
+                        {(summary?.totalGoldSalesFine || 0).toFixed(3)} <span style={{ fontSize: '0.8rem' }}>g</span>
                       </Typography>
-                      <Typography variant="caption" sx={{ color: '#9a3412', fontWeight: 500 }}>
+                      <Typography variant="caption" sx={{ color: '#9a3412', fontWeight: 500, fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>
                         Gross: {(summary?.totalGoldSalesGross || 0).toFixed(3)} g
                       </Typography>
                     </CardContent>
                   </Card>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                <Grid size={{ xs: 6, sm: 6, md: 3 }}>
                   {(() => {
                     const netG = fineSummary?.goldFine?.netFine || 0;
                     const isJ = netG > 0.001;
                     const isL = netG < -0.001;
                     const col = isJ ? '#10b981' : isL ? '#ef4444' : '#64748b';
                     return (
-                      <Card elevation={1} sx={{ borderLeft: `4px solid ${col}`, bgcolor: isJ ? 'rgba(16, 185, 129, 0.06)' : isL ? 'rgba(239, 68, 68, 0.06)' : '#fafafa' }}>
-                        <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
-                          <Typography variant="caption" sx={{ color: col, fontWeight: 700, textTransform: 'uppercase' }}>
+                      <Card elevation={1} sx={{ height: '100%', borderLeft: `4px solid ${col}`, bgcolor: isJ ? 'rgba(16, 185, 129, 0.06)' : isL ? 'rgba(239, 68, 68, 0.06)' : '#fafafa' }}>
+                        <CardContent sx={{ py: { xs: 1.25, sm: 1.5 }, px: { xs: 1.25, sm: 2 }, '&:last-child': { pb: { xs: 1.25, sm: 1.5 } } }}>
+                          <Typography variant="caption" sx={{ color: col, fontWeight: 700, textTransform: 'uppercase', fontSize: { xs: '0.66rem', sm: '0.75rem' }, display: 'block', lineHeight: 1.3 }}>
                             Net Gold Balance (शुद्ध बाकी सोना)
                           </Typography>
-                          <Typography variant="h6" sx={{ fontWeight: 700, color: col }}>
-                            {Math.abs(netG).toFixed(3)} <span style={{ fontSize: '0.85rem' }}>g</span>
+                          <Typography variant="h6" sx={{ fontWeight: 700, color: col, fontSize: { xs: '1.05rem', sm: '1.25rem' }, mt: 0.25 }}>
+                            {Math.abs(netG).toFixed(3)} <span style={{ fontSize: '0.8rem' }}>g</span>
                           </Typography>
-                          <Typography variant="caption" sx={{ color: col, fontWeight: 700 }}>
+                          <Typography variant="caption" sx={{ color: col, fontWeight: 700, fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>
                             {isJ ? 'जमा (पार्टी को देना है)' : (isL ? 'लेना (पार्टी से लेना है)' : 'बराबर')}
                           </Typography>
                         </CardContent>

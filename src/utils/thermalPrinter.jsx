@@ -1,6 +1,16 @@
 const THERMAL_SERVICE_UUID = '000018f0-0000-1000-8000-00805f9b34fb';
 const THERMAL_CHAR_UUID = '00002af1-0000-1000-8000-00805f9b34fb';
 
+function escapeHtml(value) {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function escPosCommands() {
   return {
     init: new Uint8Array([0x1B, 0x40]),
@@ -166,7 +176,7 @@ export async function printPartyLedger(party, entries, summary, pendingSaudas, s
     </head>
     <body>
       <div class="ledger-header">
-        <h2>${party.partyName || '-'}</h2>
+        <h2>${escapeHtml(party.partyName || '-')}</h2>
         <div class="sub">${startDate && endDate ? formatDate(startDate) + ' to ' + formatDate(endDate) : 'Ledger Statement'}</div>
       </div>
 
@@ -177,8 +187,8 @@ export async function printPartyLedger(party, entries, summary, pendingSaudas, s
             <th style="width:80px;">Type</th>
             <th>Particulars</th>
             <th style="width:50px;" class="num">Fine (g)</th>
-            <th style="width:60px;" class="num">Debit (&#8377;)</th>
-            <th style="width:60px;" class="num">Credit (&#8377;)</th>
+            <th style="width:65px;" class="num">Debit (Aaya)</th>
+            <th style="width:65px;" class="num">Credit (Gya)</th>
             <th style="width:60px;" class="num">Balance (&#8377;)</th>
           </tr>
         </thead>
@@ -291,8 +301,8 @@ export async function printPartyLedger(party, entries, summary, pendingSaudas, s
       typeHtml += `
           <tr>
             <td class="center">${date}</td>
-            <td>${getTypeLabel(entry)}</td>
-            <td>${particulars}</td>
+            <td>${escapeHtml(getTypeLabel(entry))}</td>
+            <td>${escapeHtml(particulars)}</td>
             <td class="num">${fineStr}</td>
             <td class="num">${debit || ''}</td>
             <td class="num">${credit || ''}</td>
@@ -435,8 +445,8 @@ export async function printPartyLedger(party, entries, summary, pendingSaudas, s
     htmlContent += `
           <tr>
             <td class="center">${date}</td>
-            <td>${getTypeLabel(entry)}</td>
-            <td>${particulars}</td>
+            <td>${escapeHtml(getTypeLabel(entry))}</td>
+            <td>${escapeHtml(particulars)}</td>
             <td class="num">${fineStr}</td>
             <td class="num">${debit || ''}</td>
             <td class="num">${credit || ''}</td>
@@ -805,7 +815,7 @@ export async function printPartyLedger(party, entries, summary, pendingSaudas, s
 
   const printDoc = printFrame.contentDocument || printFrame.contentWindow.document;
   printDoc.open();
-  printDoc.write(htmlContent);
+  printDoc.write(htmlContent.replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="script-src \'none\';">'));
   printDoc.close();
 
   printFrame.contentWindow.focus();
@@ -922,8 +932,8 @@ export function printCashBook(cashBook) {
             <th>Particulars</th>
             <th style="width:50px;" class="center">Type</th>
             <th style="width:70px;" class="center">Voucher No</th>
-            <th style="width:60px;" class="num">Debit (&#8377;)</th>
-            <th style="width:60px;" class="num">Credit (&#8377;)</th>
+            <th style="width:65px;" class="num">Debit (Aaya)</th>
+            <th style="width:65px;" class="num">Credit (Gya)</th>
             <th style="width:60px;" class="num">Balance (&#8377;)</th>
           </tr>
         </thead>
@@ -974,7 +984,7 @@ export function printCashBook(cashBook) {
 
   const printDoc = printFrame.contentDocument || printFrame.contentWindow.document;
   printDoc.open();
-  printDoc.write(htmlContent);
+  printDoc.write(htmlContent.replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="script-src \'none\';">'));
   printDoc.close();
 
   printFrame.contentWindow.focus();
@@ -1151,7 +1161,7 @@ export async function printInvoiceThermal(invoice) {
   
   const printDoc = printFrame.contentDocument || printFrame.contentWindow.document;
   printDoc.open();
-  printDoc.write(htmlContent);
+  printDoc.write(htmlContent.replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="script-src \'none\';">'));
   printDoc.close();
   
   printFrame.contentWindow.focus();
@@ -1307,7 +1317,7 @@ export async function printSalesInvoiceBluetooth(invoice) {
   
   const printDoc = printFrame.contentDocument || printFrame.contentWindow.document;
   printDoc.open();
-  printDoc.write(htmlContent);
+  printDoc.write(htmlContent.replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="script-src \'none\';">'));
   printDoc.close();
   
   printFrame.contentWindow.focus();
@@ -1459,7 +1469,7 @@ export async function printInvoiceBluetooth(invoice) {
   
   const printDoc = printFrame.contentDocument || printFrame.contentWindow.document;
   printDoc.open();
-  printDoc.write(htmlContent);
+  printDoc.write(htmlContent.replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="script-src \'none\';">'));
   printDoc.close();
   
   printFrame.contentWindow.focus();
@@ -1574,7 +1584,7 @@ export function printKachiStock(stockData) {
 
   const printDoc = printFrame.contentDocument || printFrame.contentWindow.document;
   printDoc.open();
-  printDoc.write(htmlContent);
+  printDoc.write(htmlContent.replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="script-src \'none\';">'));
   printDoc.close();
 
   printFrame.contentWindow.focus();
