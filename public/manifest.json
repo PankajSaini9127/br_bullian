@@ -1,26 +1,23 @@
 {
+  "id": "/br-jewellers-v2",
   "short_name": "BR Jewellers",
   "name": "BR Jewellers Management System",
   "icons": [
     {
-      "src": "/logo192.png?v=2",
+      "src": "/favicon_io/android-chrome-192x192.png",
       "type": "image/png",
       "sizes": "192x192",
       "purpose": "any"
     },
     {
-      "src": "/logo512.png?v=2",
+      "src": "/favicon_io/android-chrome-512x512.png",
       "type": "image/png",
       "sizes": "512x512",
       "purpose": "any"
-    },
-    {
-      "src": "/favicon.ico?v=2",
-      "sizes": "48x48 32x32 16x16",
-      "type": "image/x-icon"
     }
   ],
-  "start_url": ".",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "theme_color": "#000000",
   "background_color": "#ffffff"
