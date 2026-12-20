@@ -35,11 +35,16 @@ app.use(
   })
 );
 
-// Other static files (favicon, manifest, etc.) with short cache; no-cache for index.html
+// Other static files (favicon, manifest, etc.) with short cache; no-cache for manifest.json & index.html
 app.use(
   express.static(buildDir, {
     index: false,
     maxAge: "1h",
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith("manifest.json")) {
+        res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+      }
+    },
   })
 );
 

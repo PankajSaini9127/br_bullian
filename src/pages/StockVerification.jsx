@@ -47,6 +47,7 @@ import pakkiService from '../services/pakkiService';
 import companyService from '../services/companyService';
 import caseService from '../services/caseService';
 import metalPaltaService from '../services/metalPaltaService';
+import goldService from '../services/goldService';
 import { gradients } from '../theme';
 import { useThemeMode } from '../context/ThemeContext';
 
@@ -59,8 +60,12 @@ const StockVerification = () => {
   });
   const [verifiedChorsa999, setVerifiedChorsa999] = useState({ weight: '', remark: '' });
   const [verifiedBank9999, setVerifiedBank9999] = useState({ weight: '', remark: '' });
+  const [verifiedGoldFine, setVerifiedGoldFine] = useState({ weight: '', remark: '' });
+  const [verifiedGoldKacha, setVerifiedGoldKacha] = useState({ weight: '', remark: '' });
   const [chorsa999Stock, setChorsa999Stock] = useState({ buyWeight: 0, sellWeight: 0, netWeight: 0, buyPcs: 0, sellPcs: 0, netPcs: 0 });
   const [bank9999Stock, setBank9999Stock] = useState({ buyWeight: 0, sellWeight: 0, netWeight: 0, buyPcs: 0, sellPcs: 0, netPcs: 0 });
+  const [goldFineStock, setGoldFineStock] = useState({ buyWeight: 0, sellWeight: 0, netWeight: 0 });
+  const [goldKachaStock, setGoldKachaStock] = useState({ buyWeight: 0, sellWeight: 0, netWeight: 0 });
   const [cashBookData, setCashBookData] = useState({ totalIncoming: 0, totalOutgoing: 0, netCash: 0 });
   const [caseVerified, setCaseVerified] = useState({
     physicalBalance: '',
@@ -87,6 +92,7 @@ const StockVerification = () => {
     fetchData();
     fetchVerifications();
     fetchPakkiStock();
+    fetchGoldStock();
     fetchCompanyProfile();
   }, []);
 
@@ -267,6 +273,31 @@ const StockVerification = () => {
     }
   };
 
+  const fetchGoldStock = async () => {
+    try {
+      const res = await goldService.getGoldStockSummary();
+      const data = res?.data || res || {};
+      const fine = data.fineStock || {};
+      const kacha = data.kachaStock || {};
+
+      const fineBuy = (Number(fine.purchases) || 0) + (Number(fine.paltaReturns) || 0);
+      const fineSell = Number(fine.sales) || 0;
+      const fineNet = Number(fine.currentStock) || 0;
+
+      const kachaBuy = Number(kacha.purchasesGross) || 0;
+      const kachaSell = (Number(kacha.salesGross) || 0) + (Number(kacha.sentToPaltaGross) || 0);
+      const kachaNet = Number(kacha.currentGrossStock) || 0;
+
+      setGoldFineStock({ buyWeight: fineBuy, sellWeight: fineSell, netWeight: fineNet });
+      setGoldKachaStock({ buyWeight: kachaBuy, sellWeight: kachaSell, netWeight: kachaNet });
+
+      setVerifiedGoldFine(prev => ({ ...prev, weight: prev.weight !== '' ? prev.weight : fineNet.toFixed(2) }));
+      setVerifiedGoldKacha(prev => ({ ...prev, weight: prev.weight !== '' ? prev.weight : kachaNet.toFixed(2) }));
+    } catch (error) {
+      console.error('Error fetching gold stock:', error);
+    }
+  };
+
   const fetchVerifications = async () => {
     try {
       const response = await stockVerificationService.getVerifications({ page, limit });
@@ -292,6 +323,8 @@ const StockVerification = () => {
   const handlePreFillSystemValues = () => {
     setVerifiedChorsa999({ weight: chorsa999Stock.netWeight.toFixed(2), remark: '' });
     setVerifiedBank9999({ weight: bank9999Stock.netWeight.toFixed(2), remark: '' });
+    setVerifiedGoldFine({ weight: goldFineStock.netWeight.toFixed(2), remark: '' });
+    setVerifiedGoldKacha({ weight: goldKachaStock.netWeight.toFixed(2), remark: '' });
     setCaseVerified({
       physicalBalance: Math.trunc(cashBookData.netCash).toString(),
       physicalFine999: '0',
@@ -322,6 +355,20 @@ const StockVerification = () => {
         physicalWeight: parseFloat(verifiedBank9999.weight) || 0,
         remark: verifiedBank9999.remark || '',
       },
+      goldFine: {
+        systemWeight: goldFineStock.netWeight,
+        systemBuy: goldFineStock.buyWeight,
+        systemSell: goldFineStock.sellWeight,
+        physicalWeight: parseFloat(verifiedGoldFine.weight) || 0,
+        remark: verifiedGoldFine.remark || '',
+      },
+      goldKacha: {
+        systemWeight: goldKachaStock.netWeight,
+        systemBuy: goldKachaStock.buyWeight,
+        systemSell: goldKachaStock.sellWeight,
+        physicalWeight: parseFloat(verifiedGoldKacha.weight) || 0,
+        remark: verifiedGoldKacha.remark || '',
+      },
       cash: {
         systemIn: cashBookData.totalIncoming,
         systemOut: cashBookData.totalOutgoing,
@@ -346,6 +393,7 @@ const StockVerification = () => {
       setEditId(null);
       fetchVerifications();
       fetchPakkiStock();
+      fetchGoldStock();
       fetchData();
     } catch (error) {
       toast.dismiss(toastId);
@@ -369,6 +417,14 @@ const StockVerification = () => {
       weight: record.bank9999?.physicalWeight?.toString() || '',
       remark: record.bank9999?.remark || '',
     });
+    setVerifiedGoldFine({
+      weight: record.goldFine?.physicalWeight?.toString() || '',
+      remark: record.goldFine?.remark || '',
+    });
+    setVerifiedGoldKacha({
+      weight: record.goldKacha?.physicalWeight?.toString() || '',
+      remark: record.goldKacha?.remark || '',
+    });
     setTabValue(0);
     toast.info('Editing verification record. Make changes below.');
   };
@@ -387,6 +443,8 @@ const StockVerification = () => {
       setDeleteConfirmOpen(false);
       setDeleteId(null);
       fetchVerifications();
+      fetchPakkiStock();
+      fetchGoldStock();
     } catch (error) {
       toast.dismiss(toastId);
       toast.error('Failed to delete verification');
@@ -398,8 +456,11 @@ const StockVerification = () => {
     setCaseVerified({ physicalBalance: '', physicalFine999: '', remark: '' });
     setVerifiedChorsa999({ weight: '', remark: '' });
     setVerifiedBank9999({ weight: '', remark: '' });
+    setVerifiedGoldFine({ weight: '', remark: '' });
+    setVerifiedGoldKacha({ weight: '', remark: '' });
     setVerificationDate(new Date().toISOString().split('T')[0]);
     fetchPakkiStock();
+    fetchGoldStock();
     fetchData();
   };
 
@@ -440,6 +501,12 @@ const StockVerification = () => {
     : null;
   const bankDiffVal = verifiedBank9999.weight
     ? parseFloat(verifiedBank9999.weight) - bank9999Stock.netWeight
+    : null;
+  const goldFineDiffVal = verifiedGoldFine.weight !== ''
+    ? parseFloat(verifiedGoldFine.weight) - goldFineStock.netWeight
+    : null;
+  const goldKachaDiffVal = verifiedGoldKacha.weight !== ''
+    ? parseFloat(verifiedGoldKacha.weight) - goldKachaStock.netWeight
     : null;
 
   return (
@@ -754,6 +821,166 @@ const StockVerification = () => {
                   </Grid>
                 </CardContent>
               </Card>
+
+              {/* Gold Fine Stock Card */}
+              <Card variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
+                <Box
+                  sx={{
+                    background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+                    px: 1.5,
+                    py: 1,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
+                  <Typography variant="subtitle1" sx={{ color: '#fff', fontWeight: 700, fontSize: '0.95rem' }}>
+                    Gold Fine Stock
+                  </Typography>
+                  <Chip
+                    label={goldFineDiffVal !== null ? `Diff: ${goldFineDiffVal > 0 ? '+' : ''}${goldFineDiffVal.toFixed(2)}g` : 'Diff: -'}
+                    size="small"
+                    sx={{
+                      bgcolor: 'rgba(255,255,255,0.2)',
+                      color: '#fff',
+                      fontWeight: 700,
+                      fontSize: '0.72rem',
+                      height: 22,
+                    }}
+                  />
+                </Box>
+                <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
+                  <Grid container spacing={1} sx={{ mb: 1.5, p: 1, borderRadius: 1.5, bgcolor: mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fffbeb' }}>
+                    <Grid size={{ xs: 4 }}>
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem' }}>
+                        System Buy / In
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem' }}>
+                        {goldFineStock.buyWeight.toFixed(2)}g
+                      </Typography>
+                    </Grid>
+                    <Grid size={{ xs: 4 }}>
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem' }}>
+                        System Sell
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem' }}>
+                        {goldFineStock.sellWeight.toFixed(2)}g
+                      </Typography>
+                    </Grid>
+                    <Grid size={{ xs: 4 }}>
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem' }}>
+                        Net Stock
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.82rem', color: '#d97706' }}>
+                        {goldFineStock.netWeight.toFixed(2)}g
+                      </Typography>
+                    </Grid>
+                  </Grid>
+                  <Grid container spacing={1.25}>
+                    <Grid size={{ xs: 6 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        type="number"
+                        label="Physical Weight (g)"
+                        placeholder="Weight"
+                        value={verifiedGoldFine.weight}
+                        onChange={(e) => setVerifiedGoldFine(prev => ({ ...prev, weight: e.target.value }))}
+                      />
+                    </Grid>
+                    <Grid size={{ xs: 6 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        label="Remark"
+                        placeholder="Remark"
+                        value={verifiedGoldFine.remark}
+                        onChange={(e) => setVerifiedGoldFine(prev => ({ ...prev, remark: e.target.value }))}
+                      />
+                    </Grid>
+                  </Grid>
+                </CardContent>
+              </Card>
+
+              {/* Gold Kacha Stock Card */}
+              <Card variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
+                <Box
+                  sx={{
+                    background: 'linear-gradient(135deg, #ea580c 0%, #c2410c 100%)',
+                    px: 1.5,
+                    py: 1,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
+                  <Typography variant="subtitle1" sx={{ color: '#fff', fontWeight: 700, fontSize: '0.95rem' }}>
+                    Gold Kacha Stock
+                  </Typography>
+                  <Chip
+                    label={goldKachaDiffVal !== null ? `Diff: ${goldKachaDiffVal > 0 ? '+' : ''}${goldKachaDiffVal.toFixed(2)}g` : 'Diff: -'}
+                    size="small"
+                    sx={{
+                      bgcolor: 'rgba(255,255,255,0.2)',
+                      color: '#fff',
+                      fontWeight: 700,
+                      fontSize: '0.72rem',
+                      height: 22,
+                    }}
+                  />
+                </Box>
+                <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
+                  <Grid container spacing={1} sx={{ mb: 1.5, p: 1, borderRadius: 1.5, bgcolor: mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#fff7ed' }}>
+                    <Grid size={{ xs: 4 }}>
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem' }}>
+                        System Buy
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem' }}>
+                        {goldKachaStock.buyWeight.toFixed(2)}g
+                      </Typography>
+                    </Grid>
+                    <Grid size={{ xs: 4 }}>
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem' }}>
+                        Sell / Palta
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.82rem' }}>
+                        {goldKachaStock.sellWeight.toFixed(2)}g
+                      </Typography>
+                    </Grid>
+                    <Grid size={{ xs: 4 }}>
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem' }}>
+                        Net Stock
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.82rem', color: '#ea580c' }}>
+                        {goldKachaStock.netWeight.toFixed(2)}g
+                      </Typography>
+                    </Grid>
+                  </Grid>
+                  <Grid container spacing={1.25}>
+                    <Grid size={{ xs: 6 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        type="number"
+                        label="Physical Weight (g)"
+                        placeholder="Weight"
+                        value={verifiedGoldKacha.weight}
+                        onChange={(e) => setVerifiedGoldKacha(prev => ({ ...prev, weight: e.target.value }))}
+                      />
+                    </Grid>
+                    <Grid size={{ xs: 6 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        label="Remark"
+                        placeholder="Remark"
+                        value={verifiedGoldKacha.remark}
+                        onChange={(e) => setVerifiedGoldKacha(prev => ({ ...prev, remark: e.target.value }))}
+                      />
+                    </Grid>
+                  </Grid>
+                </CardContent>
+              </Card>
             </Stack>
 
             {/* Desktop Table View (md+) */}
@@ -908,6 +1135,106 @@ const StockVerification = () => {
                     </TableBody>
                   </Table>
                 </TableContainer>
+
+                {/* Gold Fine Section */}
+                <Typography variant="h6" sx={{ fontWeight: 600, mb: 1.5, color: 'text.primary' }}>
+                  Gold Fine Stock
+                </Typography>
+                <TableContainer component={Paper} elevation={1} sx={{ mb: 4, border: '1px solid', borderColor: 'divider' }}>
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow sx={{ background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' }}>
+                        <TableCell sx={{ color: '#fff', fontWeight: 600 }}>System Buy / In</TableCell>
+                        <TableCell sx={{ color: '#fff', fontWeight: 600 }}>System Sell</TableCell>
+                        <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Net Stock</TableCell>
+                        <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Physical Weight (g)</TableCell>
+                        <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Diff (g)</TableCell>
+                        <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Remark</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      <TableRow>
+                        <TableCell>{goldFineStock.buyWeight.toFixed(2)}g</TableCell>
+                        <TableCell>{goldFineStock.sellWeight.toFixed(2)}g</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>{goldFineStock.netWeight.toFixed(2)}g</TableCell>
+                        <TableCell>
+                          <TextField
+                            size="small"
+                            type="number"
+                            placeholder="Weight"
+                            value={verifiedGoldFine.weight}
+                            onChange={(e) => setVerifiedGoldFine(prev => ({ ...prev, weight: e.target.value }))}
+                            sx={{ width: 140 }}
+                          />
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 600, color: (goldFineDiffVal ?? 0) >= 0 ? '#d97706' : '#ef4444' }}>
+                          {goldFineDiffVal !== null
+                            ? `${goldFineDiffVal > 0 ? '+' : ''}${goldFineDiffVal.toFixed(2)}g`
+                            : '-'}
+                        </TableCell>
+                        <TableCell>
+                          <TextField
+                            size="small"
+                            placeholder="Remark"
+                            value={verifiedGoldFine.remark}
+                            onChange={(e) => setVerifiedGoldFine(prev => ({ ...prev, remark: e.target.value }))}
+                            fullWidth
+                          />
+                        </TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+
+                {/* Gold Kacha Section */}
+                <Typography variant="h6" sx={{ fontWeight: 600, mb: 1.5, color: 'text.primary' }}>
+                  Gold Kacha Stock
+                </Typography>
+                <TableContainer component={Paper} elevation={1} sx={{ mb: 3, border: '1px solid', borderColor: 'divider' }}>
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow sx={{ background: 'linear-gradient(135deg, #ea580c 0%, #c2410c 100%)' }}>
+                        <TableCell sx={{ color: '#fff', fontWeight: 600 }}>System Buy</TableCell>
+                        <TableCell sx={{ color: '#fff', fontWeight: 600 }}>System Sell / Palta</TableCell>
+                        <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Net Stock</TableCell>
+                        <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Physical Weight (g)</TableCell>
+                        <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Diff (g)</TableCell>
+                        <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Remark</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      <TableRow>
+                        <TableCell>{goldKachaStock.buyWeight.toFixed(2)}g</TableCell>
+                        <TableCell>{goldKachaStock.sellWeight.toFixed(2)}g</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>{goldKachaStock.netWeight.toFixed(2)}g</TableCell>
+                        <TableCell>
+                          <TextField
+                            size="small"
+                            type="number"
+                            placeholder="Weight"
+                            value={verifiedGoldKacha.weight}
+                            onChange={(e) => setVerifiedGoldKacha(prev => ({ ...prev, weight: e.target.value }))}
+                            sx={{ width: 140 }}
+                          />
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 600, color: (goldKachaDiffVal ?? 0) >= 0 ? '#ea580c' : '#ef4444' }}>
+                          {goldKachaDiffVal !== null
+                            ? `${goldKachaDiffVal > 0 ? '+' : ''}${goldKachaDiffVal.toFixed(2)}g`
+                            : '-'}
+                        </TableCell>
+                        <TableCell>
+                          <TextField
+                            size="small"
+                            placeholder="Remark"
+                            value={verifiedGoldKacha.remark}
+                            onChange={(e) => setVerifiedGoldKacha(prev => ({ ...prev, remark: e.target.value }))}
+                            fullWidth
+                          />
+                        </TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </TableContainer>
               </Grid>
             </Grid>
 
@@ -955,6 +1282,8 @@ const StockVerification = () => {
               {verifications.map((v, index) => {
                 const chorsaDiff = (v.chorsa999?.physicalWeight || 0) - (v.chorsa999?.systemWeight || 0);
                 const bankDiff = (v.bank9999?.physicalWeight || 0) - (v.bank9999?.systemWeight || 0);
+                const goldFineDiff = (v.goldFine?.physicalWeight || 0) - (v.goldFine?.systemWeight || 0);
+                const goldKachaDiff = (v.goldKacha?.physicalWeight || 0) - (v.goldKacha?.systemWeight || 0);
                 const cashHistDiff = (v.cash?.physicalBalance || v.physicalBalance || 0) - (v.cash?.systemNet || 0);
                 const isExpanded = !!expandedRows[v._id];
 
@@ -1018,6 +1347,38 @@ const StockVerification = () => {
                               label={`${bankDiff > 0 ? '+' : ''}${bankDiff.toFixed(1)}`}
                               size="small"
                               color={bankDiff > 0 ? 'info' : 'error'}
+                              sx={{ height: 16, fontSize: '0.62rem', fontWeight: 600, mt: 0.25 }}
+                            />
+                          )}
+                        </Grid>
+                        <Grid size={{ xs: 6 }}>
+                          <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.66rem' }}>
+                            Gold Fine
+                          </Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.78rem', color: '#d97706' }}>
+                            {(v.goldFine?.physicalWeight || 0).toFixed(2)}g
+                          </Typography>
+                          {goldFineDiff !== 0 && (
+                            <Chip
+                              label={`${goldFineDiff > 0 ? '+' : ''}${goldFineDiff.toFixed(2)}`}
+                              size="small"
+                              color={goldFineDiff > 0 ? 'info' : 'error'}
+                              sx={{ height: 16, fontSize: '0.62rem', fontWeight: 600, mt: 0.25 }}
+                            />
+                          )}
+                        </Grid>
+                        <Grid size={{ xs: 6 }}>
+                          <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.66rem' }}>
+                            Gold Kacha
+                          </Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.78rem', color: '#ea580c' }}>
+                            {(v.goldKacha?.physicalWeight || 0).toFixed(2)}g
+                          </Typography>
+                          {goldKachaDiff !== 0 && (
+                            <Chip
+                              label={`${goldKachaDiff > 0 ? '+' : ''}${goldKachaDiff.toFixed(2)}`}
+                              size="small"
+                              color={goldKachaDiff > 0 ? 'info' : 'error'}
                               sx={{ height: 16, fontSize: '0.62rem', fontWeight: 600, mt: 0.25 }}
                             />
                           )}
@@ -1098,6 +1459,48 @@ const StockVerification = () => {
                               </Typography>
                             )}
                           </Box>
+
+                          {/* Gold Fine Breakdown */}
+                          <Box sx={{ p: 1, borderRadius: 1.5, border: '1px solid', borderColor: 'divider', borderLeft: '3px solid #f59e0b' }}>
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                              <Typography variant="caption" sx={{ fontWeight: 700 }}>Gold Fine</Typography>
+                              <Typography variant="caption" sx={{ fontWeight: 700, color: goldFineDiff >= 0 ? '#d97706' : '#ef4444' }}>
+                                Diff: {goldFineDiff > 0 ? '+' : ''}{goldFineDiff.toFixed(2)}g
+                              </Typography>
+                            </Box>
+                            <Typography variant="caption" color="text.secondary" display="block">
+                              Buy/In: {(v.goldFine?.systemBuy || 0).toFixed(2)}g | Sell: {(v.goldFine?.systemSell || 0).toFixed(2)}g
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary" display="block">
+                              Net: <strong>{(v.goldFine?.systemWeight || 0).toFixed(2)}g</strong> | Physical: <strong>{(v.goldFine?.physicalWeight || 0).toFixed(2)}g</strong>
+                            </Typography>
+                            {v.goldFine?.remark && (
+                              <Typography variant="caption" color="text.secondary" display="block">
+                                Remark: {v.goldFine.remark}
+                              </Typography>
+                            )}
+                          </Box>
+
+                          {/* Gold Kacha Breakdown */}
+                          <Box sx={{ p: 1, borderRadius: 1.5, border: '1px solid', borderColor: 'divider', borderLeft: '3px solid #ea580c' }}>
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                              <Typography variant="caption" sx={{ fontWeight: 700 }}>Gold Kacha</Typography>
+                              <Typography variant="caption" sx={{ fontWeight: 700, color: goldKachaDiff >= 0 ? '#ea580c' : '#ef4444' }}>
+                                Diff: {goldKachaDiff > 0 ? '+' : ''}{goldKachaDiff.toFixed(2)}g
+                              </Typography>
+                            </Box>
+                            <Typography variant="caption" color="text.secondary" display="block">
+                              Buy: {(v.goldKacha?.systemBuy || 0).toFixed(2)}g | Sell/Palta: {(v.goldKacha?.systemSell || 0).toFixed(2)}g
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary" display="block">
+                              Net: <strong>{(v.goldKacha?.systemWeight || 0).toFixed(2)}g</strong> | Physical: <strong>{(v.goldKacha?.physicalWeight || 0).toFixed(2)}g</strong>
+                            </Typography>
+                            {v.goldKacha?.remark && (
+                              <Typography variant="caption" color="text.secondary" display="block">
+                                Remark: {v.goldKacha.remark}
+                              </Typography>
+                            )}
+                          </Box>
                         </Stack>
                       </Collapse>
                     </CardContent>
@@ -1124,6 +1527,8 @@ const StockVerification = () => {
                     <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Verified Cash (₹)</TableCell>
                     <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Verified Chorsa 999 (g)</TableCell>
                     <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Verified Bank 9999 (g)</TableCell>
+                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Verified Gold Fine (g)</TableCell>
+                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Verified Gold Kacha (g)</TableCell>
                     <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Remark</TableCell>
                     <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Actions</TableCell>
                   </TableRow>
@@ -1132,6 +1537,8 @@ const StockVerification = () => {
                   {verifications.map((v, index) => {
                     const chorsaDiff = (v.chorsa999?.physicalWeight || 0) - (v.chorsa999?.systemWeight || 0);
                     const bankDiff = (v.bank9999?.physicalWeight || 0) - (v.bank9999?.systemWeight || 0);
+                    const goldFineDiff = (v.goldFine?.physicalWeight || 0) - (v.goldFine?.systemWeight || 0);
+                    const goldKachaDiff = (v.goldKacha?.physicalWeight || 0) - (v.goldKacha?.systemWeight || 0);
                     const isExpanded = !!expandedRows[v._id];
 
                     return (
@@ -1177,6 +1584,36 @@ const StockVerification = () => {
                               )}
                             </Stack>
                           </TableCell>
+                          <TableCell>
+                            <Stack direction="row" spacing={1} alignItems="center">
+                              <Typography variant="body2" sx={{ fontWeight: 600, color: '#d97706' }}>
+                                {(v.goldFine?.physicalWeight || 0).toFixed(2)}g
+                              </Typography>
+                              {goldFineDiff !== 0 && (
+                                <Chip
+                                  label={`${goldFineDiff > 0 ? '+' : ''}${goldFineDiff.toFixed(2)}`}
+                                  size="small"
+                                  color={goldFineDiff > 0 ? 'info' : 'error'}
+                                  sx={{ height: 16, fontSize: '0.65rem', fontWeight: 600 }}
+                                />
+                              )}
+                            </Stack>
+                          </TableCell>
+                          <TableCell>
+                            <Stack direction="row" spacing={1} alignItems="center">
+                              <Typography variant="body2" sx={{ fontWeight: 600, color: '#ea580c' }}>
+                                {(v.goldKacha?.physicalWeight || 0).toFixed(2)}g
+                              </Typography>
+                              {goldKachaDiff !== 0 && (
+                                <Chip
+                                  label={`${goldKachaDiff > 0 ? '+' : ''}${goldKachaDiff.toFixed(2)}`}
+                                  size="small"
+                                  color={goldKachaDiff > 0 ? 'info' : 'error'}
+                                  sx={{ height: 16, fontSize: '0.65rem', fontWeight: 600 }}
+                                />
+                              )}
+                            </Stack>
+                          </TableCell>
                           <TableCell>{v.remark || '-'}</TableCell>
                           <TableCell>
                             <IconButton size="small" onClick={() => handleEdit(v)} sx={{ color: '#6366f1', '&:hover': { background: 'rgba(99, 102, 241, 0.1)' } }}>
@@ -1189,7 +1626,7 @@ const StockVerification = () => {
                         </TableRow>
                         {isExpanded && (
                           <TableRow sx={{ backgroundColor: 'action.hover' }}>
-                            <TableCell colSpan={8} sx={{ py: 2, px: { xs: 1, md: 4 } }}>
+                            <TableCell colSpan={10} sx={{ py: 2, px: { xs: 1, md: 4 } }}>
                               <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', boxShadow: 1 }}>
                                 <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5, color: '#6366f1' }}>
                                   Verification Stock & Cash Breakdown
@@ -1246,6 +1683,32 @@ const StockVerification = () => {
                                         </TableCell>
                                         <TableCell>{v.bank9999?.remark || '-'}</TableCell>
                                       </TableRow>
+
+                                      {/* Gold Fine Row */}
+                                      <TableRow>
+                                        <TableCell sx={{ fontWeight: 600, color: '#d97706' }}>Gold Fine</TableCell>
+                                        <TableCell>{(v.goldFine?.systemBuy || 0).toFixed(2)}g</TableCell>
+                                        <TableCell>{(v.goldFine?.systemSell || 0).toFixed(2)}g</TableCell>
+                                        <TableCell sx={{ fontWeight: 600 }}>{(v.goldFine?.systemWeight || 0).toFixed(2)}g</TableCell>
+                                        <TableCell>{(v.goldFine?.physicalWeight || 0).toFixed(2)}g</TableCell>
+                                        <TableCell sx={{ fontWeight: 600, color: goldFineDiff >= 0 ? '#d97706' : '#ef4444' }}>
+                                          {goldFineDiff > 0 ? '+' : ''}{goldFineDiff.toFixed(2)}g
+                                        </TableCell>
+                                        <TableCell>{v.goldFine?.remark || '-'}</TableCell>
+                                      </TableRow>
+
+                                      {/* Gold Kacha Row */}
+                                      <TableRow>
+                                        <TableCell sx={{ fontWeight: 600, color: '#ea580c' }}>Gold Kacha</TableCell>
+                                        <TableCell>{(v.goldKacha?.systemBuy || 0).toFixed(2)}g</TableCell>
+                                        <TableCell>{(v.goldKacha?.systemSell || 0).toFixed(2)}g</TableCell>
+                                        <TableCell sx={{ fontWeight: 600 }}>{(v.goldKacha?.systemWeight || 0).toFixed(2)}g</TableCell>
+                                        <TableCell>{(v.goldKacha?.physicalWeight || 0).toFixed(2)}g</TableCell>
+                                        <TableCell sx={{ fontWeight: 600, color: goldKachaDiff >= 0 ? '#ea580c' : '#ef4444' }}>
+                                          {goldKachaDiff > 0 ? '+' : ''}{goldKachaDiff.toFixed(2)}g
+                                        </TableCell>
+                                        <TableCell>{v.goldKacha?.remark || '-'}</TableCell>
+                                      </TableRow>
                                     </TableBody>
                                   </Table>
                                 </TableContainer>
@@ -1258,7 +1721,7 @@ const StockVerification = () => {
                   })}
                   {verifications.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
+                      <TableCell colSpan={10} align="center" sx={{ py: 4 }}>
                         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                           No verifications found
                         </Typography>
