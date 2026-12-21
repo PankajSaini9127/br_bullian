@@ -75,20 +75,49 @@ export const sendPaymentReminder = async ({ partyId, phone, partyName, amount, t
 };
 
 /**
- * Open normal WhatsApp directly on party's mobile number (same as text reminder)
- * and download the Ledger PDF so it can be attached in the opened chat.
+ * Open normal WhatsApp (without Cloud API) with Ledger PDF attached:
+ * - Mobile (Web Share API): attaches the actual PDF file + message via share sheet
+ *   (and copies party's mobile number to clipboard for quick 1-tap search in WhatsApp).
+ * - Desktop / fallback: downloads the PDF and opens party's WhatsApp chat directly by mobile number.
  */
 export const openWhatsAppLedgerPdf = async ({ partyId, phone, partyName, amount, transactionType, startDate = '', endDate = '' }) => {
   const message = getWhatsAppLedgerMessage({ partyName, amount, transactionType });
   const url = getWhatsAppUrl(phone, message);
+  const cleanPhone = (phone || '').toString().replace(/\D/g, '').slice(-10);
   const toastId = toast.loading('लेजर PDF तैयार किया जा रहा है...');
 
   try {
     const pdfBlob = await fetchLedgerPdfBlob(partyId, startDate, endDate);
     const safeName = (partyName || 'Party').replace(/[^a-zA-Z0-9_\- ]/g, '').trim().replace(/\s+/g, '_') || 'Party';
     const fileName = `Ledger_${safeName}.pdf`;
+    const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
 
-    // Download PDF to device
+    // Mobile browsers with Web Share API file support (attaches PDF + message directly)
+    if (typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+      try {
+        if (cleanPhone && navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(cleanPhone).catch(() => {});
+        }
+        toast.dismiss(toastId);
+        if (cleanPhone) {
+          toast.info(`WhatsApp चुनें — पार्टी नंबर (${cleanPhone}) कॉपी हो गया है 📋`, { autoClose: 4000 });
+        }
+        await navigator.share({
+          files: [pdfFile],
+          title: `${partyName || 'Party'} Ledger Statement`,
+          text: message,
+        });
+        toast.success(`लेजर PDF शेयर हो गया! (${partyName || 'पार्टी'}) 💬`, { autoClose: 3500 });
+        return { success: true, manual: true, shared: true };
+      } catch (shareErr) {
+        if (shareErr?.name === 'AbortError') {
+          return { success: false, manual: true, cancelled: true };
+        }
+        // Fallback to download + direct WhatsApp URL below
+      }
+    }
+
+    // Desktop / fallback: download PDF and open party's WhatsApp chat directly by mobile number
     const blobUrl = window.URL.createObjectURL(pdfBlob);
     const link = document.createElement('a');
     link.href = blobUrl;
@@ -98,7 +127,6 @@ export const openWhatsAppLedgerPdf = async ({ partyId, phone, partyName, amount,
     document.body.removeChild(link);
     setTimeout(() => window.URL.revokeObjectURL(blobUrl), 5000);
 
-    // Open party's WhatsApp chat directly using their mobile number (same as text reminder)
     const opened = window.open(url, '_blank');
     if (!opened) {
       window.location.href = url;
