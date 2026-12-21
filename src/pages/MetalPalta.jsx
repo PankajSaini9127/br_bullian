@@ -26,6 +26,9 @@ import {
   Stack,
   Card,
   CardContent,
+  Divider,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import {
   Save as SaveIcon,
@@ -33,6 +36,7 @@ import {
   Delete as DeleteIcon,
   Visibility as VisibilityIcon,
   Edit as EditIcon,
+  Close as CloseIcon,
 } from '@mui/icons-material';
 import partyService from '../services/partyService';
 import metalPaltaService from '../services/metalPaltaService';
@@ -41,6 +45,9 @@ import { roundOffFine, roundOffFineFormatted } from '../utils/roundOff';
 import { gradients } from '../theme';
 
 const MetalPalta = () => {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const isTabletOrBelow = useMediaQuery(theme.breakpoints.down('md'));
   const [paltas, setPaltas] = useState([]);
   const [showAddForm, setShowAddForm] = useState(false);
   const [parties, setParties] = useState([]);
@@ -398,9 +405,9 @@ const MetalPalta = () => {
       </Box>
 
       {/* Stock Cards */}
-      <Grid container spacing={{ xs: 1.25, sm: 2 }} sx={{ mb: 3 }}>
+      <Grid container spacing={{ xs: 1.5, sm: 2 }} sx={{ mb: { xs: 2, sm: 3 } }}>
         {/* Chorsa 999 Card */}
-        <Grid size={{ xs: 6, sm: 6 }}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <Card sx={{
             borderRadius: 3,
             background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
@@ -413,9 +420,9 @@ const MetalPalta = () => {
               position: 'absolute', top: -20, right: -20, width: 100, height: 100,
               borderRadius: '50%', background: 'rgba(255,255,255,0.08)',
             }} />
-            <CardContent sx={{ p: 2.5 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 700, opacity: 0.95, letterSpacing: 0.5 }}>
+            <CardContent sx={{ p: { xs: 1.75, sm: 2.5 }, '&:last-child': { pb: { xs: 1.75, sm: 2.5 } } }}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 0.75, mb: { xs: 1.25, sm: 2 } }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700, fontSize: { xs: '0.9rem', sm: '1rem' }, opacity: 0.95, letterSpacing: 0.5 }}>
                   Chorsa 999 Stock
                 </Typography>
                 {pakkiStock.latestVerificationDate && (
@@ -426,21 +433,21 @@ const MetalPalta = () => {
                   />
                 )}
               </Box>
-              <Typography variant="h3" sx={{ fontWeight: 800, mb: 2, letterSpacing: -1 }}>
-                {pakkiStock.chorsaStock.toFixed(2)}<Typography component="span" variant="h6" sx={{ fontWeight: 500, ml: 0.5, opacity: 0.85 }}>g</Typography>
+              <Typography variant="h3" sx={{ fontWeight: 800, fontSize: { xs: '1.85rem', sm: '2.5rem', md: '3rem' }, mb: { xs: 1.5, sm: 2 }, letterSpacing: -0.5 }}>
+                {pakkiStock.chorsaStock.toFixed(2)}<Typography component="span" variant="h6" sx={{ fontWeight: 500, fontSize: { xs: '1rem', sm: '1.25rem' }, ml: 0.5, opacity: 0.85 }}>g</Typography>
               </Typography>
-              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 1 }}>
-                <Box sx={{ background: 'rgba(255,255,255,0.12)', borderRadius: 2, p: 1, textAlign: 'center' }}>
-                  <Typography variant="caption" sx={{ opacity: 0.75, display: 'block' }}>Opening</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 700 }}>{pakkiStock.chorsaInitialStock.toFixed(2)}g</Typography>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: { xs: 0.75, sm: 1 } }}>
+                <Box sx={{ background: 'rgba(255,255,255,0.12)', borderRadius: 2, p: { xs: 0.75, sm: 1 }, textAlign: 'center' }}>
+                  <Typography variant="caption" sx={{ opacity: 0.75, display: 'block', fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>Opening</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 700, fontSize: { xs: '0.75rem', sm: '0.875rem' }, wordBreak: 'break-word' }}>{pakkiStock.chorsaInitialStock.toFixed(2)}g</Typography>
                 </Box>
-                <Box sx={{ background: 'rgba(255,255,255,0.12)', borderRadius: 2, p: 1, textAlign: 'center' }}>
-                  <Typography variant="caption" sx={{ opacity: 0.75, display: 'block' }}>Buy</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 700, color: '#86efac' }}>{pakkiStock.chorsaBuyWeight.toFixed(2)}g</Typography>
+                <Box sx={{ background: 'rgba(255,255,255,0.12)', borderRadius: 2, p: { xs: 0.75, sm: 1 }, textAlign: 'center' }}>
+                  <Typography variant="caption" sx={{ opacity: 0.75, display: 'block', fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>Buy</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 700, fontSize: { xs: '0.75rem', sm: '0.875rem' }, color: '#86efac', wordBreak: 'break-word' }}>{pakkiStock.chorsaBuyWeight.toFixed(2)}g</Typography>
                 </Box>
-                <Box sx={{ background: 'rgba(255,255,255,0.12)', borderRadius: 2, p: 1, textAlign: 'center' }}>
-                  <Typography variant="caption" sx={{ opacity: 0.75, display: 'block' }}>Sell + Badla</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 700, color: '#fca5a5' }}>
+                <Box sx={{ background: 'rgba(255,255,255,0.12)', borderRadius: 2, p: { xs: 0.75, sm: 1 }, textAlign: 'center' }}>
+                  <Typography variant="caption" sx={{ opacity: 0.75, display: 'block', fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>Sell + Badla</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 700, fontSize: { xs: '0.75rem', sm: '0.875rem' }, color: '#fca5a5', wordBreak: 'break-word' }}>
                     {(pakkiStock.chorsaSellWeight + pakkiStock.chorsaBadlaWeight).toFixed(2)}g
                   </Typography>
                 </Box>
@@ -463,9 +470,9 @@ const MetalPalta = () => {
               position: 'absolute', top: -20, right: -20, width: 100, height: 100,
               borderRadius: '50%', background: 'rgba(255,255,255,0.08)',
             }} />
-            <CardContent sx={{ p: 2.5 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 700, opacity: 0.95, letterSpacing: 0.5 }}>
+            <CardContent sx={{ p: { xs: 1.75, sm: 2.5 }, '&:last-child': { pb: { xs: 1.75, sm: 2.5 } } }}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 0.75, mb: { xs: 1.25, sm: 2 } }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700, fontSize: { xs: '0.9rem', sm: '1rem' }, opacity: 0.95, letterSpacing: 0.5 }}>
                   Bank 9999 Stock
                 </Typography>
                 {pakkiStock.latestVerificationDate && (
@@ -476,21 +483,21 @@ const MetalPalta = () => {
                   />
                 )}
               </Box>
-              <Typography variant="h3" sx={{ fontWeight: 800, mb: 2, letterSpacing: -1 }}>
-                {pakkiStock.bankStock.toFixed(2)}<Typography component="span" variant="h6" sx={{ fontWeight: 500, ml: 0.5, opacity: 0.85 }}>g</Typography>
+              <Typography variant="h3" sx={{ fontWeight: 800, fontSize: { xs: '1.85rem', sm: '2.5rem', md: '3rem' }, mb: { xs: 1.5, sm: 2 }, letterSpacing: -0.5 }}>
+                {pakkiStock.bankStock.toFixed(2)}<Typography component="span" variant="h6" sx={{ fontWeight: 500, fontSize: { xs: '1rem', sm: '1.25rem' }, ml: 0.5, opacity: 0.85 }}>g</Typography>
               </Typography>
-              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 1 }}>
-                <Box sx={{ background: 'rgba(255,255,255,0.12)', borderRadius: 2, p: 1, textAlign: 'center' }}>
-                  <Typography variant="caption" sx={{ opacity: 0.75, display: 'block' }}>Opening</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 700 }}>{pakkiStock.bankInitialStock.toFixed(2)}g</Typography>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: { xs: 0.75, sm: 1 } }}>
+                <Box sx={{ background: 'rgba(255,255,255,0.12)', borderRadius: 2, p: { xs: 0.75, sm: 1 }, textAlign: 'center' }}>
+                  <Typography variant="caption" sx={{ opacity: 0.75, display: 'block', fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>Opening</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 700, fontSize: { xs: '0.75rem', sm: '0.875rem' }, wordBreak: 'break-word' }}>{pakkiStock.bankInitialStock.toFixed(2)}g</Typography>
                 </Box>
-                <Box sx={{ background: 'rgba(255,255,255,0.12)', borderRadius: 2, p: 1, textAlign: 'center' }}>
-                  <Typography variant="caption" sx={{ opacity: 0.75, display: 'block' }}>Buy</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 700, color: '#86efac' }}>{pakkiStock.bankBuyWeight.toFixed(2)}g</Typography>
+                <Box sx={{ background: 'rgba(255,255,255,0.12)', borderRadius: 2, p: { xs: 0.75, sm: 1 }, textAlign: 'center' }}>
+                  <Typography variant="caption" sx={{ opacity: 0.75, display: 'block', fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>Buy</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 700, fontSize: { xs: '0.75rem', sm: '0.875rem' }, color: '#86efac', wordBreak: 'break-word' }}>{pakkiStock.bankBuyWeight.toFixed(2)}g</Typography>
                 </Box>
-                <Box sx={{ background: 'rgba(255,255,255,0.12)', borderRadius: 2, p: 1, textAlign: 'center' }}>
-                  <Typography variant="caption" sx={{ opacity: 0.75, display: 'block' }}>Sell</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 700, color: '#fca5a5' }}>{pakkiStock.bankSellWeight.toFixed(2)}g</Typography>
+                <Box sx={{ background: 'rgba(255,255,255,0.12)', borderRadius: 2, p: { xs: 0.75, sm: 1 }, textAlign: 'center' }}>
+                  <Typography variant="caption" sx={{ opacity: 0.75, display: 'block', fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>Sell</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 700, fontSize: { xs: '0.75rem', sm: '0.875rem' }, color: '#fca5a5', wordBreak: 'break-word' }}>{pakkiStock.bankSellWeight.toFixed(2)}g</Typography>
                 </Box>
               </Box>
             </CardContent>
@@ -500,27 +507,29 @@ const MetalPalta = () => {
 
       {!showAddForm && (
         <>
-          <Paper elevation={3} sx={{ p: 3, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 1.5, mb: 3 }}>
-              <Typography variant="h6" sx={{ fontWeight: 600, color: 'text.primary' }}>
+          <Paper elevation={3} sx={{ p: { xs: 1.5, sm: 2.5, md: 3 }, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 1.5, mb: { xs: 2, sm: 3 } }}>
+              <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1.05rem', sm: '1.25rem' }, color: 'text.primary' }}>
                 Metal Palta List
               </Typography>
               <Button
                 variant="contained"
+                size={isMobile ? 'small' : 'medium'}
                 startIcon={<AddIcon />}
                 onClick={() => { resetForm(); setShowAddForm(true); }}
                 sx={{
                   background: gradients.primary,
                   boxShadow: '0 4px 12px rgba(99, 102, 241, 0.4)',
                   '&:hover': { background: gradients.primaryHover },
+                  width: { xs: '100%', sm: 'auto' },
                 }}
               >
                 Add Metal Palta
               </Button>
             </Box>
 
-            <Grid container spacing={2} sx={{ mb: 3 }}>
-              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+            <Grid container spacing={{ xs: 1.5, sm: 2 }} sx={{ mb: { xs: 2, sm: 3 } }}>
+              <Grid size={{ xs: 6, sm: 6, md: 4 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -531,7 +540,7 @@ const MetalPalta = () => {
                   InputLabelProps={{ shrink: true }}
                 />
               </Grid>
-              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+              <Grid size={{ xs: 6, sm: 6, md: 4 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -544,78 +553,163 @@ const MetalPalta = () => {
               </Grid>
             </Grid>
 
-            <TableContainer component={Paper} elevation={1} sx={{ maxHeight: '60vh', overflow: 'auto' }}>
-              <Table size="small" stickyHeader sx={{ minWidth: { xs: 800, sm: '100%' } }}>
-                <TableHead>
-                  <TableRow sx={{ background: gradients.primary }}>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Sr No</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Date</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Party</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Total Fine (g)</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Palta/Kg</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Palta Weight</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Chandi Deni Hai</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Chandi Di</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Difference</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Final Amount</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Actions</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {paltas.map((p, index) => {
-                    const pDiff = (p.givenSilver || 0) - (p.chandiDeniHai || p.requiredSilver || 0);
-                    const pAmount = p.finalAmount || 0;
-                    return (
-                      <TableRow key={p._id} hover>
-                        <TableCell sx={{ fontWeight: 600 }}>{(page - 1) * limit + index + 1}</TableCell>
-                        <TableCell>{p.date ? new Date(p.date).toLocaleDateString('en-GB') : '-'}</TableCell>
-                        <TableCell>{p.partyId?.partyName || p.partyName || '-'}</TableCell>
-                        <TableCell>{(p.totalFine || 0).toFixed(2)}</TableCell>
-                        <TableCell>{p.paltaPerKg || 0}</TableCell>
-                        <TableCell>{(p.requiredSilver || 0).toFixed(2)}</TableCell>
-                        <TableCell>{(p.chandiDeniHai || p.requiredSilver || 0).toFixed(2)}</TableCell>
-                        <TableCell>{(p.givenSilver || 0).toFixed(2)}</TableCell>
-                        <TableCell>
-                          <Chip
-                            label={`${pDiff > 0 ? '+' : ''}${pDiff.toFixed(2)}`}
-                            size="small"
-                            color={pDiff === 0 ? 'success' : pDiff > 0 ? 'info' : 'error'}
-                          />
-                        </TableCell>
-                        <TableCell>
+            {isTabletOrBelow ? (
+              <Stack spacing={1.5}>
+                {paltas.map((p, index) => {
+                  const pDiff = (p.givenSilver || 0) - (p.chandiDeniHai || p.requiredSilver || 0);
+                  const pAmount = p.finalAmount || 0;
+                  return (
+                    <Card key={p._id} variant="outlined" sx={{ borderRadius: 2 }}>
+                      <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 1 }}>
+                          <Box sx={{ minWidth: 0 }}>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 700, wordBreak: 'break-word' }}>
+                              #{(page - 1) * limit + index + 1} · {p.partyId?.partyName || p.partyName || '-'}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {p.date ? new Date(p.date).toLocaleDateString('en-GB') : '-'}
+                            </Typography>
+                          </Box>
+                          <Box sx={{ display: 'flex', flexShrink: 0 }}>
+                            <IconButton size="small" onClick={() => handleView(p)} sx={{ color: '#6366f1' }}>
+                              <VisibilityIcon fontSize="small" />
+                            </IconButton>
+                            <IconButton size="small" onClick={() => handleEdit(p)} sx={{ color: '#f59e0b' }}>
+                              <EditIcon fontSize="small" />
+                            </IconButton>
+                          </Box>
+                        </Box>
+
+                        <Divider sx={{ my: 1 }} />
+
+                        <Grid container spacing={1}>
+                          <Grid size={{ xs: 6 }}>
+                            <Typography variant="caption" color="text.secondary" display="block">Total Fine</Typography>
+                            <Typography variant="body2" fontWeight={600}>{(p.totalFine || 0).toFixed(2)} g</Typography>
+                          </Grid>
+                          <Grid size={{ xs: 6 }}>
+                            <Typography variant="caption" color="text.secondary" display="block">Palta ({p.paltaPerKg || 0}/kg)</Typography>
+                            <Typography variant="body2" fontWeight={600}>{(p.requiredSilver || 0).toFixed(2)} g</Typography>
+                          </Grid>
+                          <Grid size={{ xs: 6 }}>
+                            <Typography variant="caption" color="text.secondary" display="block">Chandi Deni Hai</Typography>
+                            <Typography variant="body2" fontWeight={600}>{(p.chandiDeniHai || p.requiredSilver || 0).toFixed(2)} g</Typography>
+                          </Grid>
+                          <Grid size={{ xs: 6 }}>
+                            <Typography variant="caption" color="text.secondary" display="block">Chandi Di</Typography>
+                            <Typography variant="body2" fontWeight={600}>{(p.givenSilver || 0).toFixed(2)} g</Typography>
+                          </Grid>
+                        </Grid>
+
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 1, mt: 1.25, pt: 1, borderTop: '1px dashed', borderColor: 'divider' }}>
+                          <Box>
+                            <Typography variant="caption" color="text.secondary" sx={{ mr: 0.75 }}>Diff:</Typography>
+                            <Chip
+                              label={`${pDiff > 0 ? '+' : ''}${pDiff.toFixed(2)} g`}
+                              size="small"
+                              color={pDiff === 0 ? 'success' : pDiff > 0 ? 'info' : 'error'}
+                            />
+                          </Box>
                           <Chip
                             label={`${pAmount > 0 ? '+' : ''}\u20B9${Math.trunc(pAmount).toLocaleString('en-IN')}`}
                             size="small"
                             color={pAmount === 0 ? 'default' : pAmount > 0 ? 'success' : 'error'}
+                            sx={{ fontWeight: 700 }}
                           />
-                        </TableCell>
-                        <TableCell>
-                          <IconButton size="small" onClick={() => handleView(p)} sx={{ color: '#6366f1' }}>
-                            <VisibilityIcon fontSize="small" />
-                          </IconButton>
-                          <IconButton size="small" onClick={() => handleEdit(p)} sx={{ color: '#f59e0b' }}>
-                            <EditIcon fontSize="small" />
-                          </IconButton>
+                        </Box>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+                {paltas.length === 0 && (
+                  <Box sx={{ py: 4, textAlign: 'center' }}>
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                      No metal palta records found
+                    </Typography>
+                  </Box>
+                )}
+              </Stack>
+            ) : (
+              <TableContainer component={Paper} elevation={1} sx={{ maxHeight: '60vh', overflow: 'auto' }}>
+                <Table size="small" stickyHeader sx={{ minWidth: 850 }}>
+                  <TableHead>
+                    <TableRow sx={{ background: gradients.primary }}>
+                      <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Sr No</TableCell>
+                      <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Date</TableCell>
+                      <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Party</TableCell>
+                      <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Total Fine (g)</TableCell>
+                      <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Palta/Kg</TableCell>
+                      <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Palta Weight</TableCell>
+                      <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Chandi Deni Hai</TableCell>
+                      <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Chandi Di</TableCell>
+                      <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Difference</TableCell>
+                      <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Final Amount</TableCell>
+                      <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Actions</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {paltas.map((p, index) => {
+                      const pDiff = (p.givenSilver || 0) - (p.chandiDeniHai || p.requiredSilver || 0);
+                      const pAmount = p.finalAmount || 0;
+                      return (
+                        <TableRow key={p._id} hover>
+                          <TableCell sx={{ fontWeight: 600 }}>{(page - 1) * limit + index + 1}</TableCell>
+                          <TableCell>{p.date ? new Date(p.date).toLocaleDateString('en-GB') : '-'}</TableCell>
+                          <TableCell>{p.partyId?.partyName || p.partyName || '-'}</TableCell>
+                          <TableCell>{(p.totalFine || 0).toFixed(2)}</TableCell>
+                          <TableCell>{p.paltaPerKg || 0}</TableCell>
+                          <TableCell>{(p.requiredSilver || 0).toFixed(2)}</TableCell>
+                          <TableCell>{(p.chandiDeniHai || p.requiredSilver || 0).toFixed(2)}</TableCell>
+                          <TableCell>{(p.givenSilver || 0).toFixed(2)}</TableCell>
+                          <TableCell>
+                            <Chip
+                              label={`${pDiff > 0 ? '+' : ''}${pDiff.toFixed(2)}`}
+                              size="small"
+                              color={pDiff === 0 ? 'success' : pDiff > 0 ? 'info' : 'error'}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <Chip
+                              label={`${pAmount > 0 ? '+' : ''}\u20B9${Math.trunc(pAmount).toLocaleString('en-IN')}`}
+                              size="small"
+                              color={pAmount === 0 ? 'default' : pAmount > 0 ? 'success' : 'error'}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <IconButton size="small" onClick={() => handleView(p)} sx={{ color: '#6366f1' }}>
+                              <VisibilityIcon fontSize="small" />
+                            </IconButton>
+                            <IconButton size="small" onClick={() => handleEdit(p)} sx={{ color: '#f59e0b' }}>
+                              <EditIcon fontSize="small" />
+                            </IconButton>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                    {paltas.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={11} align="center" sx={{ py: 4 }}>
+                          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                            No metal palta records found
+                          </Typography>
                         </TableCell>
                       </TableRow>
-                    );
-                  })}
-                  {paltas.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={11} align="center" sx={{ py: 4 }}>
-                        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                          No metal palta records found
-                        </Typography>
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </TableContainer>
+                    )}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
 
             {totalPages > 1 && (
               <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
-                <Pagination count={totalPages} page={page} onChange={(e, v) => setPage(v)} color="primary" />
+                <Pagination
+                  count={totalPages}
+                  page={page}
+                  onChange={(e, v) => setPage(v)}
+                  color="primary"
+                  size={isMobile ? 'small' : 'medium'}
+                  siblingCount={isMobile ? 0 : 1}
+                />
               </Box>
             )}
           </Paper>
@@ -626,21 +720,22 @@ const MetalPalta = () => {
         <>
           <Paper elevation={3} sx={{ p: { xs: 1.5, sm: 3 }, borderRadius: 2, border: '1px solid', borderColor: 'divider', mb: 2 }}>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 1.5, mb: 2 }}>
-              <Typography variant="h6" sx={{ fontWeight: 600, color: 'text.primary' }}>
+              <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1.05rem', sm: '1.25rem' }, color: 'text.primary' }}>
                 {editId ? 'Edit Metal Palta' : 'Create Metal Palta'}
               </Typography>
-              <Button variant="outlined" onClick={handleBackToList} sx={{ color: '#6366f1', borderColor: '#6366f1' }}>
+              <Button variant="outlined" size={isMobile ? 'small' : 'medium'} onClick={handleBackToList} sx={{ color: '#6366f1', borderColor: '#6366f1' }}>
                 ← Back to List
               </Button>
             </Box>
             {formError && (
-              <Box sx={{ mb: 2, p: 2, background: 'rgba(239, 68, 68, 0.1)', border: '1px solid #fecaca', borderRadius: 1 }}>
+              <Box sx={{ mb: 2, p: 1.5, background: 'rgba(239, 68, 68, 0.1)', border: '1px solid #fecaca', borderRadius: 1 }}>
                 <Typography variant="body2" sx={{ color: '#dc2626', fontWeight: 600 }}>{formError}</Typography>
               </Box>
             )}
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 2 }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 1.5, sm: 2 }} sx={{ mb: 1 }}>
               <Autocomplete
                 fullWidth
+                size={isMobile ? 'small' : 'medium'}
                 options={partySearchQuery ? partySearchResults : parties}
                 getOptionLabel={(option) => option.partyName || ''}
                 isOptionEqualToValue={(option, value) => option?._id === value?._id}
@@ -664,6 +759,7 @@ const MetalPalta = () => {
               />
               <TextField
                 fullWidth
+                size={isMobile ? 'small' : 'medium'}
                 label="Date"
                 type="date"
                 value={paltaDate}
@@ -672,6 +768,7 @@ const MetalPalta = () => {
               />
               <TextField
                 fullWidth
+                size={isMobile ? 'small' : 'medium'}
                 label="Pagga Count"
                 type="text"
                 value={paggaCount}
@@ -680,13 +777,13 @@ const MetalPalta = () => {
                   if (!isNaN(num) && num >= 1 && num <= 50) setPaggaCount(num);
                 }}
                 inputProps={{ inputMode: 'numeric', pattern: '[0-9]*', min: 1, max: 50 }}
-                sx={{ maxWidth: { sm: 200 } }}
+                sx={{ maxWidth: { sm: 180 }, flexShrink: 0 }}
               />
             </Stack>
           </Paper>
 
-          <Paper elevation={1} sx={{ p: 1, borderRadius: 2, border: '1px solid', borderColor: 'divider', mb: 2 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+          <Paper elevation={1} sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2, border: '1px solid', borderColor: 'divider', mb: 2 }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 1.5 }}>
               <Typography variant="h6" sx={{ fontWeight: 700, fontSize: { xs: '1rem', sm: '1.25rem' }, background: gradients.primary, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
                 Pagga Details
               </Typography>
@@ -695,61 +792,105 @@ const MetalPalta = () => {
               </Button>
             </Box>
 
-            <TableContainer sx={{ overflowX: 'auto', '& .MuiTable-root': { minWidth: { xs: 600, sm: 'auto' } } }}>
-                <Table size="small" sx={{ minWidth: { xs: 800, sm: '100%' } }}>
-                <TableHead>
-                  <TableRow sx={{ background: gradients.primary }}>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600, width: '50px' }}>Sr No</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Pagga No</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Weight (g)</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Touch (%)</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Fine (g)</TableCell>
-                    <TableCell sx={{ color: '#fff', fontWeight: 600, width: '60px' }}>Action</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {items.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell sx={{ fontWeight: 600 }}>{item.id}</TableCell>
-                      <TableCell>
-                        <TextField fullWidth size="small" id={`paggaNo-${item.id}`} value={item.paggaNo} onChange={(e) => handleInputChange(item.id, 'paggaNo', e.target.value)} onKeyDown={(e) => handleKeyDown(item.id, 'paggaNo', e)} placeholder="Enter Pagga No" />
-                      </TableCell>
-                      <TableCell>
-                        <TextField fullWidth size="small" type="text" id={`weight-${item.id}`} value={item.weight} onChange={(e) => handleInputChange(item.id, 'weight', e.target.value)} onKeyDown={(e) => handleKeyDown(item.id, 'weight', e)} placeholder="0.00" inputProps={{ inputMode: 'decimal', pattern: '[0-9.]*', step: '0.01' }} />
-                      </TableCell>
-                      <TableCell>
-                        <TextField fullWidth size="small" type="text" id={`touch-${item.id}`} value={item.touch} onChange={(e) => handleInputChange(item.id, 'touch', e.target.value)} onKeyDown={(e) => handleKeyDown(item.id, 'touch', e)} placeholder="00.00" inputProps={{ maxLength: 5 }} />
-                      </TableCell>
-                      <TableCell>
-                        <TextField fullWidth size="small" type="text" value={item.fine} InputProps={{ readOnly: true }} sx={{ bgcolor: 'background.default' }} />
-                      </TableCell>
-                      <TableCell>
+            {isMobile ? (
+              <Stack spacing={1.25}>
+                {items.map((item) => (
+                  <Card key={item.id} variant="outlined" sx={{ borderRadius: 2 }}>
+                    <CardContent sx={{ p: 1.25, '&:last-child': { pb: 1.25 } }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
+                          Pagga #{item.id}
+                        </Typography>
                         <IconButton size="small" onClick={() => handleRemovePagga(item.id)} disabled={items.length === 1} sx={{ color: '#ef4444', '&.Mui-disabled': { color: '#d1d5db' } }}>
-                          <DeleteIcon />
+                          <DeleteIcon fontSize="small" />
                         </IconButton>
-                      </TableCell>
+                      </Box>
+                      <Grid container spacing={1}>
+                        <Grid size={{ xs: 6 }}>
+                          <TextField fullWidth size="small" label="Pagga No" id={`paggaNo-${item.id}`} value={item.paggaNo} onChange={(e) => handleInputChange(item.id, 'paggaNo', e.target.value)} onKeyDown={(e) => handleKeyDown(item.id, 'paggaNo', e)} placeholder="Pagga No" />
+                        </Grid>
+                        <Grid size={{ xs: 6 }}>
+                          <TextField fullWidth size="small" label="Weight (g)" type="text" id={`weight-${item.id}`} value={item.weight} onChange={(e) => handleInputChange(item.id, 'weight', e.target.value)} onKeyDown={(e) => handleKeyDown(item.id, 'weight', e)} placeholder="0.00" inputProps={{ inputMode: 'decimal', pattern: '[0-9.]*', step: '0.01' }} />
+                        </Grid>
+                        <Grid size={{ xs: 6 }}>
+                          <TextField fullWidth size="small" label="Touch (%)" type="text" id={`touch-${item.id}`} value={item.touch} onChange={(e) => handleInputChange(item.id, 'touch', e.target.value)} onKeyDown={(e) => handleKeyDown(item.id, 'touch', e)} placeholder="00.00" inputProps={{ maxLength: 5 }} />
+                        </Grid>
+                        <Grid size={{ xs: 6 }}>
+                          <TextField fullWidth size="small" label="Fine (g)" type="text" value={item.fine} InputProps={{ readOnly: true }} sx={{ bgcolor: 'background.default' }} />
+                        </Grid>
+                      </Grid>
+                    </CardContent>
+                  </Card>
+                ))}
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 1.25, borderRadius: 2, background: 'rgba(99, 102, 241, 0.08)', border: '1px solid', borderColor: 'divider' }}>
+                  <Box>
+                    <Typography variant="caption" color="text.secondary" display="block">Total Weight</Typography>
+                    <Typography variant="subtitle2" fontWeight={700}>{getTotalWeight()} g</Typography>
+                  </Box>
+                  <Box sx={{ textAlign: 'right' }}>
+                    <Typography variant="caption" color="text.secondary" display="block">Total Fine</Typography>
+                    <Typography variant="subtitle2" fontWeight={700}>{getTotalFine()} g</Typography>
+                  </Box>
+                </Box>
+              </Stack>
+            ) : (
+              <TableContainer sx={{ overflowX: 'auto' }}>
+                <Table size="small" sx={{ minWidth: 600 }}>
+                  <TableHead>
+                    <TableRow sx={{ background: gradients.primary }}>
+                      <TableCell sx={{ color: '#fff', fontWeight: 600, width: '50px' }}>Sr No</TableCell>
+                      <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Pagga No</TableCell>
+                      <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Weight (g)</TableCell>
+                      <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Touch (%)</TableCell>
+                      <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Fine (g)</TableCell>
+                      <TableCell sx={{ color: '#fff', fontWeight: 600, width: '60px' }}>Action</TableCell>
                     </TableRow>
-                  ))}
-                  <TableRow sx={{ background: 'rgba(99, 102, 241, 0.04)' }}>
-                    <TableCell sx={{ fontWeight: 700 }} colSpan={2}>Total</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>{getTotalWeight()} g</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>-</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>{getTotalFine()} g</TableCell>
-                    <TableCell />
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </TableContainer>
+                  </TableHead>
+                  <TableBody>
+                    {items.map((item) => (
+                      <TableRow key={item.id}>
+                        <TableCell sx={{ fontWeight: 600 }}>{item.id}</TableCell>
+                        <TableCell>
+                          <TextField fullWidth size="small" id={`paggaNo-${item.id}`} value={item.paggaNo} onChange={(e) => handleInputChange(item.id, 'paggaNo', e.target.value)} onKeyDown={(e) => handleKeyDown(item.id, 'paggaNo', e)} placeholder="Enter Pagga No" />
+                        </TableCell>
+                        <TableCell>
+                          <TextField fullWidth size="small" type="text" id={`weight-${item.id}`} value={item.weight} onChange={(e) => handleInputChange(item.id, 'weight', e.target.value)} onKeyDown={(e) => handleKeyDown(item.id, 'weight', e)} placeholder="0.00" inputProps={{ inputMode: 'decimal', pattern: '[0-9.]*', step: '0.01' }} />
+                        </TableCell>
+                        <TableCell>
+                          <TextField fullWidth size="small" type="text" id={`touch-${item.id}`} value={item.touch} onChange={(e) => handleInputChange(item.id, 'touch', e.target.value)} onKeyDown={(e) => handleKeyDown(item.id, 'touch', e)} placeholder="00.00" inputProps={{ maxLength: 5 }} />
+                        </TableCell>
+                        <TableCell>
+                          <TextField fullWidth size="small" type="text" value={item.fine} InputProps={{ readOnly: true }} sx={{ bgcolor: 'background.default' }} />
+                        </TableCell>
+                        <TableCell>
+                          <IconButton size="small" onClick={() => handleRemovePagga(item.id)} disabled={items.length === 1} sx={{ color: '#ef4444', '&.Mui-disabled': { color: '#d1d5db' } }}>
+                            <DeleteIcon />
+                          </IconButton>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    <TableRow sx={{ background: 'rgba(99, 102, 241, 0.04)' }}>
+                      <TableCell sx={{ fontWeight: 700 }} colSpan={2}>Total</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>{getTotalWeight()} g</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>-</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>{getTotalFine()} g</TableCell>
+                      <TableCell />
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
           </Paper>
 
           <Paper elevation={3} sx={{ p: { xs: 1.5, sm: 3 }, borderRadius: 2, border: '1px solid', borderColor: 'divider', mb: 2 }}>
-            <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: 'text.primary' }}>
+            <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1.05rem', sm: '1.25rem' }, mb: 2, color: 'text.primary' }}>
               Palta Calculation
             </Typography>
-            <Grid container spacing={{ xs: 1, sm: 2, md: 3 }}>
+            <Grid container spacing={{ xs: 1.5, sm: 2, md: 3 }}>
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <TextField
                   fullWidth
+                  size={isMobile ? 'small' : 'medium'}
                   label="Palta per Kg"
                   type="number"
                   value={paltaPerKg}
@@ -761,6 +902,7 @@ const MetalPalta = () => {
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <TextField
                   fullWidth
+                  size={isMobile ? 'small' : 'medium'}
                   label="Palta Kitna Bna (g)"
                   type="number"
                   value={requiredSilver()}
@@ -772,6 +914,7 @@ const MetalPalta = () => {
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <TextField
                   fullWidth
+                  size={isMobile ? 'small' : 'medium'}
                   label="Chandi Deni Hai (g)"
                   type="number"
                   value={chandiDeniHai()}
@@ -783,6 +926,7 @@ const MetalPalta = () => {
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <TextField
                   fullWidth
+                  size={isMobile ? 'small' : 'medium'}
                   label="Chandi Di (g)"
                   type="number"
                   value={givenSilver}
@@ -793,6 +937,7 @@ const MetalPalta = () => {
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <TextField
                   fullWidth
+                  size={isMobile ? 'small' : 'medium'}
                   label="Chandi Rate (₹/kg)"
                   type="text"
                   value={silverRate ? Number(silverRate).toLocaleString('en-IN') : ''}
@@ -806,42 +951,42 @@ const MetalPalta = () => {
               </Grid>
             </Grid>
 
-            <Box sx={{ mt: 3, p: 2, borderRadius: 2, background: 'rgba(99, 102, 241, 0.04)', border: '1px solid', borderColor: 'divider' }}>
-              <Grid container spacing={2}>
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                  <Typography variant="body2" sx={{ color: 'text.secondary', mb: 0.5 }}>Palta Weight</Typography>
+            <Box sx={{ mt: { xs: 2, sm: 3 }, p: { xs: 1.5, sm: 2 }, borderRadius: 2, background: 'rgba(99, 102, 241, 0.04)', border: '1px solid', borderColor: 'divider' }}>
+              <Grid container spacing={2} alignItems="center">
+                <Grid size={{ xs: 6, sm: 4, md: 3 }}>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', mb: 0.5, fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>Palta Weight</Typography>
                   <Chip
                     label={`${requiredSilver()} g`}
                     color="primary"
-                    sx={{ fontWeight: 700, fontSize: '1rem', py: 0.5 }}
+                    sx={{ fontWeight: 700, fontSize: { xs: '0.85rem', sm: '1rem' }, py: 0.5 }}
                   />
                   <Typography variant="caption" sx={{ display: 'block', mt: 0.5, color: 'text.secondary' }}>
                     ({paltaPerKg} × {getTotalFine()}g) / 1000
                   </Typography>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                  <Typography variant="body2" sx={{ color: 'text.secondary', mb: 0.5 }}>Silver Difference</Typography>
+                <Grid size={{ xs: 6, sm: 4, md: 3 }}>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', mb: 0.5, fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>Silver Difference</Typography>
                   <Chip
                     label={`${diff > 0 ? '+' : ''}${diff} g`}
                     color={diff === 0 ? 'success' : diff > 0 ? 'info' : 'error'}
-                    sx={{ fontWeight: 700, fontSize: '1rem', py: 0.5 }}
+                    sx={{ fontWeight: 700, fontSize: { xs: '0.85rem', sm: '1rem' }, py: 0.5 }}
                   />
                   <Typography variant="caption" sx={{ display: 'block', mt: 0.5, color: 'text.secondary' }}>
                     {diff === 0 ? 'Exact chandi di' : diff > 0 ? 'Jyada chandi di — bhav katna' : 'Kam chandi di — bhav katna'}
                   </Typography>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                  <Typography variant="body2" sx={{ color: 'text.secondary', mb: 0.5 }}>Final Amount</Typography>
+                <Grid size={{ xs: 12, sm: 4, md: 3 }}>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', mb: 0.5, fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>Final Amount</Typography>
                   <Chip
                     label={`${amount > 0 ? '+' : ''}\u20B9${Math.trunc(amount).toLocaleString('en-IN')}`}
                     color={amount === 0 ? 'default' : amount > 0 ? 'success' : 'warning'}
-                    sx={{ fontWeight: 700, fontSize: '1rem', py: 0.5 }}
+                    sx={{ fontWeight: 700, fontSize: { xs: '0.85rem', sm: '1rem' }, py: 0.5 }}
                   />
                   <Typography variant="caption" sx={{ display: 'block', mt: 0.5, color: 'text.secondary' }}>
                     {amount === 0 ? 'Kuch nahi lena dena' : amount > 0 ? 'Party se lena hai' : 'Party ko dena hai'}
                   </Typography>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 12, md: 3 }} sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: { xs: 'flex-start', md: 'flex-end' } }}>
+                <Grid size={{ xs: 12, sm: 12, md: 3 }} sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: { xs: 'stretch', md: 'flex-end' } }}>
                   <Button
                     variant="contained"
                     startIcon={<SaveIcon />}
@@ -851,8 +996,9 @@ const MetalPalta = () => {
                       background: gradients.successDark,
                       boxShadow: '0 4px 12px rgba(16, 185, 129, 0.4)',
                       '&:hover': { background: gradients.successDarkHover },
-                      px: 4,
-                      py: 1.5,
+                      width: { xs: '100%', md: 'auto' },
+                      px: { xs: 2, sm: 4 },
+                      py: { xs: 1.25, sm: 1.5 },
                     }}
                   >
                     {editId ? 'Update Metal Palta' : 'Save Metal Palta'}
@@ -864,30 +1010,37 @@ const MetalPalta = () => {
         </>
       )}
 
-      <Dialog open={viewModalOpen} onClose={handleCloseView} maxWidth="md" fullWidth>
-        <DialogTitle sx={{ background: gradients.primary, color: '#fff' }}>
-          Metal Palta Details
+      <Dialog open={viewModalOpen} onClose={handleCloseView} maxWidth="md" fullWidth fullScreen={isMobile}>
+        <DialogTitle sx={{ background: gradients.primary, color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: { xs: 1.5, sm: 2 }, px: { xs: 2, sm: 3 } }}>
+          <span>Metal Palta Details</span>
+          <IconButton size="small" onClick={handleCloseView} sx={{ color: '#fff' }}>
+            <CloseIcon />
+          </IconButton>
         </DialogTitle>
-        <DialogContent sx={{ pt: 3 }}>
+        <DialogContent sx={{ pt: '16px !important', px: { xs: 1.5, sm: 3 } }}>
           {selectedPalta && (
             <Box>
-              <Grid container spacing={2} sx={{ mb: 3 }}>
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>Party Name</Typography>
-                  <Typography variant="h6" sx={{ fontWeight: 600 }}>{selectedPalta.partyId?.partyName || selectedPalta.partyName || '-'}</Typography>
+              <Grid container spacing={1.5} sx={{ mb: 2.5 }}>
+                <Grid size={{ xs: 7, sm: 6 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>Party Name</Typography>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700, fontSize: { xs: '1rem', sm: '1.15rem' }, wordBreak: 'break-word' }}>
+                    {selectedPalta.partyId?.partyName || selectedPalta.partyName || '-'}
+                  </Typography>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>Date</Typography>
-                  <Typography variant="h6" sx={{ fontWeight: 600 }}>{selectedPalta.date ? new Date(selectedPalta.date).toLocaleDateString('en-GB') : '-'}</Typography>
+                <Grid size={{ xs: 5, sm: 6 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>Date</Typography>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700, fontSize: { xs: '1rem', sm: '1.15rem' } }}>
+                    {selectedPalta.date ? new Date(selectedPalta.date).toLocaleDateString('en-GB') : '-'}
+                  </Typography>
                 </Grid>
               </Grid>
 
-              <Typography variant="h6" sx={{ mb: 1, fontWeight: 600 }}>Pagga Details</Typography>
-              <TableContainer component={Paper} elevation={1}>
-                  <Table size="small" sx={{ minWidth: { xs: 800, sm: '100%' } }}>
+              <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 600 }}>Pagga Details</Typography>
+              <TableContainer component={Paper} elevation={1} sx={{ overflowX: 'auto' }}>
+                <Table size="small" sx={{ minWidth: { xs: 380, sm: '100%' } }}>
                   <TableHead>
                     <TableRow sx={{ background: gradients.primary }}>
-                      <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Sr No</TableCell>
+                      <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Sr</TableCell>
                       <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Pagga No</TableCell>
                       <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Weight (g)</TableCell>
                       <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Touch (%)</TableCell>
@@ -917,36 +1070,36 @@ const MetalPalta = () => {
                 </Table>
               </TableContainer>
 
-              <Grid container spacing={2} sx={{ mt: 2 }}>
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                  <Paper sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
-                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>Palta per Kg</Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 700 }}>{selectedPalta.paltaPerKg || 0}</Typography>
+              <Grid container spacing={{ xs: 1, sm: 2 }} sx={{ mt: 2 }}>
+                <Grid size={{ xs: 6, sm: 6, md: 4 }}>
+                  <Paper sx={{ p: { xs: 1.25, sm: 2 }, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>Palta per Kg</Typography>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700, fontSize: { xs: '0.95rem', sm: '1.15rem' } }}>{selectedPalta.paltaPerKg || 0}</Typography>
                   </Paper>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                  <Paper sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
-                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>Palta Weight</Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 700 }}>{(selectedPalta.requiredSilver || 0).toFixed(2)} g</Typography>
+                <Grid size={{ xs: 6, sm: 6, md: 4 }}>
+                  <Paper sx={{ p: { xs: 1.25, sm: 2 }, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>Palta Weight</Typography>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700, fontSize: { xs: '0.95rem', sm: '1.15rem' } }}>{(selectedPalta.requiredSilver || 0).toFixed(2)} g</Typography>
                   </Paper>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                  <Paper sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
-                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>Chandi Deni Hai</Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 700 }}>{(selectedPalta.chandiDeniHai || selectedPalta.requiredSilver || 0).toFixed(2)} g</Typography>
+                <Grid size={{ xs: 6, sm: 6, md: 4 }}>
+                  <Paper sx={{ p: { xs: 1.25, sm: 2 }, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>Chandi Deni Hai</Typography>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700, fontSize: { xs: '0.95rem', sm: '1.15rem' } }}>{(selectedPalta.chandiDeniHai || selectedPalta.requiredSilver || 0).toFixed(2)} g</Typography>
                   </Paper>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                  <Paper sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
-                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>Chandi Di</Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 700 }}>{(selectedPalta.givenSilver || 0).toFixed(2)} g</Typography>
+                <Grid size={{ xs: 6, sm: 6, md: 4 }}>
+                  <Paper sx={{ p: { xs: 1.25, sm: 2 }, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>Chandi Di</Typography>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700, fontSize: { xs: '0.95rem', sm: '1.15rem' } }}>{(selectedPalta.givenSilver || 0).toFixed(2)} g</Typography>
                   </Paper>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                  <Paper sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
-                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>Final Amount</Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 700, color: (selectedPalta.finalAmount || 0) >= 0 ? '#10b981' : '#ef4444' }}>
-                      {(selectedPalta.finalAmount || 0) >= 0 ? '+' : ''}\u20B9{Math.trunc(selectedPalta.finalAmount || 0).toLocaleString('en-IN')}
+                <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+                  <Paper sx={{ p: { xs: 1.25, sm: 2 }, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>Final Amount</Typography>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700, fontSize: { xs: '1rem', sm: '1.15rem' }, color: (selectedPalta.finalAmount || 0) >= 0 ? '#10b981' : '#ef4444' }}>
+                      {(selectedPalta.finalAmount || 0) >= 0 ? '+' : ''}₹{Math.trunc(selectedPalta.finalAmount || 0).toLocaleString('en-IN')}
                     </Typography>
                   </Paper>
                 </Grid>
@@ -954,8 +1107,8 @@ const MetalPalta = () => {
             </Box>
           )}
         </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCloseView}>Close</Button>
+        <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: 1.5 }}>
+          <Button onClick={handleCloseView} variant={isMobile ? 'contained' : 'text'} fullWidth={isMobile}>Close</Button>
         </DialogActions>
       </Dialog>
     </Container>

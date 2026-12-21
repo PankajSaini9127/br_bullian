@@ -643,6 +643,7 @@ const PartyLedger = () => {
       partyName,
       amount: balInfo.amount,
       transactionType: balInfo.typeText,
+      preferManual: true,
     });
   };
 
@@ -656,19 +657,15 @@ const PartyLedger = () => {
     const phone = party?.contactNo || selectedParty?.contactNo || '';
     const partyId = party?._id || selectedParty?._id;
 
-    // English transaction type for template 'party_leadger_pdf':
-    // net < 0 means party owes shop -> 'To Receive (Debit)'
-    // net > 0 means shop owes party -> 'To Pay (Credit)'
-    const englishType = balInfo.net < 0 ? 'To Receive (Debit)' : (balInfo.net > 0 ? 'To Pay (Credit)' : 'Settled');
-
     await sendLedgerPdfWhatsAppWithFallback({
       partyId,
       phone,
       partyName,
       amount: balInfo.amount,
-      transactionType: englishType,
+      transactionType: balInfo.typeText,
       startDate,
       endDate,
+      preferManual: true,
     });
   };
 
@@ -729,6 +726,7 @@ const PartyLedger = () => {
         goldSummary: goldPendingSummary,
         saudas: allPendingSaudas
       },
+      preferManual: true,
     });
   };
 
@@ -981,7 +979,7 @@ const PartyLedger = () => {
                   <WhatsAppIcon fontSize="small" />
                 </Button>
               </Tooltip>
-              <Tooltip title="WhatsApp पर लेजर PDF भेजें (party_leadger_pdf)">
+              <Tooltip title="WhatsApp पर लेजर PDF भेजें (Normal WhatsApp)">
                 <Button
                   variant="contained"
                   onClick={handleSendLedgerPdfWhatsApp}

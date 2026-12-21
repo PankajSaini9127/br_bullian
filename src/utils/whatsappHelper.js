@@ -17,15 +17,13 @@ import {
 import { toast } from 'react-toastify';
 
 export const getWhatsAppLedgerMessage = ({ partyName, amount, transactionType }) => {
-  const formattedAmount = Math.round(Math.abs(amount || 0)).toLocaleString('en-IN');
-  const typeText = transactionType || 'To Receive (Debit)';
-  return `*TRANSACTION SUMMARY*\n• Party: *${partyName || ''}*\n• Amount: *₹${formattedAmount}*\n• Transaction Type: *${typeText}*\n\n📄 Detailed ledger statement PDF is attached.\nKindly check and clear. 🙏\nThank you!\n*BR BULLION*`;
+  return getWhatsAppReminderMessage({ partyName, amount, transactionType });
 };
 
 export const getWhatsAppReminderMessage = ({ partyName, amount, transactionType }) => {
   const formattedAmount = Math.round(Math.abs(amount || 0)).toLocaleString('en-IN');
-  const typeText = transactionType || 'Bal lena';
-  return `*TRANSACTION SUMMARY*\n• Party: *${partyName || ''}*\n• Amount: *₹${formattedAmount}*\n• Transaction Type: *${typeText}*\n\nKindly check and clear. 🙏\nThank you!`;
+  const typeText = transactionType || 'पार्टी देगी';
+  return `*TRANSACTION SUMMARY*\n• Party: *${partyName || '-'}*\n• Amount: *₹${formattedAmount}*\n• Transaction Type: *${typeText}*\n\nKindly check and clear. 🙏\nThank you!`;
 };
 
 export const getWhatsAppUrl = (phone, message) => {
@@ -44,19 +42,19 @@ export const openWhatsAppPaymentReminder = ({ phone, partyName, amount, transact
   const message = getWhatsAppReminderMessage({ partyName, amount, transactionType });
   const url = getWhatsAppUrl(phone, message);
   window.open(url, '_blank');
-  toast.success(`WhatsApp मैसेज सफलतापूर्वक भेज दिया गया! (${partyName || 'पार्टी'}) 💬`, {
+  toast.success(`WhatsApp रिमाइंडर खोल दिया गया है (${partyName || 'पार्टी'}) 💬`, {
     autoClose: 3500,
   });
-  return { phone, message, url };
+  return { success: true, manual: true, phone, message, url };
 };
 
 /**
- * Send Payment Reminder via Meta Cloud API (template: payment_reminder)
+ * Send Payment Reminder directly via normal WhatsApp (default) in the exact Meta template format,
+ * or via Meta Cloud API when preferManual=false.
  */
-export const sendPaymentReminder = async ({ partyId, phone, partyName, amount, transactionType, isPaymentEntry = false, preferManual = false }) => {
+export const sendPaymentReminder = async ({ partyId, phone, partyName, amount, transactionType, isPaymentEntry = false, preferManual = true }) => {
   if (preferManual) {
-    openWhatsAppPaymentReminder({ phone, partyName, amount, transactionType });
-    return { manual: true };
+    return openWhatsAppPaymentReminder({ phone, partyName, amount, transactionType });
   }
 
   const toastId = toast.loading('WhatsApp Cloud API (payment_reminder) भेजा जा रहा है...');
@@ -77,9 +75,69 @@ export const sendPaymentReminder = async ({ partyId, phone, partyName, amount, t
 };
 
 /**
- * Send Ledger PDF via Meta Cloud API (template: party_leadger_pdf)
+ * Open normal WhatsApp (without Cloud API) with Ledger PDF download / Web Share
  */
-export const sendLedgerPdfWhatsAppWithFallback = async ({ partyId, phone, partyName, amount, transactionType, startDate = '', endDate = '' }) => {
+export const openWhatsAppLedgerPdf = async ({ partyId, phone, partyName, amount, transactionType, startDate = '', endDate = '' }) => {
+  const message = getWhatsAppLedgerMessage({ partyName, amount, transactionType });
+  const url = getWhatsAppUrl(phone, message);
+  const toastId = toast.loading('लेजर PDF तैयार किया जा रहा है...');
+
+  try {
+    const pdfBlob = await fetchLedgerPdfBlob(partyId, startDate, endDate);
+    const safeName = (partyName || 'Party').replace(/[^a-zA-Z0-9_\- ]/g, '').trim().replace(/\s+/g, '_') || 'Party';
+    const fileName = `Ledger_${safeName}.pdf`;
+    const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+    // Mobile browsers with Web Share API file support (direct share to WhatsApp with PDF attached)
+    if (typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+      try {
+        toast.dismiss(toastId);
+        await navigator.share({
+          files: [pdfFile],
+          title: `${partyName || 'Party'} Ledger Statement`,
+          text: message,
+        });
+        toast.success(`लेजर PDF शेयर हो गया! (${partyName}) 💬`, { autoClose: 3500 });
+        return { success: true, manual: true, shared: true };
+      } catch (shareErr) {
+        if (shareErr?.name === 'AbortError') {
+          return { success: false, manual: true, cancelled: true };
+        }
+        // Fallback to download + WhatsApp Web below
+      }
+    }
+
+    // Desktop / fallback: download PDF and open normal WhatsApp chat
+    const blobUrl = window.URL.createObjectURL(pdfBlob);
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => window.URL.revokeObjectURL(blobUrl), 5000);
+
+    window.open(url, '_blank');
+    toast.dismiss(toastId);
+    toast.success(`लेजर PDF डाउनलोड हो गया और WhatsApp खुल गया (${partyName}) — अब PDF अटैच करके भेज दें 💬`, { autoClose: 5000 });
+    return { success: true, manual: true, downloaded: true, url };
+  } catch (error) {
+    toast.dismiss(toastId);
+    console.error('[Normal WhatsApp] Ledger PDF download failed:', error);
+    window.open(url, '_blank');
+    toast.warning(`PDF डाउनलोड नहीं हो सका, लेकिन WhatsApp मैसेज खोल दिया गया है (${partyName}) 💬`, { autoClose: 4500 });
+    return { success: true, manual: true, pdfFailed: true, url };
+  }
+};
+
+/**
+ * Send Ledger PDF via Normal WhatsApp (default) or Meta Cloud API when preferManual=false
+ */
+export const sendLedgerPdfWhatsAppWithFallback = async ({ partyId, phone, partyName, amount, transactionType, startDate = '', endDate = '', preferManual = true }) => {
+  if (preferManual) {
+    return openWhatsAppLedgerPdf({ partyId, phone, partyName, amount, transactionType, startDate, endDate });
+  }
+
   const toastId = toast.loading('WhatsApp पर लेजर PDF (party_leadger_pdf) भेजा जा रहा है...');
   try {
     const res = await sendLedgerPdfCloudApi({ partyId, phone, startDate, endDate, amount, transactionType });

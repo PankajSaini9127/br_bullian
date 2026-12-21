@@ -22,6 +22,9 @@ import {
   Tabs,
   Tab,
   Stack,
+  Divider,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import {
   Search as SearchIcon,
@@ -44,6 +47,9 @@ import { gradients } from '../theme';
 
 const PartyWiseReport = () => {
   const { mode } = useThemeMode();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const isTabletOrBelow = useMediaQuery(theme.breakpoints.down('md'));
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(false);
@@ -446,43 +452,57 @@ const PartyWiseReport = () => {
   const netDelAvg = isNetDelLeni ? pendingPurAvg : (isNetDelDeni ? pendingSaleAvg : 0);
 
   return (
-    <Container maxWidth="xl" sx={{ py: { xs: 2, md: 3 }, px: { xs: 1, sm: 2, md: 3 } }}>
+    <Container maxWidth="xl" sx={{ py: { xs: 1.5, md: 3 }, px: { xs: 1, sm: 2, md: 3 } }}>
       {/* Header Bar */}
       <Paper
         elevation={2}
         sx={{
-          p: { xs: 2, sm: 2.5 },
-          mb: 3,
+          p: { xs: 1.5, sm: 2.5 },
+          mb: { xs: 2, sm: 3 },
           borderRadius: 2,
           display: 'flex',
           flexDirection: { xs: 'column', sm: 'row' },
           justifyContent: 'space-between',
-          alignItems: { xs: 'flex-start', sm: 'center' },
-          gap: 2,
+          alignItems: { xs: 'stretch', sm: 'center' },
+          gap: { xs: 1.5, sm: 2 },
           background: mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#fff',
         }}
       >
         <Box>
-          <Typography variant="h5" sx={{ fontWeight: 800, color: '#6366f1', display: 'flex', alignItems: 'center', gap: 1 }}>
-            <WalletIcon /> पार्टी वार संपूर्ण रिपोर्ट (Party-Wise Master Report)
+          <Typography
+            variant="h5"
+            sx={{
+              fontWeight: 800,
+              color: '#6366f1',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              fontSize: { xs: '1.1rem', sm: '1.35rem', md: '1.5rem' },
+              lineHeight: 1.3,
+            }}
+          >
+            <WalletIcon sx={{ fontSize: { xs: 22, sm: 26 }, flexShrink: 0 }} />
+            <span>पार्टी वार संपूर्ण रिपोर्ट (Party-Wise Master Report)</span>
           </Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5, fontSize: { xs: '0.78rem', sm: '0.875rem' } }}>
             लेजर अनुसार पार्टी से कितना पेमेंट लेना/देना है और काची/चोरसा फाइन का हिसाब – सब एक जगह
           </Typography>
         </Box>
 
-        <Stack direction="row" spacing={1.5} useFlexGap flexWrap="wrap">
+        <Stack direction="row" spacing={1.25} useFlexGap flexWrap="wrap" sx={{ width: { xs: '100%', sm: 'auto' }, flexShrink: 0 }}>
           <Button
             variant="outlined"
+            size={isMobile ? 'small' : 'medium'}
             startIcon={<RefreshIcon />}
             onClick={fetchReport}
             disabled={loading}
-            sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 600 }}
+            sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 600, flex: { xs: 1, sm: 'none' } }}
           >
             Refresh
           </Button>
           <Button
             variant="contained"
+            size={isMobile ? 'small' : 'medium'}
             startIcon={<PrintIcon />}
             onClick={handlePrint}
             disabled={loading || filteredParties.length === 0}
@@ -492,6 +512,7 @@ const PartyWiseReport = () => {
               textTransform: 'none',
               fontWeight: 700,
               boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)',
+              flex: { xs: 1.4, sm: 'none' },
             }}
           >
             प्रिंट रिपोर्ट (Print All)
@@ -500,65 +521,68 @@ const PartyWiseReport = () => {
       </Paper>
 
       {/* Summary KPI Cards */}
-      <Grid container spacing={2} sx={{ mb: 3 }}>
+      <Grid container spacing={{ xs: 1.25, sm: 2 }} sx={{ mb: { xs: 2, sm: 3 } }}>
         {/* Card 1: Total Lena */}
-        <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+        <Grid size={{ xs: 6, sm: 4, md: 4, lg: 2 }}>
           <Card
             elevation={2}
             sx={{
-              p: 2,
+              p: { xs: 1.25, sm: 1.75, lg: 2 },
+              height: '100%',
               borderRadius: 2,
               borderLeft: '5px solid #10b981',
               background: mode === 'dark' ? 'rgba(16, 185, 129, 0.08)' : 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
             }}
           >
-            <Typography variant="caption" sx={{ color: '#047857', fontWeight: 700, textTransform: 'uppercase' }}>
+            <Typography variant="caption" sx={{ color: '#047857', fontWeight: 700, textTransform: 'uppercase', fontSize: { xs: '0.68rem', sm: '0.75rem' }, display: 'block', lineHeight: 1.3 }}>
               कुल लेना पेमेंट (Lena Hai)
             </Typography>
-            <Typography variant="h5" sx={{ fontWeight: 800, color: '#065f46', mt: 0.5 }}>
+            <Typography variant="h5" sx={{ fontWeight: 800, color: '#065f46', mt: 0.5, fontSize: { xs: '1.05rem', sm: '1.3rem', lg: '1.35rem' }, wordBreak: 'break-word' }}>
               ₹{Math.round(filteredSummary.lena).toLocaleString('en-IN')}
             </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.5, display: 'block' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.5, display: 'block', fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>
               पार्टियों से आना बाकी
             </Typography>
           </Card>
         </Grid>
 
         {/* Card 2: Total Dena */}
-        <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+        <Grid size={{ xs: 6, sm: 4, md: 4, lg: 2 }}>
           <Card
             elevation={2}
             sx={{
-              p: 2,
+              p: { xs: 1.25, sm: 1.75, lg: 2 },
+              height: '100%',
               borderRadius: 2,
               borderLeft: '5px solid #ef4444',
               background: mode === 'dark' ? 'rgba(239, 68, 68, 0.08)' : 'linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%)',
             }}
           >
-            <Typography variant="caption" sx={{ color: '#b91c1c', fontWeight: 700, textTransform: 'uppercase' }}>
+            <Typography variant="caption" sx={{ color: '#b91c1c', fontWeight: 700, textTransform: 'uppercase', fontSize: { xs: '0.68rem', sm: '0.75rem' }, display: 'block', lineHeight: 1.3 }}>
               कुल देना पेमेंट (Dena Hai)
             </Typography>
-            <Typography variant="h5" sx={{ fontWeight: 800, color: '#991b1b', mt: 0.5 }}>
+            <Typography variant="h5" sx={{ fontWeight: 800, color: '#991b1b', mt: 0.5, fontSize: { xs: '1.05rem', sm: '1.3rem', lg: '1.35rem' }, wordBreak: 'break-word' }}>
               ₹{Math.round(filteredSummary.dena).toLocaleString('en-IN')}
             </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.5, display: 'block' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.5, display: 'block', fontSize: { xs: '0.68rem', sm: '0.75rem' } }}>
               पार्टियों को देना बाकी
             </Typography>
           </Card>
         </Grid>
 
         {/* Card 3: Net Cash Balance */}
-        <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+        <Grid size={{ xs: 6, sm: 4, md: 4, lg: 2 }}>
           <Card
             elevation={2}
             sx={{
-              p: 2,
+              p: { xs: 1.25, sm: 1.75, lg: 2 },
+              height: '100%',
               borderRadius: 2,
               borderLeft: isNetLena ? '5px solid #10b981' : isNetDena ? '5px solid #f97316' : '5px solid #64748b',
               background: mode === 'dark' ? 'rgba(99, 102, 241, 0.08)' : '#f8fafc',
             }}
           >
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, textTransform: 'uppercase' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, textTransform: 'uppercase', fontSize: { xs: '0.68rem', sm: '0.75rem' }, display: 'block', lineHeight: 1.3 }}>
               नेट पेमेंट स्थिति (Net Position)
             </Typography>
             <Typography
@@ -567,6 +591,8 @@ const PartyWiseReport = () => {
                 fontWeight: 800,
                 color: isNetLena ? '#047857' : isNetDena ? '#c2410c' : '#475569',
                 mt: 0.5,
+                fontSize: { xs: '1.05rem', sm: '1.3rem', lg: '1.35rem' },
+                wordBreak: 'break-word',
               }}
             >
               ₹{Math.round(Math.abs(grandNet)).toLocaleString('en-IN')}
@@ -578,7 +604,7 @@ const PartyWiseReport = () => {
                 mt: 0.5,
                 fontWeight: 700,
                 height: 20,
-                fontSize: '0.72rem',
+                fontSize: '0.7rem',
                 bgcolor: isNetLena ? 'rgba(16, 185, 129, 0.15)' : isNetDena ? 'rgba(249, 115, 22, 0.15)' : '#e2e8f0',
                 color: isNetLena ? '#047857' : isNetDena ? '#c2410c' : '#475569',
               }}
@@ -587,67 +613,70 @@ const PartyWiseReport = () => {
         </Grid>
 
         {/* Card 4: Kachi Fine */}
-        <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+        <Grid size={{ xs: 6, sm: 4, md: 4, lg: 2 }}>
           <Card
             elevation={2}
             sx={{
-              p: 2,
+              p: { xs: 1.25, sm: 1.75, lg: 2 },
+              height: '100%',
               borderRadius: 2,
               borderLeft: '5px solid #eab308',
               background: mode === 'dark' ? 'rgba(234, 179, 8, 0.08)' : 'linear-gradient(135deg, #fefce8 0%, #fef9c3 100%)',
             }}
           >
-            <Typography variant="caption" sx={{ color: '#854d0e', fontWeight: 700, textTransform: 'uppercase' }}>
+            <Typography variant="caption" sx={{ color: '#854d0e', fontWeight: 700, textTransform: 'uppercase', fontSize: { xs: '0.68rem', sm: '0.75rem' }, display: 'block', lineHeight: 1.3 }}>
               काची फाइन (Kachi Fine)
             </Typography>
-            <Typography variant="h5" sx={{ fontWeight: 800, color: '#713f12', mt: 0.5 }}>
-              {Math.abs(kachiNetVal).toFixed(3)} <span style={{ fontSize: '0.85rem' }}>g</span>
+            <Typography variant="h5" sx={{ fontWeight: 800, color: '#713f12', mt: 0.5, fontSize: { xs: '1.05rem', sm: '1.3rem', lg: '1.35rem' }, wordBreak: 'break-word' }}>
+              {Math.abs(kachiNetVal).toFixed(3)} <span style={{ fontSize: '0.8rem' }}>g</span>
             </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5, fontSize: { xs: '0.65rem', sm: '0.72rem' }, lineHeight: 1.3 }}>
               लेनी: {filteredSummary.kachiLeni.toFixed(3)}g | देनी: {filteredSummary.kachiJama.toFixed(3)}g
             </Typography>
           </Card>
         </Grid>
 
         {/* Card 5: Chorsa 999 Fine */}
-        <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+        <Grid size={{ xs: 6, sm: 4, md: 4, lg: 2 }}>
           <Card
             elevation={2}
             sx={{
-              p: 2,
+              p: { xs: 1.25, sm: 1.75, lg: 2 },
+              height: '100%',
               borderRadius: 2,
               borderLeft: '5px solid #8b5cf6',
               background: mode === 'dark' ? 'rgba(139, 92, 246, 0.08)' : 'linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%)',
             }}
           >
-            <Typography variant="caption" sx={{ color: '#6d28d9', fontWeight: 700, textTransform: 'uppercase' }}>
+            <Typography variant="caption" sx={{ color: '#6d28d9', fontWeight: 700, textTransform: 'uppercase', fontSize: { xs: '0.68rem', sm: '0.75rem' }, display: 'block', lineHeight: 1.3 }}>
               चोरसा 999 फाइन (Chorsa)
             </Typography>
-            <Typography variant="h5" sx={{ fontWeight: 800, color: '#5b21b6', mt: 0.5 }}>
-              {Math.abs(chorsaNetVal).toFixed(3)} <span style={{ fontSize: '0.85rem' }}>g</span>
+            <Typography variant="h5" sx={{ fontWeight: 800, color: '#5b21b6', mt: 0.5, fontSize: { xs: '1.05rem', sm: '1.3rem', lg: '1.35rem' }, wordBreak: 'break-word' }}>
+              {Math.abs(chorsaNetVal).toFixed(3)} <span style={{ fontSize: '0.8rem' }}>g</span>
             </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5, fontSize: { xs: '0.65rem', sm: '0.72rem' }, lineHeight: 1.3 }}>
               लेनी: {filteredSummary.chorsaLeni.toFixed(3)}g | देनी: {filteredSummary.chorsaJama.toFixed(3)}g
             </Typography>
           </Card>
         </Grid>
 
         {/* Card 6: Pending Delivery */}
-        <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+        <Grid size={{ xs: 6, sm: 4, md: 4, lg: 2 }}>
           <Card
             elevation={2}
             sx={{
-              p: 2,
+              p: { xs: 1.25, sm: 1.75, lg: 2 },
+              height: '100%',
               borderRadius: 2,
               borderLeft: '5px solid #2563eb',
               background: mode === 'dark' ? 'rgba(37, 99, 235, 0.08)' : 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
             }}
           >
-            <Typography variant="caption" sx={{ color: '#1d4ed8', fontWeight: 700, textTransform: 'uppercase' }}>
+            <Typography variant="caption" sx={{ color: '#1d4ed8', fontWeight: 700, textTransform: 'uppercase', fontSize: { xs: '0.68rem', sm: '0.75rem' }, display: 'block', lineHeight: 1.3 }}>
               बाकी डिलीवरी (Delivery)
             </Typography>
-            <Typography variant="h5" sx={{ fontWeight: 800, color: '#1e40af', mt: 0.5 }}>
-              {Math.abs(netPendingDeliveryQty).toFixed(2)} <span style={{ fontSize: '0.85rem' }}>g</span>
+            <Typography variant="h5" sx={{ fontWeight: 800, color: '#1e40af', mt: 0.5, fontSize: { xs: '1.05rem', sm: '1.3rem', lg: '1.35rem' }, wordBreak: 'break-word' }}>
+              {Math.abs(netPendingDeliveryQty).toFixed(2)} <span style={{ fontSize: '0.8rem' }}>g</span>
             </Typography>
             <Box sx={{ mt: 0.5 }}>
               <Chip
@@ -656,12 +685,13 @@ const PartyWiseReport = () => {
                 sx={{
                   fontWeight: 700,
                   height: 20,
-                  fontSize: '0.7rem',
+                  fontSize: '0.68rem',
+                  maxWidth: '100%',
                   bgcolor: isNetDelLeni ? 'rgba(16, 185, 129, 0.15)' : isNetDelDeni ? 'rgba(239, 68, 68, 0.15)' : '#e2e8f0',
                   color: isNetDelLeni ? '#047857' : isNetDelDeni ? '#b91c1c' : '#475569',
                 }}
               />
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.67rem', display: 'block', mt: 0.3 }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.65rem', display: 'block', mt: 0.3 }}>
                 L: {pendingPurQty.toFixed(1)}g | D: {pendingSaleQty.toFixed(1)}g
               </Typography>
             </Box>
@@ -670,8 +700,8 @@ const PartyWiseReport = () => {
       </Grid>
 
       {/* Filter and Search Bar */}
-      <Paper elevation={1} sx={{ p: 2, mb: 2, borderRadius: 2 }}>
-        <Grid container spacing={2} alignItems="center">
+      <Paper elevation={1} sx={{ p: { xs: 1.25, sm: 2 }, mb: 2, borderRadius: 2 }}>
+        <Grid container spacing={{ xs: 1.25, sm: 2 }} alignItems="center">
           {/* Search Party */}
           <Grid size={{ xs: 12, md: 4 }}>
             <TextField
@@ -697,33 +727,312 @@ const PartyWiseReport = () => {
               onChange={(e, val) => setFilterTab(val)}
               variant="scrollable"
               scrollButtons="auto"
-              sx={{ minHeight: 40 }}
+              allowScrollButtonsMobile
+              sx={{
+                minHeight: 38,
+                '& .MuiTab-root': {
+                  minHeight: 38,
+                  fontSize: { xs: '0.78rem', sm: '0.875rem' },
+                  px: { xs: 1.25, sm: 2 },
+                  py: 0.75,
+                },
+              }}
             >
-              <Tab label={`सभी पार्टियां (${reportData.parties?.length || 0})`} sx={{ textTransform: 'none', fontWeight: 600, py: 1 }} />
-              <Tab label="पेमेंट बाकी (Payment Pending)" sx={{ textTransform: 'none', fontWeight: 600, py: 1 }} />
-              <Tab label="फाइन बाकी (Fine Pending)" sx={{ textTransform: 'none', fontWeight: 600, py: 1 }} />
-              <Tab label="सिर्फ लेना (Only Lena)" sx={{ textTransform: 'none', fontWeight: 600, py: 1, color: '#047857' }} />
-              <Tab label="सिर्फ देना (Only Dena)" sx={{ textTransform: 'none', fontWeight: 600, py: 1, color: '#b91c1c' }} />
-              <Tab 
-                label={`बाकी डिलीवरी (${reportData.summary?.pendingDelivery?.totalPartiesWithPending ?? reportData.parties?.filter(p => p.pendingDelivery?.hasPending).length ?? 0})`} 
-                sx={{ textTransform: 'none', fontWeight: 600, py: 1, color: '#2563eb' }} 
+              <Tab label={`सभी पार्टियां (${reportData.parties?.length || 0})`} sx={{ textTransform: 'none', fontWeight: 600 }} />
+              <Tab label="पेमेंट बाकी (Payment Pending)" sx={{ textTransform: 'none', fontWeight: 600 }} />
+              <Tab label="फाइन बाकी (Fine Pending)" sx={{ textTransform: 'none', fontWeight: 600 }} />
+              <Tab label="सिर्फ लेना (Only Lena)" sx={{ textTransform: 'none', fontWeight: 600, color: '#047857' }} />
+              <Tab label="सिर्फ देना (Only Dena)" sx={{ textTransform: 'none', fontWeight: 600, color: '#b91c1c' }} />
+              <Tab
+                label={`बाकी डिलीवरी (${reportData.summary?.pendingDelivery?.totalPartiesWithPending ?? reportData.parties?.filter(p => p.pendingDelivery?.hasPending).length ?? 0})`}
+                sx={{ textTransform: 'none', fontWeight: 600, color: '#2563eb' }}
               />
             </Tabs>
           </Grid>
         </Grid>
       </Paper>
 
-      {/* Main Consolidated Table */}
-      <TableContainer component={Paper} elevation={3} sx={{ borderRadius: 2, overflow: 'hidden' }}>
-        {loading ? (
-          <Box sx={{ p: 6, textAlign: 'center' }}>
-            <CircularProgress />
-            <Typography variant="body2" sx={{ mt: 2, color: 'text.secondary' }}>
-              पार्टी रिपोर्ट लोड हो रही है...
-            </Typography>
-          </Box>
-        ) : (
-          <Table size="medium">
+      {/* Main Consolidated View: Cards on Mobile/Tablet, Table on Desktop */}
+      {loading ? (
+        <Paper elevation={3} sx={{ borderRadius: 2, p: 6, textAlign: 'center' }}>
+          <CircularProgress />
+          <Typography variant="body2" sx={{ mt: 2, color: 'text.secondary' }}>
+            पार्टी रिपोर्ट लोड हो रही है...
+          </Typography>
+        </Paper>
+      ) : isTabletOrBelow ? (
+        <Stack spacing={1.5}>
+          {filteredParties.length === 0 ? (
+            <Paper elevation={2} sx={{ p: 4, textAlign: 'center', borderRadius: 2 }}>
+              <Typography variant="body2" color="text.secondary">
+                कोई रिकॉर्ड नहीं मिला
+              </Typography>
+            </Paper>
+          ) : (
+            <>
+              {filteredParties.map((p, index) => {
+                const lena = p.payment?.lena || 0;
+                const dena = p.payment?.dena || 0;
+                const status = p.payment?.status || 'clear';
+                const netAmt = p.payment?.netAmount || 0;
+                const kachi = p.fine?.kachi;
+                const chorsa = p.fine?.chorsa999;
+                const hasKachi = Math.abs(kachi?.netFine || 0) > 0.001;
+                const hasChorsa = Math.abs(chorsa?.netFine || 0) > 0.001;
+                const delStatus = p.pendingDelivery?.status || p.pendingDelivery?.deliveryStatus;
+
+                return (
+                  <Card
+                    key={p.partyId}
+                    elevation={2}
+                    sx={{
+                      p: 1.5,
+                      borderRadius: 2,
+                      borderLeft: status === 'lena' ? '4px solid #10b981' : status === 'dena' ? '4px solid #ef4444' : '4px solid #94a3b8',
+                    }}
+                  >
+                    {/* Card Header: Party Name + Actions */}
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: 1 }}>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
+                          <Typography variant="subtitle1" sx={{ fontWeight: 700, fontSize: '0.95rem', wordBreak: 'break-word' }}>
+                            #{index + 1} · {p.partyName}
+                          </Typography>
+                          {status === 'lena' && (
+                            <Chip
+                              label="लेना"
+                              size="small"
+                              sx={{ height: 18, fontSize: '0.65rem', bgcolor: 'rgba(16, 185, 129, 0.15)', color: '#047857', fontWeight: 700 }}
+                            />
+                          )}
+                          {status === 'dena' && (
+                            <Chip
+                              label="देना"
+                              size="small"
+                              sx={{ height: 18, fontSize: '0.65rem', bgcolor: 'rgba(239, 68, 68, 0.15)', color: '#b91c1c', fontWeight: 700 }}
+                            />
+                          )}
+                        </Box>
+                      </Box>
+
+                      <Stack direction="row" spacing={0.5} sx={{ flexShrink: 0 }}>
+                        <Tooltip title="पार्टी लेजर देखें">
+                          <IconButton
+                            size="small"
+                            color="primary"
+                            onClick={() => handleViewLedger(p.partyId)}
+                            sx={{ bgcolor: 'rgba(99, 102, 241, 0.08)' }}
+                          >
+                            <VisibilityIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        {p.pendingDelivery?.hasPending && (
+                          <Tooltip title="बाकी डिलीवरी WhatsApp पर भेजें">
+                            <IconButton
+                              size="small"
+                              onClick={() => handleSendPendingDeliveryWhatsApp(p)}
+                              sx={{ bgcolor: 'rgba(37, 99, 235, 0.1)', color: '#2563eb' }}
+                            >
+                              <DeliveryIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        )}
+                        <Tooltip title="WhatsApp Payment Reminder">
+                          <IconButton
+                            size="small"
+                            onClick={() => handleSendWhatsAppReminder(p)}
+                            sx={{ bgcolor: 'rgba(37, 211, 102, 0.1)', color: '#25D366' }}
+                          >
+                            <WhatsAppIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      </Stack>
+                    </Box>
+
+                    {/* Net Payment Status Chip + Lena/Dena */}
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 1, py: 0.75, px: 1, borderRadius: 1.5, bgcolor: mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#f8fafc', mb: 1 }}>
+                      <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                        <Box>
+                          <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem' }}>पेमेंट लेना</Typography>
+                          <Typography variant="body2" sx={{ fontWeight: lena > 0 ? 700 : 500, color: lena > 0 ? '#047857' : 'text.disabled' }}>
+                            {lena > 0 ? `₹${lena.toLocaleString('en-IN')}` : '-'}
+                          </Typography>
+                        </Box>
+                        <Box>
+                          <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem' }}>पेमेंट देना</Typography>
+                          <Typography variant="body2" sx={{ fontWeight: dena > 0 ? 700 : 500, color: dena > 0 ? '#b91c1c' : 'text.disabled' }}>
+                            {dena > 0 ? `₹${dena.toLocaleString('en-IN')}` : '-'}
+                          </Typography>
+                        </Box>
+                      </Box>
+
+                      {status === 'lena' ? (
+                        <Chip
+                          icon={<LenaIcon sx={{ fontSize: '14px !important' }} />}
+                          label={`₹${Math.round(netAmt).toLocaleString('en-IN')} लेना`}
+                          size="small"
+                          sx={{ fontWeight: 700, bgcolor: 'rgba(16, 185, 129, 0.15)', color: '#047857' }}
+                        />
+                      ) : status === 'dena' ? (
+                        <Chip
+                          icon={<DenaIcon sx={{ fontSize: '14px !important' }} />}
+                          label={`₹${Math.round(netAmt).toLocaleString('en-IN')} देना`}
+                          size="small"
+                          sx={{ fontWeight: 700, bgcolor: 'rgba(239, 68, 68, 0.15)', color: '#b91c1c' }}
+                        />
+                      ) : (
+                        <Chip
+                          icon={<ClearIcon sx={{ fontSize: '14px !important' }} />}
+                          label="NIL"
+                          size="small"
+                          sx={{ fontWeight: 600, bgcolor: '#f1f5f9', color: '#64748b' }}
+                        />
+                      )}
+                    </Box>
+
+                    {/* Fine & Pending Delivery Details */}
+                    {(hasKachi || hasChorsa || p.pendingDelivery?.hasPending) && (
+                      <Grid container spacing={1}>
+                        {hasKachi && (
+                          <Grid size={{ xs: 6 }}>
+                            <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem', mb: 0.25 }}>काची फाइन</Typography>
+                            <Chip
+                              size="small"
+                              label={`${Math.abs(kachi.netFine).toFixed(3)}g ${kachi.status === 'deni' ? 'देनी' : 'लेनी'}`}
+                              sx={{
+                                fontWeight: 700,
+                                fontSize: '0.72rem',
+                                bgcolor: kachi.status === 'deni' ? 'rgba(234, 179, 8, 0.2)' : 'rgba(239, 68, 68, 0.15)',
+                                color: kachi.status === 'deni' ? '#854d0e' : '#b91c1c',
+                              }}
+                            />
+                            <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontSize: '0.65rem', mt: 0.2 }}>
+                              L: {kachi.leniFine.toFixed(3)}g | D: {kachi.jamaFine.toFixed(3)}g
+                            </Typography>
+                          </Grid>
+                        )}
+                        {hasChorsa && (
+                          <Grid size={{ xs: 6 }}>
+                            <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: '0.68rem', mb: 0.25 }}>चोरसा 999 फाइन</Typography>
+                            <Chip
+                              size="small"
+                              label={`${Math.abs(chorsa.netFine).toFixed(3)}g ${chorsa.status === 'deni' ? 'देनी' : 'लेनी'}`}
+                              sx={{
+                                fontWeight: 700,
+                                fontSize: '0.72rem',
+                                bgcolor: chorsa.status === 'deni' ? 'rgba(139, 92, 246, 0.2)' : 'rgba(239, 68, 68, 0.15)',
+                                color: chorsa.status === 'deni' ? '#6d28d9' : '#b91c1c',
+                              }}
+                            />
+                            <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontSize: '0.65rem', mt: 0.2 }}>
+                              L: {chorsa.leniFine.toFixed(3)}g | D: {chorsa.jamaFine.toFixed(3)}g
+                            </Typography>
+                          </Grid>
+                        )}
+                        {p.pendingDelivery?.hasPending && (
+                          <Grid size={{ xs: 12 }}>
+                            <Divider sx={{ my: 0.5 }} />
+                            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 0.75 }}>
+                              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem', fontWeight: 600 }}>बाकी डिलीवरी:</Typography>
+                              <Chip
+                                icon={<DeliveryIcon sx={{ fontSize: '13px !important' }} />}
+                                size="small"
+                                label={`${p.pendingDelivery.absNetQty.toFixed(2)}g ${delStatus === 'leni' ? 'लेनी' : (delStatus === 'deni' ? 'देनी' : 'बराबर')}${p.pendingDelivery.netAvgRate > 0 ? ` @ ₹${p.pendingDelivery.netAvgRate}` : ''}`}
+                                sx={{
+                                  fontWeight: 700,
+                                  fontSize: '0.72rem',
+                                  bgcolor: delStatus === 'leni' ? 'rgba(16, 185, 129, 0.15)' : delStatus === 'deni' ? 'rgba(239, 68, 68, 0.15)' : '#e2e8f0',
+                                  color: delStatus === 'leni' ? '#047857' : delStatus === 'deni' ? '#b91c1c' : '#475569',
+                                }}
+                              />
+                            </Box>
+                            {(p.pendingDelivery.purchaseQty > 0 || p.pendingDelivery.salesQty > 0) && (
+                              <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontSize: '0.68rem', mt: 0.3 }}>
+                                {p.pendingDelivery.purchaseQty > 0 && `खरीद: ${p.pendingDelivery.purchaseQty.toFixed(1)}g @ ₹${p.pendingDelivery.purchaseAvgRate}`}
+                                {p.pendingDelivery.purchaseQty > 0 && p.pendingDelivery.salesQty > 0 && ' | '}
+                                {p.pendingDelivery.salesQty > 0 && `बिक्री: ${p.pendingDelivery.salesQty.toFixed(1)}g @ ₹${p.pendingDelivery.salesAvgRate}`}
+                              </Typography>
+                            )}
+                          </Grid>
+                        )}
+                      </Grid>
+                    )}
+                  </Card>
+                );
+              })}
+
+              {/* Mobile/Tablet Grand Total Card */}
+              <Paper
+                elevation={3}
+                sx={{
+                  p: 1.75,
+                  borderRadius: 2,
+                  border: '2px solid',
+                  borderColor: 'primary.main',
+                  bgcolor: mode === 'dark' ? 'rgba(99, 102, 241, 0.08)' : '#f8fafc',
+                }}
+              >
+                <Typography variant="subtitle1" sx={{ fontWeight: 800, mb: 1, color: 'primary.main' }}>
+                  कुल योग (GRAND TOTAL · {filteredParties.length})
+                </Typography>
+                <Grid container spacing={1.25}>
+                  <Grid size={{ xs: 6 }}>
+                    <Typography variant="caption" color="text.secondary" display="block">कुल लेना</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 800, color: '#047857' }}>
+                      ₹{Math.round(filteredSummary.lena).toLocaleString('en-IN')}
+                    </Typography>
+                  </Grid>
+                  <Grid size={{ xs: 6 }}>
+                    <Typography variant="caption" color="text.secondary" display="block">कुल देना</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 800, color: '#b91c1c' }}>
+                      ₹{Math.round(filteredSummary.dena).toLocaleString('en-IN')}
+                    </Typography>
+                  </Grid>
+                  <Grid size={{ xs: 6 }}>
+                    <Typography variant="caption" color="text.secondary" display="block">काची फाइन</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 800, color: '#854d0e' }}>
+                      {Math.abs(kachiNetVal).toFixed(3)}g {kachiNetVal >= 0 ? 'देनी' : 'लेनी'}
+                    </Typography>
+                  </Grid>
+                  <Grid size={{ xs: 6 }}>
+                    <Typography variant="caption" color="text.secondary" display="block">चोरसा 999 फाइन</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 800, color: '#6d28d9' }}>
+                      {Math.abs(chorsaNetVal).toFixed(3)}g {chorsaNetVal >= 0 ? 'देनी' : 'लेनी'}
+                    </Typography>
+                  </Grid>
+                  <Grid size={{ xs: 12 }}>
+                    <Divider sx={{ my: 0.5 }} />
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+                      <Chip
+                        size="small"
+                        label={
+                          grandNet > 0
+                            ? `₹${Math.round(grandNet).toLocaleString('en-IN')} कुल लेना`
+                            : grandNet < 0
+                            ? `₹${Math.round(Math.abs(grandNet)).toLocaleString('en-IN')} कुल देना`
+                            : 'Clear'
+                        }
+                        sx={{
+                          fontWeight: 800,
+                          bgcolor: grandNet > 0 ? '#dcfce7' : grandNet < 0 ? '#fee2e2' : '#e2e8f0',
+                          color: grandNet > 0 ? '#047857' : grandNet < 0 ? '#b91c1c' : '#475569',
+                        }}
+                      />
+                      {(filteredSummary.purchasePendingQty > 0 || filteredSummary.salesPendingQty > 0) && (
+                        <Typography variant="caption" sx={{ fontWeight: 800, color: netPendingDeliveryQty >= 0 ? '#047857' : '#b91c1c' }}>
+                          Delivery Net: {Math.abs(netPendingDeliveryQty).toFixed(2)}g {netPendingDeliveryQty >= 0 ? 'लेनी' : 'देनी'}
+                        </Typography>
+                      )}
+                    </Box>
+                  </Grid>
+                </Grid>
+              </Paper>
+            </>
+          )}
+        </Stack>
+      ) : (
+        <TableContainer component={Paper} elevation={3} sx={{ borderRadius: 2, overflowX: 'auto' }}>
+          <Table size="medium" sx={{ minWidth: 960 }}>
             <TableHead>
               <TableRow sx={{ background: gradients.primary }}>
                 <TableCell sx={{ color: '#fff', fontWeight: 700, width: 45, textAlign: 'center' }}>#</TableCell>
@@ -1055,8 +1364,8 @@ const PartyWiseReport = () => {
               </TableHead>
             )}
           </Table>
-        )}
-      </TableContainer>
+        </TableContainer>
+      )}
     </Container>
   );
 };
