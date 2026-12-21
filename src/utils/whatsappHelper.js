@@ -75,7 +75,8 @@ export const sendPaymentReminder = async ({ partyId, phone, partyName, amount, t
 };
 
 /**
- * Open normal WhatsApp (without Cloud API) with Ledger PDF download / Web Share
+ * Open normal WhatsApp directly on party's mobile number (same as text reminder)
+ * and download the Ledger PDF so it can be attached in the opened chat.
  */
 export const openWhatsAppLedgerPdf = async ({ partyId, phone, partyName, amount, transactionType, startDate = '', endDate = '' }) => {
   const message = getWhatsAppLedgerMessage({ partyName, amount, transactionType });
@@ -86,28 +87,8 @@ export const openWhatsAppLedgerPdf = async ({ partyId, phone, partyName, amount,
     const pdfBlob = await fetchLedgerPdfBlob(partyId, startDate, endDate);
     const safeName = (partyName || 'Party').replace(/[^a-zA-Z0-9_\- ]/g, '').trim().replace(/\s+/g, '_') || 'Party';
     const fileName = `Ledger_${safeName}.pdf`;
-    const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
 
-    // Mobile browsers with Web Share API file support (direct share to WhatsApp with PDF attached)
-    if (typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-      try {
-        toast.dismiss(toastId);
-        await navigator.share({
-          files: [pdfFile],
-          title: `${partyName || 'Party'} Ledger Statement`,
-          text: message,
-        });
-        toast.success(`लेजर PDF शेयर हो गया! (${partyName}) 💬`, { autoClose: 3500 });
-        return { success: true, manual: true, shared: true };
-      } catch (shareErr) {
-        if (shareErr?.name === 'AbortError') {
-          return { success: false, manual: true, cancelled: true };
-        }
-        // Fallback to download + WhatsApp Web below
-      }
-    }
-
-    // Desktop / fallback: download PDF and open normal WhatsApp chat
+    // Download PDF to device
     const blobUrl = window.URL.createObjectURL(pdfBlob);
     const link = document.createElement('a');
     link.href = blobUrl;
@@ -117,15 +98,23 @@ export const openWhatsAppLedgerPdf = async ({ partyId, phone, partyName, amount,
     document.body.removeChild(link);
     setTimeout(() => window.URL.revokeObjectURL(blobUrl), 5000);
 
-    window.open(url, '_blank');
+    // Open party's WhatsApp chat directly using their mobile number (same as text reminder)
+    const opened = window.open(url, '_blank');
+    if (!opened) {
+      window.location.href = url;
+    }
+
     toast.dismiss(toastId);
-    toast.success(`लेजर PDF डाउनलोड हो गया और WhatsApp खुल गया (${partyName}) — अब PDF अटैच करके भेज दें 💬`, { autoClose: 5000 });
+    toast.success(`लेजर PDF डाउनलोड हो गया और WhatsApp खुल गया (${partyName || 'पार्टी'}) — अब PDF अटैच करके भेज दें 💬`, { autoClose: 5000 });
     return { success: true, manual: true, downloaded: true, url };
   } catch (error) {
     toast.dismiss(toastId);
     console.error('[Normal WhatsApp] Ledger PDF download failed:', error);
-    window.open(url, '_blank');
-    toast.warning(`PDF डाउनलोड नहीं हो सका, लेकिन WhatsApp मैसेज खोल दिया गया है (${partyName}) 💬`, { autoClose: 4500 });
+    const opened = window.open(url, '_blank');
+    if (!opened) {
+      window.location.href = url;
+    }
+    toast.warning(`PDF डाउनलोड नहीं हो सका, लेकिन WhatsApp मैसेज खोल दिया गया है (${partyName || 'पार्टी'}) 💬`, { autoClose: 4500 });
     return { success: true, manual: true, pdfFailed: true, url };
   }
 };
