@@ -50,9 +50,11 @@ import {
   Lock as LockIcon,
   Search as SearchIcon,
   Clear as ClearIcon,
-  WhatsApp as WhatsAppIcon
+  WhatsApp as WhatsAppIcon,
+  Bluetooth as BluetoothIcon
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
+import { printGoldSaudaEscPos } from '../utils/bluetoothPrinter';
 import goldService from '../services/goldService';
 import partyService from '../services/partyService';
 import whatsappService from '../services/whatsappService';
@@ -818,6 +820,27 @@ const GoldSauda = () => {
                           <Tooltip title="WhatsApp पर सौदा भेजें">
                             <IconButton size="small" sx={{ color: '#25D366' }} onClick={() => handleShareWhatsApp(s)}>
                               <WhatsAppIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title="Bluetooth Print (Xprinter)">
+                            <IconButton
+                              size="small"
+                              sx={{ color: '#0284c7' }}
+                              onClick={async () => {
+                                const toastId = toast.loading('Connecting Xprinter Bluetooth...');
+                                try {
+                                  await printGoldSaudaEscPos(s);
+                                  toast.dismiss(toastId);
+                                  toast.success('Gold Sauda printed via Xprinter Bluetooth!');
+                                } catch (err) {
+                                  toast.dismiss(toastId);
+                                  if (err?.name !== 'NotFoundError') {
+                                    toast.error('Bluetooth print failed: ' + (err.message || 'Printer not connected'));
+                                  }
+                                }
+                              }}
+                            >
+                              <BluetoothIcon fontSize="small" />
                             </IconButton>
                           </Tooltip>
                           {s.status !== 'delivered' && rem > 0 && (

@@ -675,6 +675,327 @@ export async function printPartyLedgerEscPos(
   return sendEscPosBytes(b.build());
 }
 
+export async function printKachiStockEscPos(stockData) {
+  const b = new EscPosBuilder();
+  const company = getActiveCompanyName();
+  const puggas = (stockData?.puggas || []).filter((p) => !p.isPurchaseReturn);
+  const totalPuggas = puggas.length;
+  const totalWeight = puggas.reduce((sum, p) => sum + (Number(p.weight) || 0), 0);
+  const totalFine = puggas.reduce((sum, p) => {
+    const wt = parseFloat(p.weight) || 0;
+    const touch = parseFloat(p.touch) || 0;
+    const fine = p.fine ? parseFloat(p.fine) : (wt * touch) / 100;
+    return sum + fine;
+  }, 0);
+
+  b.alignCenter()
+    .bold(true)
+    .sizeDoubleHeight()
+    .line(company)
+    .sizeNormal()
+    .line('KACHI AVAILABLE STOCK')
+    .bold(false)
+    .divider('=')
+    .alignLeft()
+    .twoCol('Date:', new Date().toLocaleDateString('en-GB'))
+    .twoCol('Available Paggas:', `${totalPuggas} Pcs`)
+    .divider('-');
+
+  if (b.cols >= 48) {
+    b.bold(true)
+      .line(padRight('Sr', 4) + padRight('Pagga', 11) + padLeft('Wt(g)', 10) + padLeft('Touch', 9) + padLeft('Fine(g)', 14))
+      .bold(false);
+  } else {
+    b.bold(true)
+      .line(padRight('#', 3) + padRight('Pagga', 7) + padLeft('Wt', 7) + padLeft('Tch', 7) + padLeft('Fine', 8))
+      .bold(false);
+  }
+  b.divider('-');
+
+  if (puggas.length === 0) {
+    b.alignCenter().line('No kachi stock available').alignLeft();
+  } else {
+    puggas.forEach((item, idx) => {
+      const wt = parseFloat(item.weight) || 0;
+      const touch = parseFloat(item.touch) || 0;
+      const fine = item.fine ? parseFloat(item.fine) : (wt * touch) / 100;
+      const dec = fine % 1;
+      const roundedFine = Math.floor(fine) + (dec < 0.45 ? 0 : dec < 0.9 ? 0.5 : 1);
+      const receivedFrom = item.boughtFrom || item.partyName || '';
+
+      if (b.cols >= 48) {
+        b.line(
+          padRight(String(idx + 1), 4) +
+          padRight(item.paggaNo || '-', 11) +
+          padLeft(wt.toFixed(2), 10) +
+          padLeft(touch.toFixed(2), 9) +
+          padLeft(roundedFine.toFixed(2), 14)
+        );
+      } else {
+        b.line(
+          padRight(String(idx + 1), 3) +
+          padRight(item.paggaNo || '-', 7) +
+          padLeft(wt.toFixed(1), 7) +
+          padLeft(touch.toFixed(2), 7) +
+          padLeft(roundedFine.toFixed(2), 8)
+        );
+      }
+
+      if (receivedFrom && receivedFrom !== '-') {
+        b.line(`   From: ${receivedFrom}`);
+      }
+    });
+  }
+
+  b.divider('=')
+    .bold(true)
+    .twoCol('Total Paggas:', `${totalPuggas} Pcs`)
+    .twoCol('Total Weight:', `${totalWeight.toFixed(2)} g`)
+    .sizeDoubleHeight()
+    .twoCol('TOTAL FINE:', `${totalFine.toFixed(2)} g`)
+    .sizeNormal()
+    .bold(false)
+    .divider('-')
+    .alignCenter()
+    .line(new Date().toLocaleString('en-GB'))
+    .cut();
+
+  return sendEscPosBytes(b.build());
+}
+
+export async function printPakkiInvoiceEscPos(chorsa, tabValue = '') {
+  const b = new EscPosBuilder();
+  const company = getActiveCompanyName();
+  const typeStr = (chorsa.type || tabValue || '').toLowerCase();
+  const isBuy = typeStr === 'buy' || typeStr === 'purchase' || (chorsa.invoiceNo && chorsa.invoiceNo.startsWith('PKP'));
+  const title = isBuy ? 'INCOMING INVOICE' : 'OUTGOING SALES INVOICE';
+  const partyName = chorsa.partyId?.partyName || chorsa.partyName || '-';
+  const invDate = chorsa.date ? new Date(chorsa.date).toLocaleDateString('en-GB') : '-';
+  const invNo = chorsa.invoiceNo || ((isBuy ? 'PKP-' : 'PKS-') + String(chorsa._id || chorsa.id || '').slice(-4));
+  const categoryName = chorsa.chorsaType === 'bank-9999' ? 'Bank 9999' : 'Chorsa 999';
+  const pcs = chorsa.pcs || 1;
+  const weight = (Number(chorsa.weight) || 0).toFixed(2);
+  const cuts = chorsa.saudaCuts || [];
+
+  b.alignCenter()
+    .bold(true)
+    .sizeDoubleHeight()
+    .line(company)
+    .sizeNormal()
+    .line(title)
+    .bold(false)
+    .divider('=')
+    .alignLeft()
+    .bold(true)
+    .line(`Party: ${partyName}`)
+    .bold(false)
+    .twoCol(`No: ${invNo}`, `Date: ${invDate}`)
+    .divider('-');
+
+  if (b.cols >= 48) {
+    b.bold(true)
+      .line(padRight('Sr', 4) + padRight('Item', 22) + padLeft('Pcs', 8) + padLeft('Wt(g)', 14))
+      .bold(false)
+      .divider('-')
+      .line(padRight('1', 4) + padRight(categoryName, 22) + padLeft(String(pcs), 8) + padLeft(weight, 14));
+  } else {
+    b.bold(true)
+      .line(padRight('#', 3) + padRight('Item', 13) + padLeft('Pcs', 5) + padLeft('Wt(g)', 11))
+      .bold(false)
+      .divider('-')
+      .line(padRight('1', 3) + padRight(categoryName, 13) + padLeft(String(pcs), 5) + padLeft(weight, 11));
+  }
+
+  let totalCutWt = 0;
+  let totalAmount = 0;
+
+  if (cuts.length > 0) {
+    b.divider('-').bold(true).line('SAUDA CUT DETAILS:').bold(false);
+    cuts.forEach((cut, idx) => {
+      const cutQty = Number(cut.cutWeight || cut.cutFine) || 0;
+      const rate = Number(cut.rate) || 0;
+      const amt = Math.trunc((cutQty * rate) / 1000);
+      totalCutWt += cutQty;
+      totalAmount += amt;
+      const saudaLabel = cut.saudaNo || (cut.isBhavCut ? 'BhavCut' : `#${idx + 1}`);
+      b.twoCol(`${saudaLabel} ${cutQty.toFixed(2)}g @${Math.trunc(rate)}`, `Rs.${amt.toLocaleString('en-IN')}`);
+    });
+  }
+
+  b.divider('=')
+    .bold(true)
+    .twoCol(`Total Pcs: ${pcs}`, `Gross Wt: ${weight}g`);
+
+  if (cuts.length > 0) {
+    b.twoCol('Total Cut Wt:', `${totalCutWt.toFixed(2)} g`)
+      .sizeDoubleHeight()
+      .twoCol('TOTAL:', `Rs.${totalAmount.toLocaleString('en-IN')}`)
+      .sizeNormal();
+  }
+
+  b.bold(false)
+    .divider('-')
+    .alignCenter()
+    .line('Thank you for your business!')
+    .cut();
+
+  return sendEscPosBytes(b.build());
+}
+
+export async function printGoldSaudaEscPos(sauda) {
+  const b = new EscPosBuilder();
+  const company = getActiveCompanyName();
+  const partyName = sauda.partyId?.partyName || sauda.partyName || '-';
+  const dt = sauda.saudaDate ? new Date(sauda.saudaDate).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB');
+  const isSale = sauda.saudaType === 'sales' || sauda.saudaType === 'sell';
+  const typeText = isSale ? 'GOLD SALE' : 'GOLD PURCHASE';
+  const catText = sauda.goldCategory === 'kacha' ? 'Gold Kacha' : 'Gold Fine 99.50';
+  const qty = Number(sauda.quantity) || 0;
+  const delivered = Number(sauda.delivered) || 0;
+  const crossQty = Number(sauda.crossQuantity) || 0;
+  const rem = Math.max(0, qty - delivered - crossQty);
+  const rate = Math.trunc(Number(sauda.rate) || 0);
+  const ratePer = Number(sauda.ratePer) || 10;
+
+  b.alignCenter()
+    .bold(true)
+    .sizeDoubleHeight()
+    .line(company)
+    .sizeNormal()
+    .line('GOLD SAUDA CONFIRMATION')
+    .bold(false)
+    .divider('=')
+    .alignLeft()
+    .bold(true)
+    .line(`Party: ${partyName}`)
+    .bold(false)
+    .twoCol(`Sauda No: #${sauda.saudaNo || '-'}`, `Date: ${dt}`)
+    .twoCol('Type:', typeText)
+    .twoCol('Category:', catText)
+    .divider('-')
+    .bold(true)
+    .twoCol('Quantity:', `${qty.toFixed(2)} g`)
+    .twoCol('Rate:', `Rs.${rate.toLocaleString('en-IN')} / ${ratePer}g`)
+    .bold(false)
+    .twoCol('Delivered:', `${delivered.toFixed(2)} g`)
+    .twoCol('Pending:', `${rem.toFixed(2)} g`)
+    .twoCol('Status:', String(sauda.status || 'pending').toUpperCase())
+    .divider('-')
+    .alignCenter()
+    .line('Thank You!')
+    .cut();
+
+  return sendEscPosBytes(b.build());
+}
+
+export async function printGoldInvoiceEscPos(invoice, defaultType = 'purchase') {
+  const b = new EscPosBuilder();
+  const company = getActiveCompanyName();
+  const invType = (invoice.invoiceType || defaultType || 'purchase').toLowerCase();
+  const isSale = invType === 'sale' || invType === 'sales';
+  const title = isSale ? 'GOLD SALE INVOICE' : 'GOLD PURCHASE INVOICE';
+  const partyName = invoice.partyId?.partyName || invoice.partyName || '-';
+  const invDate = invoice.invoiceDate ? new Date(invoice.invoiceDate).toLocaleDateString('en-GB') : '-';
+  const invNo = invoice.invoiceNo || ((isSale ? 'GS-' : 'GP-') + String(invoice._id || '').slice(-4));
+  const kachaItems = Array.isArray(invoice.kachaItems) ? invoice.kachaItems : [];
+  const fineGoldWt = Number(invoice.fineGoldWeight) || 0;
+  const totalGross = Number(invoice.totalGrossWeight) || 0;
+  const totalFine = Number(invoice.totalFineGold || invoice.totalFine) || 0;
+  const cuts = Array.isArray(invoice.saudaCuts) ? invoice.saudaCuts : [];
+
+  b.alignCenter()
+    .bold(true)
+    .sizeDoubleHeight()
+    .line(company)
+    .sizeNormal()
+    .line(title)
+    .bold(false)
+    .divider('=')
+    .alignLeft()
+    .bold(true)
+    .line(`Party: ${partyName}`)
+    .bold(false)
+    .twoCol(`No: ${invNo}`, `Date: ${invDate}`)
+    .divider('-');
+
+  if (kachaItems.length > 0) {
+    b.bold(true).line('KACHA GOLD ITEMS:').bold(false);
+    if (b.cols >= 48) {
+      b.bold(true)
+        .line(padRight('Sr', 4) + padRight('Item', 14) + padLeft('Wt(g)', 10) + padLeft('Purity', 10) + padLeft('Fine(g)', 10))
+        .bold(false);
+    } else {
+      b.bold(true)
+        .line(padRight('#', 3) + padRight('Item', 8) + padLeft('Wt', 7) + padLeft('Pur', 7) + padLeft('Fine', 7))
+        .bold(false);
+    }
+    b.divider('-');
+
+    kachaItems.forEach((item, idx) => {
+      const wt = Number(item.weight) || 0;
+      const pur = Number(item.purity || item.touch) || 0;
+      const fine = Number(item.fine) || (wt * pur) / 100;
+      if (b.cols >= 48) {
+        b.line(
+          padRight(String(idx + 1), 4) +
+          padRight(item.itemName || `Item ${idx + 1}`, 14) +
+          padLeft(wt.toFixed(2), 10) +
+          padLeft(pur.toFixed(2), 10) +
+          padLeft(fine.toFixed(2), 10)
+        );
+      } else {
+        b.line(
+          padRight(String(idx + 1), 3) +
+          padRight(item.itemName || `Itm${idx + 1}`, 8) +
+          padLeft(wt.toFixed(2), 7) +
+          padLeft(pur.toFixed(1), 7) +
+          padLeft(fine.toFixed(2), 7)
+        );
+      }
+    });
+    b.divider('-');
+  }
+
+  if (fineGoldWt > 0) {
+    b.twoCol('Fine Gold (99.50):', `${fineGoldWt.toFixed(2)} g`);
+  }
+
+  b.bold(true)
+    .twoCol(`Gross Wt: ${totalGross.toFixed(2)}g`, `Fine: ${totalFine.toFixed(2)}g`)
+    .bold(false);
+
+  let cutsAmount = 0;
+  if (cuts.length > 0) {
+    b.divider('-').bold(true).line('SAUDA CUT DETAILS:').bold(false);
+    cuts.forEach((cut, idx) => {
+      const cutQty = Number(cut.cutFine || cut.cutWeight || cut.fine || cut.weight) || 0;
+      const rate = Number(cut.rate || cut.saudaId?.rate) || 0;
+      const ratePer = Number(cut.ratePer || cut.saudaId?.ratePer) || 10;
+      const amt = Math.trunc((cutQty * rate) / ratePer);
+      cutsAmount += amt;
+      const sNo = cut.saudaNo || cut.saudaId?.saudaNo || (cut.isBhavCut || cut.saudaId?.isBhavCut ? 'BhavCut' : `#${idx + 1}`);
+      b.twoCol(`${sNo} ${cutQty.toFixed(2)}g @${Math.trunc(rate)}`, `Rs.${amt.toLocaleString('en-IN')}`);
+    });
+  }
+
+  const finalAmt = Math.trunc(Math.max(Number(invoice.totalAmount) || 0, cutsAmount));
+  if (finalAmt > 0) {
+    b.divider('=')
+      .bold(true)
+      .sizeDoubleHeight()
+      .twoCol('TOTAL:', `Rs.${finalAmt.toLocaleString('en-IN')}`)
+      .sizeNormal()
+      .bold(false);
+  }
+
+  b.divider('-')
+    .alignCenter()
+    .line('Thank You!')
+    .cut();
+
+  return sendEscPosBytes(b.build());
+}
+
 export async function printCashBookEscPos(cashBook) {
   const b = new EscPosBuilder();
   const company = getActiveCompanyName();

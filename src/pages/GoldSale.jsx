@@ -35,9 +35,11 @@ import {
   Visibility as VisibilityIcon,
   ShoppingCart as SaleIcon,
   TrendingUp as CutIcon,
-  WhatsApp as WhatsAppIcon
+  WhatsApp as WhatsAppIcon,
+  Bluetooth as BluetoothIcon
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
+import { printGoldInvoiceEscPos } from '../utils/bluetoothPrinter';
 import goldService from '../services/goldService';
 import partyService from '../services/partyService';
 import { sendGoldDeliveryWhatsAppWithFallback } from '../utils/whatsappHelper';
@@ -953,6 +955,27 @@ const GoldSale = () => {
                             <WhatsAppIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
+                        <Tooltip title="Bluetooth Print (Xprinter)">
+                          <IconButton
+                            size="small"
+                            onClick={async () => {
+                              const toastId = toast.loading('Connecting Xprinter Bluetooth...');
+                              try {
+                                await printGoldInvoiceEscPos(inv, 'sale');
+                                toast.dismiss(toastId);
+                                toast.success('Gold sale invoice printed via Xprinter Bluetooth!');
+                              } catch (err) {
+                                toast.dismiss(toastId);
+                                if (err?.name !== 'NotFoundError') {
+                                  toast.error('Bluetooth print failed: ' + (err.message || 'Printer not connected'));
+                                }
+                              }
+                            }}
+                            sx={{ color: '#0284c7', '&:hover': { background: 'rgba(2, 132, 199, 0.12)' } }}
+                          >
+                            <BluetoothIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
                         <Tooltip title="बिल देखें">
                           <IconButton size="small" color="primary" onClick={() => handleOpenView(inv)}>
                             <VisibilityIcon fontSize="small" />
@@ -1225,7 +1248,30 @@ const GoldSale = () => {
             </Stack>
           )}
         </DialogContent>
-        <DialogActions sx={{ px: 3, py: 2, borderTop: `1px solid ${mc.border}`, bgcolor: isDark ? 'rgba(255, 255, 255, 0.02)' : '#f8fafc' }}>
+        <DialogActions sx={{ px: 3, py: 2, borderTop: `1px solid ${mc.border}`, bgcolor: isDark ? 'rgba(255, 255, 255, 0.02)' : '#f8fafc', justifyContent: 'space-between' }}>
+          {viewInvoice ? (
+            <Button
+              variant="contained"
+              size="small"
+              startIcon={<BluetoothIcon />}
+              onClick={async () => {
+                const toastId = toast.loading('Connecting Xprinter Bluetooth...');
+                try {
+                  await printGoldInvoiceEscPos(viewInvoice, 'sale');
+                  toast.dismiss(toastId);
+                  toast.success('Gold sale invoice printed via Xprinter Bluetooth!');
+                } catch (err) {
+                  toast.dismiss(toastId);
+                  if (err?.name !== 'NotFoundError') {
+                    toast.error('Bluetooth print failed: ' + (err.message || 'Printer not connected'));
+                  }
+                }
+              }}
+              sx={{ bgcolor: '#0284c7', '&:hover': { bgcolor: '#0369a1' }, fontWeight: 600 }}
+            >
+              BT Print
+            </Button>
+          ) : <Box />}
           <Button onClick={() => setViewModalOpen(false)}>बंद करें</Button>
         </DialogActions>
       </Dialog>

@@ -45,6 +45,7 @@ import {
   Close as CloseIcon,
   Check as CheckIcon,
   Print as PrintIcon,
+  Bluetooth as BluetoothIcon,
   Download as DownloadIcon,
   HourglassEmpty as PendingIcon,
   ExpandMore as ExpandMoreIcon,
@@ -60,6 +61,7 @@ import partyService from '../services/partyService';
 import pakkiService from '../services/pakkiService';
 import saudaService from '../services/saudaService';
 import { formatChorsaBankInvoiceWhatsAppMessage, getWhatsAppUrl, sendChorsaInvoiceWhatsApp } from '../utils/whatsappHelper';
+import { printPakkiInvoiceEscPos } from '../utils/bluetoothPrinter';
 import { gradients } from '../theme';
 import PakkiFormModal from '../components/Chorsa999/PakkiFormModal';
 import PakkiDeleteModal from '../components/Chorsa999/PakkiDeleteModal';
@@ -712,6 +714,20 @@ const Chorsa999 = () => {
     doc.text('Thank you for your business!', 40, nextY + 6, { align: 'center' });
 
     doc.save(`${partyName}-${invNo}.pdf`);
+  };
+
+  const handleBluetoothPrintChorsa = async (chorsa) => {
+    const toastId = toast.loading('Connecting Xprinter Bluetooth...');
+    try {
+      await printPakkiInvoiceEscPos(chorsa, tabValue);
+      toast.dismiss(toastId);
+      toast.success('Invoice printed via Xprinter Bluetooth!');
+    } catch (error) {
+      toast.dismiss(toastId);
+      if (error?.name !== 'NotFoundError') {
+        toast.error('Bluetooth print failed: ' + (error.message || 'Printer not connected'));
+      }
+    }
   };
 
   const handlePrintChorsa = (chorsa) => {
@@ -1593,6 +1609,15 @@ const Chorsa999 = () => {
                             sx={{ color: '#3b82f6', p: { xs: 0.5, sm: 0.75 }, '&:hover': { background: 'rgba(59, 130, 246, 0.1)' } }}
                           >
                             <PrintIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Bluetooth Print (Xprinter)">
+                          <IconButton
+                            size="small"
+                            onClick={() => handleBluetoothPrintChorsa(chorsa)}
+                            sx={{ color: '#0284c7', p: { xs: 0.5, sm: 0.75 }, '&:hover': { background: 'rgba(2, 132, 199, 0.1)' } }}
+                          >
+                            <BluetoothIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />
                           </IconButton>
                         </Tooltip>
                         <Tooltip title="WhatsApp भेजें">

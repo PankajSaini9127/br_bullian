@@ -26,12 +26,14 @@ import {
 import {
   Search as SearchIcon,
   Print as PrintIcon,
+  Bluetooth as BluetoothIcon,
   Inventory as InventoryIcon,
   ListAlt as ListAltIcon,
 } from '@mui/icons-material';
 import paggaService from '../services/paggaService';
 import { roundOffFineFormatted } from '../utils/roundOff';
 import { printKachiStock } from '../utils/thermalPrinter';
+import { printKachiStockEscPos } from '../utils/bluetoothPrinter';
 import { gradients } from '../theme';
 import { useThemeMode } from '../context/ThemeContext';
 
@@ -142,6 +144,29 @@ const PaggaList = () => {
     }
   };
 
+  const handleBluetoothPrint = async () => {
+    const toastId = toast.loading('Connecting Xprinter Bluetooth...');
+    try {
+      setPrinting(true);
+      const freshData = await paggaService.getKachiStock();
+      if (!freshData || !freshData.puggas || freshData.puggas.length === 0) {
+        toast.dismiss(toastId);
+        toast.warn('No Kachi Stock records found to print');
+        return;
+      }
+      await printKachiStockEscPos(freshData);
+      toast.dismiss(toastId);
+      toast.success('Kachi stock printed via Xprinter Bluetooth!');
+    } catch (error) {
+      toast.dismiss(toastId);
+      if (error?.name !== 'NotFoundError') {
+        toast.error('Bluetooth print failed: ' + (error.message || 'Printer not connected'));
+      }
+    } finally {
+      setPrinting(false);
+    }
+  };
+
   return (
     <Container maxWidth="xl" sx={{ px: { xs: 1, sm: 2, md: 3 }, pt: { xs: 0.5, md: 1 }, pb: { xs: 2, md: 3 } }}>
       {/* Header with Title and Print Button */}
@@ -164,26 +189,47 @@ const PaggaList = () => {
           </Typography>
         </Box>
 
-        <Button
-          variant="contained"
-          size="medium"
-          startIcon={printing ? <CircularProgress size={18} color="inherit" /> : <PrintIcon />}
-          onClick={handlePrint}
-          disabled={printing}
-          sx={{
-            background: gradients.primary,
-            boxShadow: '0 4px 14px rgba(99, 102, 241, 0.4)',
-            px: 3,
-            py: 1,
-            borderRadius: 2,
-            fontWeight: 600,
-            '&:hover': {
-              background: gradients.primaryHover,
-            },
-          }}
-        >
-          Print Kachi Stock
-        </Button>
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+          <Button
+            variant="contained"
+            size="medium"
+            startIcon={printing ? <CircularProgress size={18} color="inherit" /> : <PrintIcon />}
+            onClick={handlePrint}
+            disabled={printing}
+            sx={{
+              flex: { xs: 1, sm: '0 0 auto' },
+              background: gradients.primary,
+              boxShadow: '0 4px 14px rgba(99, 102, 241, 0.4)',
+              px: { xs: 1.5, sm: 3 },
+              py: 1,
+              borderRadius: 2,
+              fontWeight: 600,
+              '&:hover': {
+                background: gradients.primaryHover,
+              },
+            }}
+          >
+            Print Kachi Stock
+          </Button>
+          <Button
+            variant="contained"
+            size="medium"
+            startIcon={<BluetoothIcon />}
+            onClick={handleBluetoothPrint}
+            disabled={printing}
+            sx={{
+              flex: { xs: 1, sm: '0 0 auto' },
+              bgcolor: '#0284c7',
+              '&:hover': { bgcolor: '#0369a1' },
+              px: { xs: 1.5, sm: 2.5 },
+              py: 1,
+              borderRadius: 2,
+              fontWeight: 600,
+            }}
+          >
+            BT Print
+          </Button>
+        </Box>
       </Box>
 
       {/* KPI Cards for Kachi Stock */}

@@ -22,6 +22,7 @@ import {
   SyncAlt as ChorsaIcon,
   SwapHoriz as SwapHorizIcon,
   Print as PrintIcon,
+  Bluetooth as BluetoothIcon,
   WorkspacePremium as GoldIcon,
   TrendingUp as TrendingUpIcon,
   Inventory as InventoryIcon,
@@ -29,6 +30,7 @@ import {
 import salesInvoiceService from '../services/salesInvoiceService';
 import paggaService from '../services/paggaService';
 import { printKachiStock } from '../utils/thermalPrinter';
+import { printKachiStockEscPos } from '../utils/bluetoothPrinter';
 import { gradients } from '../theme';
 import { useThemeMode } from '../context/ThemeContext';
 
@@ -100,6 +102,30 @@ const Dashboard = () => {
     } catch (err) {
       console.error('Error printing kachi stock:', err);
       toast.error('Failed to print kachi stock');
+    } finally {
+      setPrintingKachi(false);
+    }
+  };
+
+  const handleBluetoothPrintKachiStock = async (e) => {
+    e?.stopPropagation();
+    const toastId = toast.loading('Connecting Xprinter Bluetooth...');
+    try {
+      setPrintingKachi(true);
+      const stockData = await paggaService.getKachiStock({ date: selectedDate });
+      if (!stockData || !stockData.puggas || stockData.puggas.length === 0) {
+        toast.dismiss(toastId);
+        toast.warn('No kachi stock records found to print');
+        return;
+      }
+      await printKachiStockEscPos(stockData);
+      toast.dismiss(toastId);
+      toast.success('Kachi stock printed via Xprinter Bluetooth!');
+    } catch (err) {
+      toast.dismiss(toastId);
+      if (err?.name !== 'NotFoundError') {
+        toast.error('Bluetooth print failed: ' + (err.message || 'Printer not connected'));
+      }
     } finally {
       setPrintingKachi(false);
     }
@@ -308,25 +334,46 @@ const Dashboard = () => {
                   icon={<PurchaseIcon />}
                   color="#6366f1"
                   action={
-                    <Tooltip title="Print Kachi Stock & Paggas">
-                      <span>
-                        <IconButton
-                          size="small"
-                          onClick={handlePrintKachiStock}
-                          disabled={printingKachi}
-                          sx={{
-                            color: '#6366f1',
-                            bgcolor: mode === 'dark' ? 'rgba(99,102,241,0.2)' : 'rgba(99,102,241,0.1)',
-                            '&:hover': {
-                              bgcolor: mode === 'dark' ? 'rgba(99,102,241,0.35)' : 'rgba(99,102,241,0.2)',
-                            },
-                            p: 0.6,
-                          }}
-                        >
-                          <PrintIcon sx={{ fontSize: 18 }} />
-                        </IconButton>
-                      </span>
-                    </Tooltip>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      <Tooltip title="Print Kachi Stock & Paggas">
+                        <span>
+                          <IconButton
+                            size="small"
+                            onClick={handlePrintKachiStock}
+                            disabled={printingKachi}
+                            sx={{
+                              color: '#6366f1',
+                              bgcolor: mode === 'dark' ? 'rgba(99,102,241,0.2)' : 'rgba(99,102,241,0.1)',
+                              '&:hover': {
+                                bgcolor: mode === 'dark' ? 'rgba(99,102,241,0.35)' : 'rgba(99,102,241,0.2)',
+                              },
+                              p: 0.6,
+                            }}
+                          >
+                            <PrintIcon sx={{ fontSize: 18 }} />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
+                      <Tooltip title="Bluetooth Print Kachi Stock (Xprinter)">
+                        <span>
+                          <IconButton
+                            size="small"
+                            onClick={handleBluetoothPrintKachiStock}
+                            disabled={printingKachi}
+                            sx={{
+                              color: '#0284c7',
+                              bgcolor: mode === 'dark' ? 'rgba(2,132,199,0.2)' : 'rgba(2,132,199,0.1)',
+                              '&:hover': {
+                                bgcolor: mode === 'dark' ? 'rgba(2,132,199,0.35)' : 'rgba(2,132,199,0.2)',
+                              },
+                              p: 0.6,
+                            }}
+                          >
+                            <BluetoothIcon sx={{ fontSize: 18 }} />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
+                    </Box>
                   }
                 />
               </Grid>

@@ -43,6 +43,7 @@ import {
   Close as CloseIcon,
   Check as CheckIcon,
   Print as PrintIcon,
+  Bluetooth as BluetoothIcon,
   Download as DownloadIcon,
   HourglassEmpty as PendingIcon,
   ExpandMore as ExpandMoreIcon,
@@ -55,6 +56,7 @@ import partyService from '../services/partyService';
 import pakkiService from '../services/pakkiService';
 import saudaService from '../services/saudaService';
 import { gradients } from '../theme';
+import { printPakkiInvoiceEscPos } from '../../utils/bluetoothPrinter';
 
 const Chorsa999 = () => {
   const pageTitle = location.pathname.includes('/bank') ? 'Bank 9999' : 'Chorsa 999';
@@ -1310,6 +1312,27 @@ const Chorsa999 = () => {
                             sx={{ color: '#3b82f6', '&:hover': { background: 'rgba(59, 130, 246, 0.1)' } }}
                           >
                             <PrintIcon />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Bluetooth Print (Xprinter)">
+                          <IconButton
+                            size="small"
+                            onClick={async () => {
+                              const toastId = toast.loading('Connecting Xprinter Bluetooth...');
+                              try {
+                                await printPakkiInvoiceEscPos(chorsa, tabValue);
+                                toast.dismiss(toastId);
+                                toast.success('Invoice printed via Xprinter Bluetooth!');
+                              } catch (error) {
+                                toast.dismiss(toastId);
+                                if (error?.name !== 'NotFoundError') {
+                                  toast.error('Bluetooth print failed: ' + (error.message || 'Printer not connected'));
+                                }
+                              }
+                            }}
+                            sx={{ color: '#0284c7', '&:hover': { background: 'rgba(2, 132, 199, 0.1)' } }}
+                          >
+                            <BluetoothIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
                         <Tooltip title="Edit">
