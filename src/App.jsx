@@ -31,6 +31,7 @@ const Pakki999 = lazy(() => import('./pages/Chorsa999'));
 const Reports = lazy(() => import('./pages/Reports'));
 const Outstanding = lazy(() => import('./pages/Outstanding'));
 const PartyWiseReport = lazy(() => import('./pages/PartyWiseReport'));
+const CompanyMaster = lazy(() => import('./pages/CompanyMaster'));
 
 // Gold Module Pages
 const GoldSauda = lazy(() => import('./pages/GoldSauda'));
@@ -62,6 +63,7 @@ function App() {
                       <Routes>
                         <Route path="/" element={<Navigate to="/dashboard" replace />} />
                         <Route path="/dashboard" element={<Dashboard />} />
+                        <Route path="/companies" element={<CompanyMaster />} />
                         <Route path="/party-list" element={<PartyList />} />
                         <Route path="/outstanding" element={<Outstanding />} />
                         <Route path="/sauda" element={<Sauda />} />

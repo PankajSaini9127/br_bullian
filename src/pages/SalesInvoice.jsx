@@ -35,6 +35,10 @@ import {
   Divider,
   Collapse,
   Alert,
+  Card,
+  CardContent,
+  useTheme,
+  useMediaQuery,
 } from '@mui/material';
 import SaveIcon from '@mui/icons-material/Save';
 import VisibilityIcon from '@mui/icons-material/Visibility';
@@ -56,10 +60,13 @@ import salesInvoiceService from '../services/salesInvoiceService';
 import saudaService from '../services/saudaService';
 import { roundOffFine, roundOffFineFormatted } from '../utils/roundOff';
 import { printSalesInvoiceBluetooth } from '../utils/thermalPrinter';
+import { printSalesInvoiceEscPos } from '../utils/bluetoothPrinter';
 import { gradients } from '../theme';
 import SaveConfirmDialog from '../components/SaveConfirmDialog';
 
 const SalesInvoice = () => {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [selectedPartyId, setSelectedPartyId] = useState('');
   const [selectedPartyName, setSelectedPartyName] = useState('');
   const [partySearchQuery, setPartySearchQuery] = useState('');
@@ -863,6 +870,20 @@ const SalesInvoice = () => {
     }
   };
 
+  const handleXprinterBluetoothSalesInvoice = async (invoice) => {
+    const toastId = toast.loading('Connecting Xprinter Bluetooth...');
+    try {
+      await printSalesInvoiceEscPos(invoice);
+      toast.dismiss(toastId);
+      toast.success('Sales invoice printed via Xprinter Bluetooth!');
+    } catch (error) {
+      toast.dismiss(toastId);
+      if (error?.name !== 'NotFoundError') {
+        toast.error('Bluetooth print failed: ' + (error.message || 'Printer not connected'));
+      }
+    }
+  };
+
   const handleEditSalesInvoice = async (invoice) => {
     setEditingInvoice(invoice);
     const pId = invoice.partyId?._id || invoice.partyId;
@@ -1270,7 +1291,7 @@ const SalesInvoice = () => {
           overflow: { xs: 'visible', md: 'hidden' },
         }}
       >
-        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, gap: 2, mb: 2 }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, gap: { xs: 1.25, sm: 2 }, mb: 2 }}>
           <Typography
             variant="h5"
             sx={{
@@ -1286,9 +1307,11 @@ const SalesInvoice = () => {
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
             <Button
               variant="contained"
+              size={isMobile ? 'small' : 'medium'}
               startIcon={showAddForm || showReturnForm ? null : <AddIcon />}
               onClick={() => { setShowAddForm(!showAddForm); if (showReturnForm) setShowReturnForm(false); }}
               sx={{
+                flex: { xs: 1, sm: 'none' },
                 background: gradients.primary,
                 boxShadow: '0 4px 12px rgba(99, 102, 241, 0.4)',
                 '&:hover': { background: gradients.primaryHover },
@@ -1299,9 +1322,11 @@ const SalesInvoice = () => {
             {!showAddForm && !showReturnForm && (
               <Button
                 variant="contained"
+                size={isMobile ? 'small' : 'medium'}
                 startIcon={<AssignmentReturnIcon />}
                 onClick={handleOpenReturnForm}
                 sx={{
+                  flex: { xs: 1, sm: 'none' },
                   background: gradients.warning,
                   boxShadow: '0 4px 12px rgba(245, 158, 11, 0.4)',
                   '&:hover': { background: gradients.warningHover },
@@ -1323,8 +1348,8 @@ const SalesInvoice = () => {
 
         {showAddForm ? (
           <>
-            {/* Top row: Party, Date, Sauda Summary, Total Fine - sticky */}
-            <Grid container spacing={2} sx={{ mb: 2, position: 'sticky', top: 0, zIndex: 2, bgcolor: 'background.paper', pt: 1 }}>
+            {/* Top row: Party, Date, Sauda Summary, Total Fine - sticky on desktop */}
+            <Grid container spacing={{ xs: 1.25, sm: 2 }} sx={{ mb: 2, position: { xs: 'static', md: 'sticky' }, top: 0, zIndex: 2, bgcolor: 'background.paper', pt: 0.5 }}>
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <Autocomplete
               fullWidth
@@ -1430,9 +1455,11 @@ const SalesInvoice = () => {
                         <Box
                           sx={{
                             background: `linear-gradient(135deg, ${cardColor}dd, ${cardColor}99)`,
-                            px: 2.5,
+                            px: { xs: 1.5, sm: 2.5 },
                             py: 1.5,
                             display: 'flex',
+                            flexWrap: 'wrap',
+                            gap: 1,
                             justifyContent: 'space-between',
                             alignItems: 'center',
                           }}
@@ -1445,9 +1472,9 @@ const SalesInvoice = () => {
                               {group.saudas.length} sauda{group.saudas.length > 1 ? 's' : ''} pending
                             </Typography>
                           </Box>
-                          <Box>
+                          <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.5 }}>
                             {group.saudas.some(s => s.status === 'cross') && (
-                              <Chip label="Cross" color="warning" size="small" sx={{ mr: 1, backgroundColor: 'rgba(255,165,0,0.2)', color: '#fff' }} />
+                              <Chip label="Cross" color="warning" size="small" sx={{ backgroundColor: 'rgba(255,165,0,0.2)', color: '#fff' }} />
                             )}
                             <Chip
                               label={`${group.totalRemaining} g remaining`}
@@ -1463,8 +1490,8 @@ const SalesInvoice = () => {
                         </Box>
 
                         {/* Progress Bar */}
-                        <Box sx={{ px: 2.5, pt: 1.5 }}>
-                          <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
+                        <Box sx={{ px: { xs: 1.5, sm: 2.5 }, pt: 1.5 }}>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5, mb: 0.5 }}>
                             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                               Total: {group.totalQuantity} g
                             </Typography>
@@ -1490,7 +1517,7 @@ const SalesInvoice = () => {
                         {/* Expand/Collapse Toggle */}
                         <Box
                           sx={{
-                            px: 2.5,
+                            px: { xs: 1.5, sm: 2.5 },
                             py: 1,
                             display: 'flex',
                             justifyContent: 'flex-end',
@@ -1515,8 +1542,63 @@ const SalesInvoice = () => {
                         {/* Sauda Detail Rows */}
                         <Collapse in={isExpanded}>
                           <Divider />
-                          <Box sx={{ px: 2, pb: 1.5 }}>
-                            <Table size="small">
+                          {isMobile ? (
+                            <Stack spacing={1} sx={{ p: 1.25 }}>
+                              {group.saudas.map((s) => (
+                                <Box
+                                  key={s._id}
+                                  sx={{
+                                    p: 1,
+                                    borderRadius: 1.5,
+                                    border: '1px solid',
+                                    borderColor: 'divider',
+                                    bgcolor: 'background.default',
+                                  }}
+                                >
+                                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: cardColor }}>
+                                      #{s.saudaNo} • {s.saudaDate ? new Date(s.saudaDate).toLocaleDateString('en-GB') : '-'}
+                                    </Typography>
+                                    <Chip
+                                      label={s.status}
+                                      size="small"
+                                      sx={{
+                                        height: 18,
+                                        fontSize: '0.65rem',
+                                        fontWeight: 700,
+                                        backgroundColor: s.status === 'pending' ? '#fef3c7' : '#dbeafe',
+                                        color: s.status === 'pending' ? '#92400e' : '#1e40af',
+                                      }}
+                                    />
+                                  </Box>
+                                  <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5 }}>
+                                    <Typography variant="caption">Qty: <b>{s.quantity}g</b></Typography>
+                                    <Typography variant="caption" sx={{ color: '#10b981' }}>Del: <b>{s.delivered}g</b></Typography>
+                                    <Typography variant="caption" sx={{ color: '#ef4444' }}>Rem: <b>{s.remaining}g</b></Typography>
+                                    <Typography variant="caption">Rate: <b>{s.rate || '-'}</b></Typography>
+                                  </Box>
+                                  {group.saudaType === 'sales' && (
+                                    <Box sx={{ mt: 0.75, display: 'flex', justifyContent: 'flex-end' }}>
+                                      <Button
+                                        size="small"
+                                        variant={isFullCloseSauda && (selectedCloseSaudaId === s._id || (!selectedCloseSaudaId && s._id === group.saudas[0]?._id)) ? 'contained' : 'outlined'}
+                                        color="success"
+                                        onClick={() => {
+                                          setIsFullCloseSauda(true);
+                                          setSelectedCloseSaudaId(s._id);
+                                        }}
+                                        sx={{ textTransform: 'none', fontSize: '0.7rem', py: 0.2, px: 1, fontWeight: 700 }}
+                                      >
+                                        {isFullCloseSauda && (selectedCloseSaudaId === s._id || (!selectedCloseSaudaId && s._id === group.saudas[0]?._id)) ? '✓ Selected' : 'पूरा क्लोज'}
+                                      </Button>
+                                    </Box>
+                                  )}
+                                </Box>
+                              ))}
+                            </Stack>
+                          ) : (
+                          <Box sx={{ px: 2, pb: 1.5, overflowX: 'auto' }}>
+                            <Table size="small" sx={{ minWidth: 520 }}>
                               <TableHead>
                                 <TableRow>
                                   <TableCell sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '0.72rem', py: 0.5 }}>Sauda No</TableCell>
@@ -1573,6 +1655,7 @@ const SalesInvoice = () => {
                               </TableBody>
                             </Table>
                           </Box>
+                          )}
                         </Collapse>
                       </Paper>
                     </Grid>
@@ -1612,6 +1695,7 @@ const SalesInvoice = () => {
                     </Box>
                     <Button
                       size="small"
+                      fullWidth={isMobile}
                       variant={isFullCloseSauda ? 'contained' : 'outlined'}
                       color="success"
                       onClick={() => {
@@ -1642,23 +1726,33 @@ const SalesInvoice = () => {
         )}
 
         {/* Filters row */}
-        <Box sx={{ mb: 1 }}>
-          <Grid container spacing={2}>
-            <Grid size={{ md: 4 }}>
+        <Box sx={{ mb: 1.5 }}>
+          <Grid container spacing={{ xs: 1.25, sm: 2 }}>
+            <Grid size={{ xs: 6, sm: 4 }}>
               <TextField
-                placeholder="search pagga"
+                fullWidth
+                placeholder="Search pagga..."
                 variant="outlined"
                 size="small"
                 value={paggaSearchTerm}
                 onChange={(e) => setPaggaSearchTerm(e.target.value)}
-                sx={{ minWidth: { xs: 0, sm: 200 } }}
               />
             </Grid>
-            <Grid size={{ xs: 12, md: 4 }}>
+            <Grid size={{ xs: 6, sm: 4 }}>
+              <TextField
+                fullWidth
+                size="small"
+                type="date"
+                label="Filter by Date"
+                value={filterDate}
+                onChange={(e) => setFilterDate(e.target.value)}
+                InputLabelProps={{ shrink: true }}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 4 }}>
               <Autocomplete
                 loading={false}
                 fullWidth
-                sx={{ minWidth: { md: '200px' } }}
                 options={filterPartySearchQuery ? filterPartySearchResults : parties}
                 getOptionLabel={(option) => option.partyName || ''}
                 isOptionEqualToValue={(option, value) => option?._id === value?._id}
@@ -1680,20 +1774,89 @@ const SalesInvoice = () => {
                 )}
               />
             </Grid>
-            <Grid size={{ md: 4 }}>
-              <TextField
-                type="date"
-                label="Filter by Date"
-                value={filterDate}
-                onChange={(e) => setFilterDate(e.target.value)}
-                InputLabelProps={{ shrink: true }}
-                sx={{ minWidth: { xs: 0, sm: 200 } }}
-              />
-            </Grid>
           </Grid>
         </Box>
 
-        <Box sx={{ flex: 1, overflow: 'auto' }}>
+        <Box sx={{ flex: 1, overflow: { xs: 'visible', md: 'auto' } }}>
+        {isMobile ? (
+          <Stack spacing={1} sx={{ pb: 1 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', px: 0.5 }}>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={selectAll}
+                    onChange={handleSelectAll}
+                  />
+                }
+                label={<Typography variant="body2" fontWeight={600}>Select All ({filteredPagga.length})</Typography>}
+              />
+              <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                Selected: {Object.keys(checkedPagga).filter(id => checkedPagga[id]).length}
+              </Typography>
+            </Box>
+            {filteredPagga.length === 0 ? (
+              <Typography variant="body2" sx={{ textAlign: 'center', color: 'text.secondary', py: 3 }}>
+                No available pagga for sale
+              </Typography>
+            ) : (
+              filteredPagga.map((pagga, index) => {
+                const weight = parseFloat(pagga.weight) || 0;
+                const touch = parseFloat(pagga.touch) || 0;
+                const fine = weight * touch / 100;
+                const roundedFine = roundOffFineFormatted(fine);
+                const isChecked = checkedPagga[pagga._id] || false;
+                const dateStr = pagga.invoiceId?.invoiceDate
+                  ? new Date(pagga.invoiceId.invoiceDate).toLocaleDateString('en-GB')
+                  : pagga.createdAt
+                  ? new Date(pagga.createdAt).toLocaleDateString('en-GB')
+                  : '-';
+                return (
+                  <Card
+                    key={pagga._id}
+                    variant="outlined"
+                    onClick={() => handleCheckPagga(pagga._id)}
+                    sx={{
+                      borderRadius: 2,
+                      cursor: 'pointer',
+                      borderColor: isChecked ? '#6366f1' : 'divider',
+                      bgcolor: isChecked ? 'rgba(99, 102, 241, 0.08)' : 'background.paper',
+                    }}
+                  >
+                    <CardContent sx={{ p: 1.25, '&:last-child': { pb: 1.25 } }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5, minWidth: 0 }}>
+                          <Checkbox
+                            size="small"
+                            checked={isChecked}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={() => handleCheckPagga(pagga._id)}
+                            sx={{ p: 0.25, mt: -0.25 }}
+                          />
+                          <Box sx={{ minWidth: 0 }}>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+                              #{index + 1} • Pagga {pagga.paggaNo}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', wordBreak: 'break-word' }}>
+                              {pagga.invoiceId?.partyId?.partyName || pagga.partyName || '-'} • {dateStr}
+                            </Typography>
+                          </Box>
+                        </Box>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#ec4899', whiteSpace: 'nowrap' }}>
+                          {roundedFine} g
+                        </Typography>
+                      </Box>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', pl: 3.5, mt: 0.75 }}>
+                        <Typography variant="caption" color="text.secondary">Wt: <b>{pagga.weight} g</b></Typography>
+                        <Typography variant="caption" color="text.secondary">Touch: <b>{pagga.touch}%</b></Typography>
+                      </Box>
+                    </CardContent>
+                  </Card>
+                );
+              })
+            )}
+          </Stack>
+        ) : (
         <TableContainer component={Paper} elevation={1} sx={{ width: '100%' }}>
           <Table stickyHeader sx={{ minWidth: { xs: 800, sm: '100%' } }}>
             <TableHead>
@@ -1760,43 +1923,76 @@ const SalesInvoice = () => {
             </TableBody>
           </Table>
         </TableContainer>
+        )}
         </Box>
 
         {/* Sticky bottom bar */}
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
-          {Object.keys(checkedPagga).filter(id => checkedPagga[id]).length > 0 && (
+        <Box
+          sx={{
+            position: { xs: 'sticky', md: 'static' },
+            bottom: 0,
+            zIndex: 3,
+            bgcolor: 'background.paper',
+            display: 'flex',
+            flexDirection: { xs: 'column', sm: 'row' },
+            justifyContent: 'flex-end',
+            alignItems: { xs: 'stretch', sm: 'center' },
+            gap: 1,
+            pt: 1.25,
+            pb: { xs: 1, sm: 0 },
+            borderTop: '1px solid',
+            borderColor: 'divider',
+          }}
+        >
+          {isMobile && (
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', px: 0.5 }}>
+              <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                {Object.keys(checkedPagga).filter(id => checkedPagga[id]).length} Pagga Selected
+              </Typography>
+              <Typography variant="subtitle2" fontWeight={700} sx={{ color: '#6366f1' }}>
+                Fine: {getTotalFine()} g
+              </Typography>
+            </Box>
+          )}
+          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            {Object.keys(checkedPagga).filter(id => checkedPagga[id]).length > 0 && (
+              <Button
+                variant="contained"
+                size={isMobile ? 'small' : 'medium'}
+                onClick={handleAddToDukanStock}
+                sx={{
+                  flex: { xs: 1, sm: 'none' },
+                  background: gradients.warning,
+                  boxShadow: '0 4px 12px rgba(245, 158, 11, 0.4)',
+                  '&:hover': { background: gradients.warningHover },
+                }}
+              >
+                Add To Dukan Stock
+              </Button>
+            )}
             <Button
               variant="contained"
-              onClick={handleAddToDukanStock}
+              size={isMobile ? 'small' : 'medium'}
+              startIcon={<SaveIcon />}
+              onClick={handleSaveSalesInvoice}
+              disabled={!selectedPartyId}
               sx={{
-                background: gradients.warning,
-                boxShadow: '0 4px 12px rgba(245, 158, 11, 0.4)',
-                '&:hover': { background: gradients.warningHover },
+                flex: { xs: 1, sm: 'none' },
+                background: gradients.successDark,
+                boxShadow: '0 4px 12px rgba(16, 185, 129, 0.4)',
+                '&:hover': { background: gradients.successDarkHover },
+                px: { xs: 2, sm: 4 },
+                py: { xs: 1, sm: 1.5 },
               }}
             >
-              Add To Dukan Stock
+              Save Sales Invoice
             </Button>
-          )}
-          <Button
-            variant="contained"
-            startIcon={<SaveIcon />}
-            onClick={handleSaveSalesInvoice}
-            disabled={!selectedPartyId}
-            sx={{
-              background: gradients.successDark,
-              boxShadow: '0 4px 12px rgba(16, 185, 129, 0.4)',
-              '&:hover': { background: gradients.successDarkHover },
-              px: 4,
-              py: 1.5,
-            }}
-          >
-            Save Sales Invoice
-          </Button>
+          </Box>
         </Box>
           </>
         ) : showReturnForm ? (
           <>
-            <Grid container spacing={2} sx={{ mb: 2, position: 'sticky', top: 0, zIndex: 2, bgcolor: 'background.paper', pt: 1 }}>
+            <Grid container spacing={{ xs: 1.25, sm: 2 }} sx={{ mb: 2, position: { xs: 'static', md: 'sticky' }, top: 0, zIndex: 2, bgcolor: 'background.paper', pt: 0.5 }}>
               <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                 <Autocomplete
                   fullWidth
@@ -1867,22 +2063,23 @@ const SalesInvoice = () => {
               </Grid>
             </Grid>
 
-            <Box sx={{ mb: 1 }}>
-              <Grid container spacing={2} alignItems="center">
-                <Grid>
+            <Box sx={{ mb: 1.5 }}>
+              <Grid container spacing={{ xs: 1, sm: 2 }} alignItems="center">
+                <Grid size={{ xs: 7, sm: 4 }}>
                   <TextField
-                    placeholder="search pagga"
+                    fullWidth
+                    placeholder="Search pagga..."
                     variant="outlined"
                     size="small"
                     value={paggaSearchTerm}
                     onChange={(e) => setPaggaSearchTerm(e.target.value)}
-                    sx={{ minWidth: { xs: 0, sm: 200 } }}
                   />
                 </Grid>
-                <Grid>
+                <Grid size={{ xs: 5, sm: 'auto' }}>
                   <FormControlLabel
                     control={
                       <Checkbox
+                        size="small"
                         checked={returnSelectAll}
                         onChange={handleReturnSelectAll}
                         sx={{
@@ -1891,13 +2088,68 @@ const SalesInvoice = () => {
                         }}
                       />
                     }
-                    label="Select All"
+                    label={<Typography variant="body2" fontWeight={600}>Select All</Typography>}
                   />
                 </Grid>
               </Grid>
             </Box>
 
-            <Box sx={{ flex: 1, overflow: 'auto' }}>
+            <Box sx={{ flex: 1, overflow: { xs: 'visible', md: 'auto' } }}>
+            {isMobile ? (
+              <Stack spacing={1} sx={{ pb: 1 }}>
+                {returnAvailablePagga
+                  .filter(pagga => pagga.paggaNo?.toLowerCase().includes(paggaSearchTerm.toLowerCase()))
+                  .map((pagga, index) => {
+                    const weight = parseFloat(pagga.weight) || 0;
+                    const touch = parseFloat(pagga.touch) || 0;
+                    const fine = weight * touch / 100;
+                    const roundedFine = roundOffFineFormatted(fine);
+                    const isChecked = returnCheckedPagga[pagga._id] || false;
+                    return (
+                      <Card
+                        key={pagga._id}
+                        variant="outlined"
+                        onClick={() => handleReturnPaggaToggle(pagga._id)}
+                        sx={{
+                          borderRadius: 2,
+                          cursor: 'pointer',
+                          borderColor: isChecked ? '#f59e0b' : 'divider',
+                          bgcolor: isChecked ? 'rgba(245, 158, 11, 0.08)' : 'background.paper',
+                        }}
+                      >
+                        <CardContent sx={{ p: 1.25, '&:last-child': { pb: 1.25 } }}>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                              <Checkbox
+                                size="small"
+                                checked={isChecked}
+                                onClick={(e) => e.stopPropagation()}
+                                onChange={() => handleReturnPaggaToggle(pagga._id)}
+                                sx={{ p: 0.25, color: '#f59e0b', '&.Mui-checked': { color: '#f59e0b' } }}
+                              />
+                              <Typography variant="subtitle2" fontWeight={700}>
+                                #{index + 1} • Pagga {pagga.paggaNo}
+                              </Typography>
+                            </Box>
+                            <Typography variant="subtitle2" fontWeight={700} sx={{ color: '#ec4899' }}>
+                              {roundedFine} g
+                            </Typography>
+                          </Box>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', pl: 3.5, mt: 0.5 }}>
+                            <Typography variant="caption" color="text.secondary">Wt: <b>{pagga.weight} g</b></Typography>
+                            <Typography variant="caption" color="text.secondary">Touch: <b>{pagga.touch}%</b></Typography>
+                          </Box>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                {returnAvailablePagga.filter(pagga => pagga.paggaNo?.toLowerCase().includes(paggaSearchTerm.toLowerCase())).length === 0 && (
+                  <Typography variant="body2" sx={{ textAlign: 'center', color: 'text.secondary', py: 3 }}>
+                    No available pagga found
+                  </Typography>
+                )}
+              </Stack>
+            ) : (
             <TableContainer component={Paper} elevation={1}>
               <Table stickyHeader sx={{ minWidth: { xs: 800, sm: '100%' } }}>
                 <TableHead>
@@ -1972,11 +2224,27 @@ const SalesInvoice = () => {
                 </TableBody>
               </Table>
             </TableContainer>
+            )}
             </Box>
 
             {/* Sticky bottom bar */}
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
+            <Box
+              sx={{
+                position: { xs: 'sticky', md: 'static' },
+                bottom: 0,
+                zIndex: 3,
+                bgcolor: 'background.paper',
+                display: 'flex',
+                justifyContent: 'space-between',
+                gap: 1,
+                pt: 1.25,
+                pb: { xs: 1, sm: 0 },
+                borderTop: '1px solid',
+                borderColor: 'divider',
+              }}
+            >
               <Button
+                size={isMobile ? 'small' : 'medium'}
                 onClick={handleCloseReturnForm}
                 sx={{
                   color: '#f59e0b',
@@ -1986,14 +2254,16 @@ const SalesInvoice = () => {
                 Cancel
               </Button>
               <Button
+                size={isMobile ? 'small' : 'medium'}
                 onClick={handleSaveReturnInvoice}
                 variant="contained"
                 sx={{
+                  flex: { xs: 1, sm: 'none' },
                   background: gradients.warning,
                   boxShadow: '0 4px 12px rgba(245, 158, 11, 0.4)',
                   '&:hover': { background: gradients.warningHover },
-                  px: 4,
-                  py: 1.5,
+                  px: { xs: 2, sm: 4 },
+                  py: { xs: 1, sm: 1.5 },
                 }}
               >
                 Save Return Invoice
@@ -2003,8 +2273,8 @@ const SalesInvoice = () => {
         ) : (
           <>
             {/* Filters */}
-            <Grid container spacing={2} sx={{ mb: 2 }}>
-              <Grid size={{ xs: 12, sm: 4 }}>
+            <Grid container spacing={{ xs: 1.25, sm: 2 }} sx={{ mb: 2 }}>
+              <Grid size={{ xs: 6, sm: 4 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -2021,7 +2291,7 @@ const SalesInvoice = () => {
                   }}
                 />
               </Grid>
-              <Grid size={{ xs: 12, sm: 4 }}>
+              <Grid size={{ xs: 6, sm: 4 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -2073,6 +2343,8 @@ const SalesInvoice = () => {
               <Grid size={{ xs: 12 }}>
                 <Button
                   variant="outlined"
+                  size={isMobile ? 'small' : 'medium'}
+                  fullWidth={isMobile}
                   onClick={() => {
                     setFilterStartDate('');
                     setFilterEndDate('');
@@ -2089,7 +2361,66 @@ const SalesInvoice = () => {
                 </Button>
               </Grid>
             </Grid>
-          <Box sx={{ flex: 1, overflow: 'auto' }}>
+
+          {/* Mobile: card list */}
+          <Box sx={{ display: { xs: 'flex', sm: 'none' }, flexDirection: 'column', gap: 1, pb: 1.5 }}>
+            {salesInvoices.length === 0 && (
+              <Typography variant="body2" sx={{ textAlign: 'center', color: 'text.secondary', py: 3 }}>
+                No sales invoices found
+              </Typography>
+            )}
+            {salesInvoices.map((invoice, index) => {
+              const totalGrossWeight = invoice.paggaIds?.reduce((total, item) => total + (parseFloat(item.weight) || 0), 0).toFixed(2) || '0.00';
+              const totalFine = invoice.paggaIds?.reduce((total, item) => {
+                const weight = parseFloat(item.weight) || 0;
+                const touch = parseFloat(item.touch) || 0;
+                const fine = weight * touch / 100;
+                return total + roundOffFine(fine);
+              }, 0).toFixed(2) || '0.00';
+              return (
+                <Box key={invoice._id || invoice.id || index} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 1.25 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: 700, fontSize: '0.9rem' }}>
+                        {invoice.salesInvoiceNo || 'SINV-' + String(invoice._id).padStart(4, '0')}
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontSize: '0.82rem', wordBreak: 'break-word' }}>
+                        {invoice.partyId?.partyName || invoice.partyName || '-'}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {invoice.invoiceDate ? new Date(invoice.invoiceDate).toLocaleDateString('en-GB') : '-'}
+                      </Typography>
+                    </Box>
+                    <Chip
+                      label={invoice.isReturn ? 'Sales Return' : 'Sales'}
+                      size="small"
+                      sx={{
+                        height: 20,
+                        fontSize: '0.68rem',
+                        bgcolor: invoice.isReturn ? 'rgba(254, 243, 199, 0.15)' : 'rgba(219, 234, 254, 0.15)',
+                        color: invoice.isReturn ? '#d97706' : '#1e40af',
+                        fontWeight: 600,
+                      }}
+                    />
+                  </Box>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, gap: 1 }}>
+                    <Typography variant="caption">Items: <b>{invoice.paggaIds?.length || 0}</b></Typography>
+                    <Typography variant="caption">Gross: <b>{totalGrossWeight} g</b></Typography>
+                    <Typography variant="caption" sx={{ color: '#ec4899' }}>Fine: <b>{totalFine} g</b></Typography>
+                  </Box>
+                  <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 0.5 }}>
+                    <IconButton size="small" onClick={() => handleViewSalesInvoice(invoice)} sx={{ color: '#6366f1' }}><VisibilityIcon fontSize="small" /></IconButton>
+                    <IconButton size="small" onClick={() => handleEditSalesInvoice(invoice)} sx={{ color: '#ec4899' }}><EditIcon fontSize="small" /></IconButton>
+                    <IconButton size="small" onClick={() => handlePrintSalesInvoice(invoice)} sx={{ color: '#10b981' }}><DownloadIcon fontSize="small" /></IconButton>
+                    <IconButton size="small" onClick={() => handleShareWhatsApp(invoice, true)} sx={{ color: '#25D366' }}><WhatsAppIcon fontSize="small" /></IconButton>
+                    <IconButton size="small" onClick={() => handleBluetoothPrintSalesInvoice(invoice)} sx={{ color: '#3b82f6' }}><PrintIcon fontSize="small" /></IconButton>
+                  </Box>
+                </Box>
+              );
+            })}
+          </Box>
+
+          <Box sx={{ flex: 1, overflow: 'auto', display: { xs: 'none', sm: 'block' } }}>
           <TableContainer component={Paper} elevation={1}>
             <Table stickyHeader sx={{ minWidth: { xs: 800, sm: '100%' } }}>
               <TableHead>
@@ -2188,6 +2519,15 @@ const SalesInvoice = () => {
                             <PrintIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
+                        <Tooltip title="Bluetooth Print (Xprinter)">
+                          <IconButton
+                            size="small"
+                            onClick={() => handleXprinterBluetoothSalesInvoice(invoice)}
+                            sx={{ color: '#0284c7', '&:hover': { background: 'rgba(2, 132, 199, 0.1)' } }}
+                          >
+                            <BluetoothIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
                       {/* </TableCell>
                       <TableCell> */}
                         <Tooltip title="Edit">
@@ -2218,12 +2558,14 @@ const SalesInvoice = () => {
           </Box>
 
           {/* Pagination */}
-          <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
             <Pagination
               count={totalPages}
               page={page}
               onChange={(e, value) => setPage(value)}
               color="primary"
+              size={isMobile ? 'small' : 'medium'}
+              siblingCount={isMobile ? 0 : 1}
               sx={{
                 '& .MuiPaginationItem-root': {
                   fontWeight: 600,
@@ -2368,6 +2710,18 @@ const SalesInvoice = () => {
                     }}
                   >
                     PDF
+                  </Button>
+                  <Button
+                    variant="contained"
+                    startIcon={<BluetoothIcon />}
+                    onClick={() => handleXprinterBluetoothSalesInvoice(selectedInvoice)}
+                    sx={{
+                      bgcolor: '#0284c7',
+                      fontWeight: 600,
+                      '&:hover': { bgcolor: '#0369a1' },
+                    }}
+                  >
+                    BT Print
                   </Button>
                 </>
               )}

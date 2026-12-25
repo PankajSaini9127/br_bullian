@@ -49,11 +49,13 @@ import {
   Add as AddIcon,
   WhatsApp as WhatsAppIcon,
   PictureAsPdf as PdfIcon,
+  Bluetooth as BluetoothIcon,
 } from '@mui/icons-material';
 import partyService from '../services/partyService';
 import saudaService from '../services/saudaService';
 import goldService from '../services/goldService';
 import { printPartyLedger } from '../utils/thermalPrinter';
+import { printPartyLedgerEscPos } from '../utils/bluetoothPrinter';
 import { openWhatsAppPaymentReminder, sendPaymentReminder, sendLedgerPdfWhatsAppWithFallback, sendPendingDeliveryWhatsApp } from '../utils/whatsappHelper';
 import { gradients } from '../theme';
 import { useLocation } from 'react-router-dom';
@@ -545,6 +547,20 @@ const PartyLedger = () => {
     }
   };
 
+  const handleBluetoothPrintLedger = async () => {
+    const toastId = toast.loading('Connecting Xprinter Bluetooth...');
+    try {
+      await printPartyLedgerEscPos(party, entries, summary, pendingSaudas, startDate, endDate);
+      toast.dismiss(toastId);
+      toast.success('Ledger printed via Xprinter Bluetooth!');
+    } catch (error) {
+      toast.dismiss(toastId);
+      if (error?.name !== 'NotFoundError') {
+        toast.error('Bluetooth print failed: ' + (error.message || 'Printer not connected'));
+      }
+    }
+  };
+
   const rawOpening = Math.abs(Math.trunc(party?.openingBalance || 0));
   const isDena = party?.openingBalanceType === 'dena';
   const openingDebit = (rawOpening > 0 && isDena) ? rawOpening : 0;
@@ -959,6 +975,23 @@ const PartyLedger = () => {
                   }}
                 >
                   <PrintIcon fontSize="small" />
+                </Button>
+              </Tooltip>
+              <Tooltip title="Bluetooth Print (Xprinter)">
+                <Button
+                  variant="contained"
+                  onClick={handleBluetoothPrintLedger}
+                  sx={{
+                    flex: { xs: 1, lg: '0 0 auto' },
+                    height: { xs: 38, md: 44 },
+                    minWidth: { xs: 0, lg: 52 },
+                    px: { xs: 1.5, lg: 2 },
+                    bgcolor: '#0284c7',
+                    '&:hover': { bgcolor: '#0369a1' },
+                    color: '#fff',
+                  }}
+                >
+                  <BluetoothIcon fontSize="small" />
                 </Button>
               </Tooltip>
               <Tooltip title="WhatsApp Payment Reminder (Text) भेजें">

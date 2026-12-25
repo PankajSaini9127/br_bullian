@@ -9,6 +9,8 @@ const clearStoredAuth = () => {
   localStorage.removeItem('isAuthenticated');
   localStorage.removeItem('user');
   localStorage.removeItem('token');
+  localStorage.removeItem('activeCompanyId');
+  localStorage.removeItem('activeCompanyName');
 };
 
 const isTokenValid = (token) => {
@@ -26,6 +28,8 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
+  const [activeCompanyId, setActiveCompanyId] = useState(() => localStorage.getItem('activeCompanyId') || '');
+  const [activeCompanyName, setActiveCompanyName] = useState(() => localStorage.getItem('activeCompanyName') || '');
   const [loading, setLoading] = useState(true);
   const unauthorizedHandledRef = useRef(false);
 
@@ -33,7 +37,26 @@ export const AuthProvider = ({ children }) => {
     setIsAuthenticated(false);
     setUser(null);
     setToken(null);
+    setActiveCompanyId('');
+    setActiveCompanyName('');
     clearStoredAuth();
+  }, []);
+
+  const switchCompany = useCallback((companyId, companyName) => {
+    const idStr = companyId ? String(companyId) : '';
+    const nameStr = companyName || '';
+    setActiveCompanyId(idStr);
+    setActiveCompanyName(nameStr);
+    if (idStr) {
+      localStorage.setItem('activeCompanyId', idStr);
+    } else {
+      localStorage.removeItem('activeCompanyId');
+    }
+    if (nameStr) {
+      localStorage.setItem('activeCompanyName', nameStr);
+    } else {
+      localStorage.removeItem('activeCompanyName');
+    }
   }, []);
 
   useEffect(() => {
@@ -43,9 +66,20 @@ export const AuthProvider = ({ children }) => {
 
     if (storedAuth === 'true' && storedUser && isTokenValid(storedToken)) {
       try {
-        setUser(JSON.parse(storedUser));
+        const parsedUser = JSON.parse(storedUser);
+        setUser(parsedUser);
         setToken(storedToken);
         setIsAuthenticated(true);
+        const storedCompanyId = localStorage.getItem('activeCompanyId') || parsedUser?.companyId || '';
+        const storedCompanyName = localStorage.getItem('activeCompanyName') || parsedUser?.companyName || '';
+        if (storedCompanyId) {
+          setActiveCompanyId(storedCompanyId);
+          localStorage.setItem('activeCompanyId', storedCompanyId);
+        }
+        if (storedCompanyName) {
+          setActiveCompanyName(storedCompanyName);
+          localStorage.setItem('activeCompanyName', storedCompanyName);
+        }
       } catch {
         clearStoredAuth();
       }
@@ -102,6 +136,20 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('isAuthenticated', 'true');
       localStorage.setItem('user', JSON.stringify(loggedInUser));
       localStorage.setItem('token', authToken);
+      if (loggedInUser?.companyId) {
+        setActiveCompanyId(String(loggedInUser.companyId));
+        localStorage.setItem('activeCompanyId', String(loggedInUser.companyId));
+      } else {
+        setActiveCompanyId('');
+        localStorage.removeItem('activeCompanyId');
+      }
+      if (loggedInUser?.companyName) {
+        setActiveCompanyName(loggedInUser.companyName);
+        localStorage.setItem('activeCompanyName', loggedInUser.companyName);
+      } else {
+        setActiveCompanyName('');
+        localStorage.removeItem('activeCompanyName');
+      }
 
       return { success: true, data };
     } catch (error) {
@@ -112,7 +160,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, user, token, setUser, login, logout, loading }}>
+    <AuthContext.Provider value={{ isAuthenticated, user, token, setUser, login, logout, loading, activeCompanyId, activeCompanyName, switchCompany }}>
       {children}
     </AuthContext.Provider>
   );

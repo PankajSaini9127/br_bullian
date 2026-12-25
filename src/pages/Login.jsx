@@ -73,7 +73,7 @@ const Login = () => {
       navigate('/dashboard');
     } else {
       toast.dismiss(toastId);
-      toast.error('Login failed');
+      toast.error(result.error || 'Login failed');
       setError(result.error || 'Login failed. Please try again.');
     }
   };

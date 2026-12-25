@@ -50,8 +50,10 @@ import {
   Check as CheckIcon,
   Print as PrintIcon,
   WhatsApp as WhatsAppIcon,
+  Bluetooth as BluetoothIcon,
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
+import { printSaudaEscPos } from '../utils/bluetoothPrinter';
 import 'react-toastify/dist/ReactToastify.css';
 import partyService from '../services/partyService';
 import saudaService from '../services/saudaService';
@@ -464,6 +466,20 @@ const Sauda = () => {
       isGold: false,
       isBhavCut: sauda.isBhavCut
     });
+  };
+
+  const handleBluetoothPrintSauda = async (sauda) => {
+    const toastId = toast.loading('Connecting Xprinter Bluetooth...');
+    try {
+      await printSaudaEscPos(sauda);
+      toast.dismiss(toastId);
+      toast.success('Sauda printed via Xprinter Bluetooth!');
+    } catch (error) {
+      toast.dismiss(toastId);
+      if (error?.name !== 'NotFoundError') {
+        toast.error('Bluetooth print failed: ' + (error.message || 'Printer not connected'));
+      }
+    }
   };
 
   const handlePrintSauda = (sauda) => {
@@ -1057,13 +1073,24 @@ const Sauda = () => {
                             <WhatsAppIcon />
                           </IconButton>
                         </Tooltip>
-                        <IconButton
-                          size="small"
-                          onClick={() => handlePrintSauda(sauda)}
-                          sx={{ color: '#10b981', '&:hover': { background: 'rgba(16, 185, 129, 0.1)' } }}
-                        >
-                          <PrintIcon />
-                        </IconButton>
+                        <Tooltip title="Print">
+                          <IconButton
+                            size="small"
+                            onClick={() => handlePrintSauda(sauda)}
+                            sx={{ color: '#10b981', '&:hover': { background: 'rgba(16, 185, 129, 0.1)' } }}
+                          >
+                            <PrintIcon />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Bluetooth Print (Xprinter)">
+                          <IconButton
+                            size="small"
+                            onClick={() => handleBluetoothPrintSauda(sauda)}
+                            sx={{ color: '#0284c7', '&:hover': { background: 'rgba(2, 132, 199, 0.1)' } }}
+                          >
+                            <BluetoothIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
                         <IconButton
                           size="small"
                           onClick={() => handleEditSauda(sauda)}

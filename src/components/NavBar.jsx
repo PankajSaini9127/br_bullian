@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Drawer,
   List,
@@ -14,6 +14,9 @@ import {
   useMediaQuery,
   useTheme,
   Collapse,
+  Select,
+  MenuItem,
+  FormControl,
 } from '@mui/material';
 import {
   Menu as MenuIcon,
@@ -43,10 +46,15 @@ import {
   AccountBalanceWallet as WalletIcon,
   Summarize as SummarizeIcon,
   WorkspacePremium as GoldIcon,
+  Bluetooth as BluetoothIcon,
+  BluetoothConnected as BluetoothConnectedIcon,
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useThemeMode } from '../context/ThemeContext';
+import companyService from '../services/companyService';
+import BluetoothPrinterDialog from './BluetoothPrinterDialog';
+import { subscribeBluetoothStatus } from '../utils/bluetoothPrinter';
 import { gradients } from '../theme';
 
 const drawerWidth = 240;
@@ -103,9 +111,46 @@ const NavBar = ({ children }) => {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const navigate = useNavigate();
   const location = useLocation();
-  const { logout, user } = useAuth();
+  const { logout, user, activeCompanyId, activeCompanyName, switchCompany } = useAuth();
   const { mode, toggleMode, modeColors: mc } = useThemeMode();
-  const isSuperAdmin = user?.role === 'admin';
+  const isSuperAdmin = user?.role === 'super_admin';
+  const [companies, setCompanies] = useState([]);
+  const [btDialogOpen, setBtDialogOpen] = useState(false);
+  const [btConnected, setBtConnected] = useState(false);
+
+  useEffect(() => {
+    return subscribeBluetoothStatus((s) => setBtConnected(Boolean(s.connected || s.mode === 'rawbt')));
+  }, []);
+
+  useEffect(() => {
+    if (!isSuperAdmin) return;
+    const loadCompanies = async () => {
+      try {
+        const res = await companyService.getCompanies({ limit: 100 });
+        const list = res?.data?.data?.companies || [];
+        setCompanies(list);
+        if (!activeCompanyId && list.length > 0) {
+          switchCompany(list[0]._id, list[0].companyName);
+        }
+      } catch (err) {
+        console.error('Failed to fetch companies for switcher:', err);
+      }
+    };
+    loadCompanies();
+    window.addEventListener('companies:updated', loadCompanies);
+    return () => window.removeEventListener('companies:updated', loadCompanies);
+  }, [isSuperAdmin, activeCompanyId, switchCompany]);
+
+  const displayCompanyName = activeCompanyName || user?.companyName || 'BR Jewellers';
+
+  const handleCompanyChange = (event) => {
+    const newId = event.target.value;
+    const found = companies.find((c) => String(c._id) === String(newId));
+    if (found) {
+      switchCompany(found._id, found.companyName);
+      window.location.reload();
+    }
+  };
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
@@ -131,10 +176,39 @@ const NavBar = ({ children }) => {
     <div>
       <Toolbar sx={{ background: mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : gradients.primary, borderBottom: mode === 'dark' ? '1px solid rgba(255, 255, 255, 0.06)' : 'none' }}>
         <Typography variant="h6" noWrap component="div" sx={{ color: '#fff', fontWeight: 700 }}>
-          BR Jewellers
+          {displayCompanyName}
         </Typography>
       </Toolbar>
       <List sx={{ mt: 2 }}>
+        {isSuperAdmin && (
+          <ListItem disablePadding>
+            <ListItemButton
+              onClick={() => handleNavigation('/companies')}
+              selected={location.pathname === '/companies'}
+              sx={{
+                '&.Mui-selected': {
+                  background: mode === 'dark' ? 'rgba(99, 102, 241, 0.15)' : gradients.primary,
+                  backdropFilter: mode === 'dark' ? 'blur(8px)' : 'none',
+                  '& .MuiListItemIcon-root, & .MuiListItemText-root': {
+                    color: mode === 'dark' ? '#818cf8' : '#fff',
+                  },
+                },
+                '&:hover': {
+                  background: mode === 'dark' ? 'rgba(99, 102, 241, 0.08)' : gradients.primaryLight,
+                  '& .MuiListItemIcon-root, & .MuiListItemText-root': {
+                    color: mode === 'dark' ? '#818cf8' : '#fff',
+                  },
+                },
+                mx: 1,
+                borderRadius: 2,
+                mb: 1,
+              }}
+            >
+              <ListItemIcon sx={{ color: mc.iconColor }}><BusinessIcon /></ListItemIcon>
+              <ListItemText primary="Companies" sx={{ color: mc.text.listItem, fontWeight: 600 }} />
+            </ListItemButton>
+          </ListItem>
+        )}
         {menuItems.slice(0, 2).map((item) => (
           <ListItem key={item.text} disablePadding>
             <ListItemButton
@@ -459,9 +533,48 @@ const NavBar = ({ children }) => {
             <MenuIcon />
           </IconButton>
           <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1, fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
-            <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>BR Jewellers Management</Box>
-            <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>BR Jewellers</Box>
+            <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>{displayCompanyName} Management</Box>
+            <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>{displayCompanyName}</Box>
           </Typography>
+          {isSuperAdmin && companies.length > 0 && (
+            <FormControl size="small" sx={{ mr: 1, minWidth: { xs: 110, sm: 170 }, maxWidth: { xs: 140, sm: 220 } }}>
+              <Select
+                value={companies.some((c) => String(c._id) === String(activeCompanyId)) ? String(activeCompanyId) : ''}
+                onChange={handleCompanyChange}
+                displayEmpty
+                sx={{
+                  color: '#fff',
+                  fontSize: { xs: '0.78rem', sm: '0.85rem' },
+                  fontWeight: 600,
+                  bgcolor: 'rgba(255,255,255,0.14)',
+                  borderRadius: 1.5,
+                  '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.3)' },
+                  '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.6)' },
+                  '& .MuiSvgIcon-root': { color: '#fff' },
+                  '& .MuiSelect-select': { py: 0.6, px: 1.25 },
+                }}
+              >
+                {companies.map((c) => (
+                  <MenuItem key={c._id} value={String(c._id)}>
+                    {c.companyName}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          )}
+          <IconButton
+            color="inherit"
+            onClick={() => setBtDialogOpen(true)}
+            title="Xprinter Bluetooth Setup"
+            sx={{
+              color: btConnected ? '#86efac' : 'inherit',
+              '&:hover': {
+                background: 'rgba(255, 255, 255, 0.1)',
+              },
+            }}
+          >
+            {btConnected ? <BluetoothConnectedIcon /> : <BluetoothIcon />}
+          </IconButton>
           <IconButton
             color="inherit"
             onClick={toggleMode}
@@ -546,6 +659,7 @@ const NavBar = ({ children }) => {
       >
         {children}
       </Box>
+      <BluetoothPrinterDialog open={btDialogOpen} onClose={() => setBtDialogOpen(false)} />
     </Box>
   );
 };

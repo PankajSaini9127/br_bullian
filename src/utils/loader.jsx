@@ -52,6 +52,13 @@ export const attachLoaderInterceptors = (instance) => {
 
   instance.interceptors.request.use(
     (config) => {
+      if (typeof window !== 'undefined') {
+        const activeCompanyId = localStorage.getItem('activeCompanyId');
+        if (activeCompanyId) {
+          config.headers = config.headers || {};
+          config.headers['X-Company-Id'] = activeCompanyId;
+        }
+      }
       startLoading(config.method || 'get');
       return config;
     },

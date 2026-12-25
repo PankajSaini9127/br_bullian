@@ -32,12 +32,14 @@ import {
   AccountBalanceWallet as CaseInHandIcon,
   Print as PrintIcon,
   Add as AddIcon,
+  Bluetooth as BluetoothIcon,
 } from '@mui/icons-material';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import caseService from '../services/caseService';
 import partyService from '../services/partyService';
 import { gradients } from '../theme';
 import { printCashBook } from '../utils/thermalPrinter';
+import { printCashBookEscPos } from '../utils/bluetoothPrinter';
 import { sendPaymentWhatsApp } from '../utils/whatsappHelper';
 
 const CaseBook = () => {
@@ -113,6 +115,21 @@ const CaseBook = () => {
   const handlePrint = () => {
     if (!cashBook) return;
     printCashBook(cashBook);
+  };
+
+  const handleBluetoothPrint = async () => {
+    if (!cashBook) return;
+    const toastId = toast.loading('Connecting Xprinter Bluetooth...');
+    try {
+      await printCashBookEscPos(cashBook);
+      toast.dismiss(toastId);
+      toast.success('Cash book printed via Xprinter Bluetooth!');
+    } catch (error) {
+      toast.dismiss(toastId);
+      if (error?.name !== 'NotFoundError') {
+        toast.error('Bluetooth print failed: ' + (error.message || 'Printer not connected'));
+      }
+    }
   };
 
   const fetchParties = async () => {
@@ -312,6 +329,18 @@ const CaseBook = () => {
               }}
             >
               Print
+            </Button>
+            <Button
+              variant="contained"
+              startIcon={<BluetoothIcon />}
+              onClick={handleBluetoothPrint}
+              sx={{
+                bgcolor: '#0284c7',
+                '&:hover': { bgcolor: '#0369a1' },
+                fontWeight: 600,
+              }}
+            >
+              BT Print
             </Button>
           </Stack>
         </Box>
