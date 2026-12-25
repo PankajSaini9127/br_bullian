@@ -2582,46 +2582,48 @@ const SalesInvoice = () => {
           onClose={handleCloseViewModal}
           maxWidth="md"
           fullWidth
-          sx={{ '& .MuiDialog-paper': { m: { xs: 1, sm: 2 } } }}
+          fullScreen={isMobile}
+          sx={{ '& .MuiDialog-paper': { m: { xs: 0, sm: 2 } } }}
         >
           <DialogTitle
             sx={{
               background: gradients.primary,
               color: '#fff',
               fontWeight: 600,
+              fontSize: { xs: '1.05rem', sm: '1.25rem' },
             }}
           >
             Sales Invoice Details
           </DialogTitle>
-          <DialogContent sx={{ pt: 3 }}>
+          <DialogContent sx={{ pt: { xs: 2, sm: 3 }, px: { xs: 1.5, sm: 3 } }}>
             {selectedInvoice && (
               <Box>
-                <Grid container spacing={2} sx={{ mb: 3 }}>
-                  <Grid size={{ xs: 12, sm: 6 }}>
+                <Grid container spacing={{ xs: 1.5, sm: 2 }} sx={{ mb: { xs: 2, sm: 3 } }}>
+                  <Grid size={{ xs: 6 }}>
                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>Invoice No</Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 600 }}>{selectedInvoice.salesInvoiceNo || 'SINV-' + String(selectedInvoice.id).padStart(4, '0')}</Typography>
+                    <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '0.95rem', sm: '1.25rem' }, wordBreak: 'break-word' }}>{selectedInvoice.salesInvoiceNo || 'SINV-' + String(selectedInvoice.id).padStart(4, '0')}</Typography>
                   </Grid>
-                  <Grid size={{ xs: 12, sm: 6 }}>
+                  <Grid size={{ xs: 6 }}>
                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>Party Name</Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 600 }}>{selectedInvoice.partyId?.partyName || selectedInvoice.partyName || '-'}</Typography>
+                    <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '0.95rem', sm: '1.25rem' }, wordBreak: 'break-word' }}>{selectedInvoice.partyId?.partyName || selectedInvoice.partyName || '-'}</Typography>
                   </Grid>
-                  <Grid size={{ xs: 12, sm: 6 }}>
+                  <Grid size={{ xs: 6 }}>
                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>Date</Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                    <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '0.95rem', sm: '1.25rem' } }}>
                       {selectedInvoice.invoiceDate ? new Date(selectedInvoice.invoiceDate).toLocaleDateString('en-GB') : '-'}
                     </Typography>
                   </Grid>
-                  <Grid size={{ xs: 12, sm: 6 }}>
+                  <Grid size={{ xs: 6 }}>
                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>Total Items</Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 600 }}>{selectedInvoice.paggaIds?.length || 0}</Typography>
+                    <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '0.95rem', sm: '1.25rem' } }}>{selectedInvoice.paggaIds?.length || 0}</Typography>
                   </Grid>
                 </Grid>
 
-                <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: 'text.primary' }}>
+                <Typography variant="h6" sx={{ mb: 1.5, fontWeight: 600, color: 'text.primary', fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                   Pagga Details
                 </Typography>
-                <TableContainer>
-                  <Table>
+                <TableContainer sx={{ overflowX: 'auto' }}>
+                  <Table size="small">
                     <TableHead>
                       <TableRow sx={{ background: gradients.primary }}>
                         <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Sr No</TableCell>
@@ -2651,17 +2653,17 @@ const SalesInvoice = () => {
                   </Table>
                 </TableContainer>
 
-                <Box sx={{ mt: 3, p: 2, background: 'rgba(99, 102, 241, 0.04)', borderRadius: 1 }}>
+                <Box sx={{ mt: { xs: 2, sm: 3 }, p: { xs: 1.5, sm: 2 }, background: 'rgba(99, 102, 241, 0.04)', borderRadius: 1 }}>
                   <Grid container spacing={2}>
                     <Grid size={{ xs: 6 }}>
                       <Typography variant="body2" sx={{ color: 'text.secondary' }}>Total Gross Weight</Typography>
-                      <Typography variant="h6" sx={{ fontWeight: 700, color: '#6366f1' }}>
+                      <Typography variant="h6" sx={{ fontWeight: 700, color: '#6366f1', fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                         {selectedInvoice.paggaIds?.reduce((total, item) => total + (parseFloat(item.weight) || 0), 0).toFixed(2)} g
                       </Typography>
                     </Grid>
                     <Grid size={{ xs: 6 }}>
                       <Typography variant="body2" sx={{ color: 'text.secondary' }}>Total Fine</Typography>
-                      <Typography variant="h6" sx={{ fontWeight: 700, color: '#ec4899' }}>
+                      <Typography variant="h6" sx={{ fontWeight: 700, color: '#ec4899', fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                         {selectedInvoice.paggaIds?.reduce((total, item) => {
                           const weight = parseFloat(item.weight) || 0;
                           const touch = parseFloat(item.touch) || 0;
@@ -2675,12 +2677,13 @@ const SalesInvoice = () => {
               </Box>
             )}
           </DialogContent>
-          <DialogActions sx={{ p: 3, justifyContent: 'space-between' }}>
-            <Box sx={{ display: 'flex', gap: 1 }}>
+          <DialogActions sx={{ p: { xs: 1.5, sm: 3 }, justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
               {selectedInvoice && (
                 <>
                   <Button
                     variant="outlined"
+                    size={isMobile ? 'small' : 'medium'}
                     startIcon={<WhatsAppIcon />}
                     onClick={() => handleShareWhatsApp(selectedInvoice, true)}
                     sx={{
@@ -2693,10 +2696,11 @@ const SalesInvoice = () => {
                       },
                     }}
                   >
-                    WhatsApp & PDF
+                    {isMobile ? 'WhatsApp' : 'WhatsApp & PDF'}
                   </Button>
                   <Button
                     variant="outlined"
+                    size={isMobile ? 'small' : 'medium'}
                     startIcon={<DownloadIcon />}
                     onClick={() => handlePrintSalesInvoice(selectedInvoice)}
                     sx={{
@@ -2713,6 +2717,7 @@ const SalesInvoice = () => {
                   </Button>
                   <Button
                     variant="contained"
+                    size={isMobile ? 'small' : 'medium'}
                     startIcon={<BluetoothIcon />}
                     onClick={() => handleXprinterBluetoothSalesInvoice(selectedInvoice)}
                     sx={{
@@ -2726,7 +2731,7 @@ const SalesInvoice = () => {
                 </>
               )}
             </Box>
-            <Button onClick={handleCloseViewModal} sx={{ color: '#6366f1' }}>
+            <Button onClick={handleCloseViewModal} size={isMobile ? 'small' : 'medium'} sx={{ color: '#6366f1' }}>
               Close
             </Button>
           </DialogActions>
@@ -2738,11 +2743,14 @@ const SalesInvoice = () => {
           onClose={() => setEditModalOpen(false)}
           maxWidth="lg"
           fullWidth
-          sx={{ '& .MuiDialog-paper': { m: { xs: 1, sm: 2 } } }}
+          fullScreen={isMobile}
+          sx={{ '& .MuiDialog-paper': { m: { xs: 0, sm: 2 } } }}
         >
-          <DialogTitle>Edit Sales Invoice</DialogTitle>
-          <DialogContent>
-            <Stack spacing={2} sx={{ mt: 1 }}>
+          <DialogTitle sx={{ background: gradients.primary, color: '#fff', fontWeight: 600, fontSize: { xs: '1.05rem', sm: '1.25rem' } }}>
+            Edit Sales Invoice
+          </DialogTitle>
+          <DialogContent sx={{ px: { xs: 1.5, sm: 3 }, pt: { xs: 2, sm: 3 } }}>
+            <Stack spacing={2} sx={{ mt: 1, mb: 2 }}>
               <Autocomplete
                 loading={false}
                 fullWidth
@@ -2786,12 +2794,49 @@ const SalesInvoice = () => {
               />
             </Stack>
 
-            <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: 'text.primary' }}>
-              Current Pagga
+            <Typography variant="h6" sx={{ mb: 1.5, fontWeight: 600, color: 'text.primary', fontSize: { xs: '1rem', sm: '1.25rem' } }}>
+              Current Pagga ({editCurrentPagga.length})
             </Typography>
 
-            <TableContainer sx={{ mb: 4 }}>
-              <Table>
+            {isMobile ? (
+              <Stack spacing={1} sx={{ mb: 3 }}>
+                {editCurrentPagga.map((pagga, index) => {
+                  const weight = parseFloat(pagga.weight) || 0;
+                  const touch = parseFloat(pagga.touch) || 0;
+                  const roundedFine = roundOffFineFormatted(weight * touch / 100);
+                  return (
+                    <Card key={pagga._id} variant="outlined" sx={{ borderRadius: 2 }}>
+                      <CardContent sx={{ p: 1.25, '&:last-child': { pb: 1.25 } }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <Typography variant="subtitle2" fontWeight={700}>
+                            #{index + 1} • Pagga {pagga.paggaNo}
+                          </Typography>
+                          <IconButton
+                            size="small"
+                            onClick={() => handleInitiateRemovePagga(pagga)}
+                            sx={{ color: '#ef4444' }}
+                          >
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </Box>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5 }}>
+                          <Typography variant="caption" color="text.secondary">Wt: <b>{pagga.weight} g</b></Typography>
+                          <Typography variant="caption" color="text.secondary">Touch: <b>{pagga.touch}%</b></Typography>
+                          <Typography variant="caption" sx={{ color: '#ec4899' }}>Fine: <b>{roundedFine} g</b></Typography>
+                        </Box>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+                {editCurrentPagga.length === 0 && (
+                  <Typography variant="body2" sx={{ textAlign: 'center', color: 'text.secondary', py: 2 }}>
+                    No pagga in this invoice
+                  </Typography>
+                )}
+              </Stack>
+            ) : (
+            <TableContainer sx={{ mb: 4, overflowX: 'auto' }}>
+              <Table size="small">
                 <TableHead>
                   <TableRow sx={{ background: gradients.primary }}>
                     <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Sr No</TableCell>
@@ -2843,13 +2888,53 @@ const SalesInvoice = () => {
                 </TableBody>
               </Table>
             </TableContainer>
+            )}
 
-            <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: 'text.primary' }}>
+            <Typography variant="h6" sx={{ mb: 1.5, fontWeight: 600, color: 'text.primary', fontSize: { xs: '1rem', sm: '1.25rem' } }}>
               Available Pagga to Add
             </Typography>
 
-            <TableContainer>
-              <Table>
+            {isMobile ? (
+              <Stack spacing={1}>
+                {editAvailablePagga
+                  .filter(pagga => !editCurrentPagga.some(current => current._id === pagga._id))
+                  .map((pagga, index) => {
+                    const weight = parseFloat(pagga.weight) || 0;
+                    const touch = parseFloat(pagga.touch) || 0;
+                    const roundedFine = roundOffFineFormatted(weight * touch / 100);
+                    return (
+                      <Card key={pagga._id} variant="outlined" sx={{ borderRadius: 2 }}>
+                        <CardContent sx={{ p: 1.25, '&:last-child': { pb: 1.25 } }}>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Typography variant="subtitle2" fontWeight={700}>
+                              #{index + 1} • Pagga {pagga.paggaNo}
+                            </Typography>
+                            <IconButton
+                              size="small"
+                              onClick={() => handleAddEditPagga(pagga)}
+                              sx={{ color: '#10b981' }}
+                            >
+                              <AddIcon fontSize="small" />
+                            </IconButton>
+                          </Box>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5 }}>
+                            <Typography variant="caption" color="text.secondary">Wt: <b>{pagga.weight} g</b></Typography>
+                            <Typography variant="caption" color="text.secondary">Touch: <b>{pagga.touch}%</b></Typography>
+                            <Typography variant="caption" sx={{ color: '#ec4899' }}>Fine: <b>{roundedFine} g</b></Typography>
+                          </Box>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                {editAvailablePagga.filter(pagga => !editCurrentPagga.some(current => current._id === pagga._id)).length === 0 && (
+                  <Typography variant="body2" sx={{ textAlign: 'center', color: 'text.secondary', py: 2 }}>
+                    No available pagga to add
+                  </Typography>
+                )}
+              </Stack>
+            ) : (
+            <TableContainer sx={{ overflowX: 'auto' }}>
+              <Table size="small">
                 <TableHead>
                   <TableRow sx={{ background: gradients.successDark }}>
                     <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Sr No</TableCell>
@@ -2901,15 +2986,18 @@ const SalesInvoice = () => {
                 </TableBody>
               </Table>
             </TableContainer>
+            )}
           </DialogContent>
-          <DialogActions sx={{ p: 3 }}>
-            <Button onClick={() => setEditModalOpen(false)} sx={{ color: '#6366f1' }}>
+          <DialogActions sx={{ p: { xs: 1.5, sm: 3 }, gap: 1 }}>
+            <Button onClick={() => setEditModalOpen(false)} size={isMobile ? 'small' : 'medium'} sx={{ color: '#6366f1' }}>
               Cancel
             </Button>
             <Button
               onClick={handleUpdateSalesInvoice}
               variant="contained"
+              size={isMobile ? 'small' : 'medium'}
               sx={{
+                flex: { xs: 1, sm: 'none' },
                 background: gradients.primary,
                 '&:hover': {
                   background: gradients.primaryHover,
@@ -3012,21 +3100,22 @@ const SalesInvoice = () => {
         </Dialog>
 
       {/* Return Invoice Modal */}
-      <Dialog open={returnModalOpen} onClose={handleCloseReturnModal} maxWidth="lg" fullWidth>
+      <Dialog open={returnModalOpen} onClose={handleCloseReturnModal} maxWidth="lg" fullWidth fullScreen={isMobile} sx={{ '& .MuiDialog-paper': { m: { xs: 0, sm: 2 } } }}>
         <DialogTitle
           sx={{
             background: gradients.warning,
             color: '#fff',
             fontWeight: 600,
+            fontSize: { xs: '1.05rem', sm: '1.25rem' },
           }}
         >
           Return Invoice
         </DialogTitle>
-        <DialogContent sx={{ pt: 3 }}>
+        <DialogContent sx={{ pt: { xs: 2, sm: 3 }, px: { xs: 1.5, sm: 3 } }}>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <Box
               sx={{
-                p: 2,
+                p: { xs: 1.5, sm: 2 },
                 background: gradients.warningRowHover,
                 border: '1px solid #fbbf24',
                 borderRadius: 2
@@ -3035,23 +3124,23 @@ const SalesInvoice = () => {
               <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, color: '#92400e' }}>
                 Original Invoice Information
               </Typography>
-              <Grid container spacing={2}>
-                <Grid size={{ xs: 12, sm: 6 }}>
+              <Grid container spacing={{ xs: 1, sm: 2 }}>
+                <Grid size={{ xs: 6 }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                     Invoice No: <strong>{returnInvoice?.salesInvoiceNo || 'SINV-' + String(returnInvoice?._id).padStart(4, '0')}</strong>
                   </Typography>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6 }}>
+                <Grid size={{ xs: 6 }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                     Date: <strong>{returnInvoice?.invoiceDate ? new Date(returnInvoice.invoiceDate).toLocaleDateString('en-GB') : 'N/A'}</strong>
                   </Typography>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6 }}>
+                <Grid size={{ xs: 6 }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                     Party: <strong>{returnInvoice?.partyId?.partyName || returnInvoice?.partyName || '-'}</strong>
                   </Typography>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6 }}>
+                <Grid size={{ xs: 6 }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                     Total Items: <strong>{returnInvoice?.paggaIds?.length || 0}</strong>
                   </Typography>
@@ -3059,11 +3148,55 @@ const SalesInvoice = () => {
               </Grid>
             </Box>
 
-            <Typography variant="h6" sx={{ fontWeight: 600, color: 'text.primary' }}>
+            <Typography variant="h6" sx={{ fontWeight: 600, color: 'text.primary', fontSize: { xs: '1rem', sm: '1.25rem' } }}>
               Return Items
             </Typography>
-            <TableContainer component={Paper} elevation={1}>
-              <Table>
+            {isMobile ? (
+              <Stack spacing={1}>
+                {returnItems.map((item, index) => {
+                  const originalFine = item.weight * item.touch / 100;
+                  const returnFine = item.returnQuantity * item.returnTouch / 100;
+                  return (
+                    <Card key={index} variant="outlined" sx={{ borderRadius: 2 }}>
+                      <CardContent sx={{ p: 1.25, '&:last-child': { pb: 1.25 } }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
+                          <Typography variant="subtitle2" fontWeight={700}>
+                            #{index + 1} • Pagga {item.paggaNo}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            Orig: <b>{item.weight}g</b> ({item.touch}%) = <b>{roundOffFineFormatted(originalFine)}g</b>
+                          </Typography>
+                        </Box>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1.5 }}>
+                          <TextField
+                            type="number"
+                            size="small"
+                            label="Return Wt (g)"
+                            value={item.returnQuantity}
+                            onChange={(e) => handleReturnQuantityChange(index, parseFloat(e.target.value) || 0)}
+                            inputProps={{ min: 0, max: item.weight, step: 0.01 }}
+                            sx={{ flex: 1 }}
+                          />
+                          <Box sx={{ textAlign: 'right' }}>
+                            <Typography variant="caption" color="text.secondary" display="block">Return Fine</Typography>
+                            <Typography variant="subtitle2" fontWeight={700} sx={{ color: '#ec4899' }}>
+                              {roundOffFineFormatted(returnFine)} g
+                            </Typography>
+                          </Box>
+                        </Box>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+                {returnItems.length === 0 && (
+                  <Typography variant="body2" sx={{ textAlign: 'center', color: 'text.secondary', py: 3 }}>
+                    No items to return
+                  </Typography>
+                )}
+              </Stack>
+            ) : (
+            <TableContainer component={Paper} elevation={1} sx={{ overflowX: 'auto' }}>
+              <Table size="small">
                 <TableHead>
                   <TableRow sx={{ background: gradients.warning }}>
                     <TableCell sx={{ color: '#fff', fontWeight: 600 }}>Sr No</TableCell>
@@ -3119,16 +3252,19 @@ const SalesInvoice = () => {
                 </TableBody>
               </Table>
             </TableContainer>
+            )}
           </Stack>
         </DialogContent>
-        <DialogActions sx={{ p: 3 }}>
-          <Button onClick={handleCloseReturnModal} sx={{ color: '#6366f1' }}>
+        <DialogActions sx={{ p: { xs: 1.5, sm: 3 }, gap: 1 }}>
+          <Button onClick={handleCloseReturnModal} size={isMobile ? 'small' : 'medium'} sx={{ color: '#6366f1' }}>
             Cancel
           </Button>
           <Button
             onClick={handleSaveReturnInvoice}
             variant="contained"
+            size={isMobile ? 'small' : 'medium'}
             sx={{
+              flex: { xs: 1, sm: 'none' },
               background: gradients.warning,
               boxShadow: '0 4px 12px rgba(245, 158, 11, 0.4)',
               '&:hover': {
@@ -3143,8 +3279,8 @@ const SalesInvoice = () => {
       </Paper>
 
       {/* Excess Fine Modal */}
-      <Dialog open={excessFineModalOpen} onClose={handleCloseExcessFineModal} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700, color: '#6366f1' }}>Bhav Cut ya Bina Bhav Fine Leni</DialogTitle>
+      <Dialog open={excessFineModalOpen} onClose={handleCloseExcessFineModal} maxWidth="sm" fullWidth sx={{ '& .MuiDialog-paper': { m: { xs: 1, sm: 2 } } }}>
+        <DialogTitle sx={{ fontWeight: 700, color: '#6366f1', fontSize: { xs: '1.05rem', sm: '1.25rem' } }}>Bhav Cut ya Bina Bhav Fine Leni</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <Box sx={{ p: 1.5, bgcolor: 'rgba(239, 68, 68, 0.08)', borderRadius: 1.5, border: '1px solid rgba(239, 68, 68, 0.2)' }}>
@@ -3174,15 +3310,17 @@ const SalesInvoice = () => {
             />
           </Stack>
         </DialogContent>
-        <DialogActions sx={{ p: 2, gap: 1, flexWrap: 'wrap' }}>
-          <Button onClick={handleCloseExcessFineModal} color="inherit">
+        <DialogActions sx={{ p: { xs: 1.5, sm: 2 }, gap: 1, flexDirection: { xs: 'column-reverse', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'center' }, flexWrap: 'wrap' }}>
+          <Button onClick={handleCloseExcessFineModal} color="inherit" fullWidth={isMobile} size={isMobile ? 'small' : 'medium'}>
             Cancel
           </Button>
           <Button
             onClick={handleSaveFullCloseFromModal}
             variant="outlined"
             color="success"
-            sx={{ fontWeight: 700, borderColor: '#10b981', color: '#059669', '&:hover': { bgcolor: '#ecfdf5' } }}
+            fullWidth={isMobile}
+            size={isMobile ? 'small' : 'medium'}
+            sx={{ fontWeight: 700, borderColor: '#10b981', color: '#059669', '&:hover': { bgcolor: '#ecfdf5' }, ml: { xs: '0 !important', sm: 1 } }}
           >
             🔒 सौदा पूरा क्लोज करें
           </Button>
@@ -3190,20 +3328,25 @@ const SalesInvoice = () => {
             onClick={handleSaveWithoutBhavcut}
             variant="outlined"
             color="primary"
-            sx={{ fontWeight: 600 }}
+            fullWidth={isMobile}
+            size={isMobile ? 'small' : 'medium'}
+            sx={{ fontWeight: 600, ml: { xs: '0 !important', sm: 1 } }}
           >
             Bina Bhav Fine Leni Rakhein
           </Button>
           <Button
             onClick={handleExcessFineSubmit}
             variant="contained"
+            fullWidth={isMobile}
+            size={isMobile ? 'small' : 'medium'}
             sx={{
               background: gradients.primary,
               boxShadow: '0 4px 12px rgba(99, 102, 241, 0.4)',
               '&:hover': {
                 background: gradients.primaryHover,
               },
-              fontWeight: 600
+              fontWeight: 600,
+              ml: { xs: '0 !important', sm: 1 },
             }}
           >
             Bhav Kaatein & Save
